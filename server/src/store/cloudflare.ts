@@ -1,5 +1,5 @@
-import type { DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
-import { MemoryStore } from "./memory";
+import type { DeliveryReceiptRecord, DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
+import { MemoryStore, mergeReceipts } from "./memory";
 
 /**
  * Cloudflare Worker storage adapter preferring D1 when bound, falling back to KV,
@@ -175,5 +175,25 @@ export class CloudflareStore implements StoreAdapter {
       return raw ? (JSON.parse(raw) as IncidentRecord) : null;
     }
     return this.fallback.getIncident(incidentId);
+  }
+
+  // Receipts are short-lived diagnostics, so they live in KV with a TTL rather than D1.
+  async saveReceipt(receipt: DeliveryReceiptRecord): Promise<void> {
+    if (this.kv) {
+      const merged = mergeReceipts(await this.getReceipts(receipt.incident_id), receipt);
+      await this.kv.put(`receipt:${receipt.incident_id}`, JSON.stringify(merged), {
+        expirationTtl: 60 * 60 * 24 * 7,
+      });
+      return;
+    }
+    return this.fallback.saveReceipt(receipt);
+  }
+
+  async getReceipts(incidentId: string): Promise<DeliveryReceiptRecord[]> {
+    if (this.kv) {
+      const raw = await this.kv.get(`receipt:${incidentId}`);
+      return raw ? (JSON.parse(raw) as DeliveryReceiptRecord[]) : [];
+    }
+    return this.fallback.getReceipts(incidentId);
   }
 }

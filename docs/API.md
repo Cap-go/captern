@@ -112,9 +112,21 @@ Sends a fixed test page to one registered device after a short delay, so you can
 | --- | --- | --- |
 | `GET` | `/test/:device_key?mode=alarm\|call\|notification&delay=20` | HTML page with a countdown. Schedules the test when opened. Prefetch requests (`Sec-Purpose: prefetch`) schedule nothing. |
 | `POST` | `/test/:device_key` with JSON `{"mode":"alarm","delay":20}` | `{"data": {"id": "test-…", "status": "scheduled", "fire_at": …, "status_url": …}}` |
-| `GET` | `/test/:device_key/:run_id` | `{"data": {"status": "scheduled\|sent\|failed", "error": …, "acknowledged": true\|false}}` |
+| `GET` | `/test/:device_key/:run_id` | `{"data": {"status": "scheduled\|sent\|failed", "error": …, "acknowledged": true\|false, "rang_as_alarm": true\|false, "receipts": […]}}` |
 
 `delay` is clamped to 5 to 300 seconds (default 20). The test uses `incident_id` = run id, so acknowledging it in the app (`POST /ack/:incident_id`) flips `acknowledged` to `true`. On Cloudflare Workers each run lives in a Durable Object (`RingOpsTestRun`) that fires a storage alarm; the Bun server uses an in-process timer.
+
+## 4b. Delivery receipts (`POST /receipt/:incident_id`)
+
+After handling an `alarm` or `call` page, the iOS app reports how it reached the person, so the test page can tell "rang as a system alarm" from "notification only".
+
+```json
+{"device_key": "…", "source": "extension|app", "mode": "alarm", "alarm": "scheduled|already_scheduled|failed: …|unavailable", "alarm_auth_here": "authorized", "alarm_auth_app": "authorized", "sound": "siren", "interruption": "1", "os": "Version 26.2"}
+```
+
+The `device_key` must match the device the incident was sent to, otherwise the server answers `404`. The server keeps one receipt per `source`, for 7 days (KV on Workers, SQLite on Bun). Receipts are returned without `device_key`.
+
+Alarm and call pages carry `content-available: 1` in addition to the alert, so iOS also wakes the app in the background. The app then starts the AlarmKit alarm itself if the notification service extension could not. iOS does not wake an app the person force-quit from the app switcher.
 
 ## 5. End-to-End Encrypted Payloads (`ciphertext` + `iv`)
 

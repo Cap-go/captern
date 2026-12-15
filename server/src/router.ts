@@ -47,6 +47,15 @@ function isPrefetch(request: Request): boolean {
   return /prefetch|preview/i.test(purpose);
 }
 
+function receiptField(value: unknown): string {
+  return typeof value === "string" ? value.slice(0, 200) : value == null ? "" : String(value).slice(0, 200);
+}
+
+/** AlarmKit outcomes the phone reports when a system alarm was started. */
+export function isAlarmOutcome(alarm: string): boolean {
+  return alarm === "scheduled" || alarm === "already_scheduled";
+}
+
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -255,10 +264,17 @@ export function createAppHandler(options: AppRouterOptions) {
         return jsonResponse({ code: 404, message: "test run not found" }, 404);
       }
       const incident = run.status === "sent" ? await store.getIncident(run.id) : null;
+      const receipts = run.status === "sent" ? await store.getReceipts(run.id) : [];
       return jsonResponse({
         code: 200,
         message: "success",
-        data: { ...run, acknowledged: incident?.status === "acknowledged", acked_at: incident?.acked_at ?? null },
+        data: {
+          ...run,
+          acknowledged: incident?.status === "acknowledged",
+          acked_at: incident?.acked_at ?? null,
+          receipts: receipts.map(({ device_key: _key, ...rest }) => rest),
+          rang_as_alarm: receipts.some((r) => isAlarmOutcome(r.alarm)),
+        },
       });
     }
 
@@ -436,6 +452,37 @@ export function createAppHandler(options: AppRouterOptions) {
     // Delayed ring test: GET/POST /test/:device_key, GET /test/:device_key/:run_id
     if (pathname.startsWith("/test/")) {
       return handleTestRoute(request, url, pathname);
+    }
+
+    // Delivery receipt from the phone: POST /receipt/:incident_id (device_key in body proves ownership)
+    if (pathname.startsWith("/receipt/")) {
+      const incidentId = safeDecodeSegment(pathname.slice("/receipt/".length));
+      if (!incidentId || incidentId.includes("/")) {
+        return jsonResponse({ code: 400, message: "invalid incident_id" }, 400);
+      }
+      if (request.method !== "POST") {
+        return jsonResponse({ code: 405, message: "method not allowed" }, 405);
+      }
+      const body = await parseRequestBody(request);
+      const deviceKey = receiptField(body.device_key);
+      const incident = await store.getIncident(incidentId);
+      if (!incident || !deviceKey || incident.device_key !== deviceKey) {
+        return jsonResponse({ code: 404, message: "incident not found" }, 404);
+      }
+      await store.saveReceipt({
+        incident_id: incidentId,
+        device_key: deviceKey,
+        source: receiptField(body.source) || "unknown",
+        mode: receiptField(body.mode),
+        alarm: receiptField(body.alarm),
+        alarm_auth_here: receiptField(body.alarm_auth_here),
+        alarm_auth_app: receiptField(body.alarm_auth_app),
+        sound: receiptField(body.sound),
+        interruption: receiptField(body.interruption),
+        os: receiptField(body.os),
+        received_at: Date.now(),
+      });
+      return jsonResponse({ code: 200, message: "recorded" });
     }
 
     // Incident acknowledgement: POST /ack/:incident_id or GET /ack/:incident_id

@@ -1,8 +1,9 @@
-import type { DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
+import type { DeliveryReceiptRecord, DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
 
 export class MemoryStore implements StoreAdapter {
   private devices = new Map<string, DeviceRecord>();
   private incidents = new Map<string, IncidentRecord>();
+  private receipts = new Map<string, DeliveryReceiptRecord[]>();
 
   async upsertDevice(device: DeviceRecord): Promise<DeviceRecord> {
     const existing = this.devices.get(device.device_key);
@@ -50,4 +51,22 @@ export class MemoryStore implements StoreAdapter {
   async getIncident(incidentId: string): Promise<IncidentRecord | null> {
     return this.incidents.get(incidentId) ?? null;
   }
+
+  async saveReceipt(receipt: DeliveryReceiptRecord): Promise<void> {
+    this.receipts.set(receipt.incident_id, mergeReceipts(this.receipts.get(receipt.incident_id) ?? [], receipt));
+  }
+
+  async getReceipts(incidentId: string): Promise<DeliveryReceiptRecord[]> {
+    return this.receipts.get(incidentId) ?? [];
+  }
+}
+
+/** Keeps one receipt per source (extension, app), newest wins. */
+export function mergeReceipts(
+  existing: DeliveryReceiptRecord[],
+  receipt: DeliveryReceiptRecord,
+): DeliveryReceiptRecord[] {
+  return [...existing.filter((r) => r.source !== receipt.source), receipt]
+    .sort((a, b) => a.received_at - b.received_at)
+    .slice(-4);
 }

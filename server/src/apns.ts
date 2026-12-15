@@ -121,6 +121,12 @@ export function buildApnsPayload(push: NormalizedPush): Record<string, unknown> 
       : cafName,
   };
 
+  // Alarm and call pages also wake the app in the background, so it can start a system
+  // alarm (AlarmKit) itself if the notification service extension could not.
+  if (push.mode === "alarm" || push.mode === "call") {
+    aps["content-available"] = 1;
+  }
+
   if (push.badge !== undefined) {
     aps.badge = push.badge;
   }

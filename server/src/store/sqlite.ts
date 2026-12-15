@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import type { DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
+import type { DeliveryReceiptRecord, DeviceRecord, IncidentRecord, StoreAdapter } from "../types";
+import { mergeReceipts } from "./memory";
 
 export class SqliteStore implements StoreAdapter {
   private db: Database;
@@ -31,6 +32,11 @@ export class SqliteStore implements StoreAdapter {
         acked_at INTEGER
       );
       CREATE INDEX IF NOT EXISTS idx_incidents_status ON incidents(status);
+      CREATE TABLE IF NOT EXISTS delivery_receipts (
+        incident_id TEXT PRIMARY KEY,
+        receipts TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
     `);
   }
 
@@ -138,6 +144,23 @@ export class SqliteStore implements StoreAdapter {
       )
       .get(incidentId) as IncidentRecord | null;
     return row ?? null;
+  }
+
+  async saveReceipt(receipt: DeliveryReceiptRecord): Promise<void> {
+    const merged = mergeReceipts(await this.getReceipts(receipt.incident_id), receipt);
+    this.db
+      .query(
+        `INSERT INTO delivery_receipts (incident_id, receipts, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(incident_id) DO UPDATE SET receipts = excluded.receipts, updated_at = excluded.updated_at`,
+      )
+      .run(receipt.incident_id, JSON.stringify(merged), receipt.received_at);
+  }
+
+  async getReceipts(incidentId: string): Promise<DeliveryReceiptRecord[]> {
+    const row = this.db
+      .query(`SELECT receipts FROM delivery_receipts WHERE incident_id = ?1`)
+      .get(incidentId) as { receipts: string } | null;
+    return row ? (JSON.parse(row.receipts) as DeliveryReceiptRecord[]) : [];
   }
 
   close(): void {

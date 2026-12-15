@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftUI
 
@@ -178,15 +179,50 @@ public enum AlarmKitCoordinator {
         return .unavailable
     }
 
+    public enum ScheduleResult: Equatable {
+        case scheduled
+        case alreadyScheduled
+        case failed(String)
+        case unavailable
+
+        public var didRing: Bool {
+            self == .scheduled || self == .alreadyScheduled
+        }
+
+        public var summary: String {
+            switch self {
+            case .scheduled: return "scheduled"
+            case .alreadyScheduled: return "already_scheduled"
+            case let .failed(reason): return "failed: \(reason)"
+            case .unavailable: return "unavailable"
+            }
+        }
+    }
+
+    /// Same incident -> same alarm ID, so the extension and the app never schedule it twice.
+    public static func alarmID(for incidentId: String) -> UUID {
+        var bytes = Array(SHA256.hash(data: Data(incidentId.utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
     @discardableResult
     public static func scheduleImmediateAlarm(for alert: RingOpsAlert, delaySeconds: TimeInterval = 1.0) async -> Bool {
+        await scheduleAlarm(for: alert, delaySeconds: delaySeconds).didRing
+    }
+
+    /// Schedules a system alarm for the incident. Does not pre-check `authorizationState`:
+    /// inside an app extension that state can read as "not determined" even when the app
+    /// is authorized, so we attempt the schedule and report the real outcome.
+    public static func scheduleAlarm(for alert: RingOpsAlert, delaySeconds: TimeInterval = 1.0) async -> ScheduleResult {
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
-            guard AlarmManager.shared.authorizationState == .authorized else {
-                return false
+            let alarmUUID = alarmID(for: alert.incidentId)
+            if let existing = try? AlarmManager.shared.alarms, existing.contains(where: { $0.id == alarmUUID }) {
+                return .alreadyScheduled
             }
-
-            let alarmUUID = UUID()
             let alarmIDString = alarmUUID.uuidString
             let openButton = AlarmButton(
                 text: "Open",
@@ -243,12 +279,12 @@ public enum AlarmKitCoordinator {
 
             do {
                 _ = try await AlarmManager.shared.schedule(id: alarmUUID, configuration: config)
-                return true
+                return .scheduled
             } catch {
-                return false
+                return .failed(String(describing: error).prefix(200).description)
             }
         }
         #endif
-        return false
+        return .unavailable
     }
 }

@@ -72,6 +72,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
+    /// Alarm and call pages carry `content-available`, so iOS wakes RingOps in the background
+    /// (unless the user force-quit it). The app then makes sure a system alarm rings.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        Task { @MainActor in
+            if BarkPayloadParser.isDeleteRequest(userInfo) {
+                completionHandler(.noData)
+                return
+            }
+            let alert = Self.parseAlert(userInfo)
+            AppState.shared.ingest(alert)
+            await AppState.shared.ensureAlarm(for: alert)
+            completionHandler(.newData)
+        }
+    }
+
     private static func parseAlert(_ userInfo: [AnyHashable: Any]) -> RingOpsAlert {
         let settings = SharedAlertStore.shared.loadSettings()
         return BarkPayloadParser.parse(
@@ -91,6 +110,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             let alert = Self.parseAlert(userInfo)
             if alert.mode == .alarm || alert.mode == .call {
                 AppState.shared.openIncident(alert)
+                await AppState.shared.ensureAlarm(for: alert)
             } else {
                 AppState.shared.ingest(alert)
             }

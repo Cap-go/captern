@@ -167,6 +167,7 @@ describe("APNs & FCM WebCrypto Signing + Payloads", () => {
     const payload = buildApnsPayload(alarmPush);
     const aps = payload.aps as Record<string, unknown>;
     expect(aps["mutable-content"]).toBe(1);
+    expect(aps["content-available"]).toBe(1);
     expect(aps["interruption-level"]).toBe("critical");
     expect(aps.sound).toEqual({ critical: 1, name: "siren.caf", volume: 0.8 });
     expect(payload.incident_id).toBe("inc-42");
@@ -661,5 +662,53 @@ describe("Delayed ring test", () => {
 
     const wrongDevice = await handler(new Request(`http://localhost/test/other/${run.id}`));
     expect(wrongDevice.status).toBe(404);
+  });
+
+  test("records delivery receipts from the owning device and reports whether it rang as an alarm", async () => {
+    const { handler, runs } = setup();
+    await handler(
+      new Request("http://localhost/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ device_key: "dev-r", device_token: "tok", device_type: "ios" }),
+      }),
+    );
+    const created = await handler(
+      new Request("http://localhost/test/dev-r", { method: "POST", body: JSON.stringify({ delay: 5 }), headers: { "content-type": "application/json" } }),
+    );
+    const run = ((await created.json()) as { data: TestRun }).data;
+    runs.set(run.id, { ...run, status: "sent", sent_at: Date.now() });
+    await handler(
+      new Request("http://localhost/push", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(buildTestPush(run)),
+      }),
+    );
+
+    const post = (body: Record<string, string>) =>
+      handler(
+        new Request(`http://localhost/receipt/${run.id}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+
+    // A different device key cannot write a receipt for this incident.
+    expect((await post({ device_key: "someone-else", source: "app", alarm: "scheduled" })).status).toBe(404);
+
+    expect((await post({ device_key: "dev-r", source: "extension", alarm: "failed: notAuthorized" })).status).toBe(200);
+    let status = (await (await handler(new Request(`http://localhost/test/dev-r/${run.id}`))).json()) as {
+      data: { rang_as_alarm: boolean; receipts: Array<Record<string, string>> };
+    };
+    expect(status.data.rang_as_alarm).toBe(false);
+    expect(status.data.receipts.length).toBe(1);
+    expect(status.data.receipts[0].device_key).toBeUndefined();
+
+    expect((await post({ device_key: "dev-r", source: "app", alarm: "scheduled" })).status).toBe(200);
+    status = (await (await handler(new Request(`http://localhost/test/dev-r/${run.id}`))).json()) as typeof status;
+    expect(status.data.rang_as_alarm).toBe(true);
+    expect(status.data.receipts.map((r) => r.source)).toEqual(["extension", "app"]);
   });
 });

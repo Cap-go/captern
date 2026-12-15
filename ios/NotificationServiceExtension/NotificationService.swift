@@ -101,26 +101,47 @@ final class NotificationService: UNNotificationServiceExtension {
                 mutableContent.sound = UNNotificationSound(named: soundName)
             }
 
-            if (alert.mode == .alarm || alert.mode == .call)
-                && AlarmKitCoordinator.currentAuthorizationStatus() == .authorized {
-                Task {
-                    let scheduled = await AlarmKitCoordinator.scheduleImmediateAlarm(for: alert, delaySeconds: 1.0)
-                    if scheduled {
-                        // The system alarm rings through Silent mode; keep the banner quiet
-                        // so the two sounds do not overlap.
-                        mutableContent.sound = nil
-                    }
-                    contentHandler(mutableContent)
+            let interruption = String(describing: mutableContent.interruptionLevel.rawValue)
+            Task {
+                // Alarm and call pages also go through AlarmKit (iOS 26+): a system alarm is the only
+                // way, besides Apple's Critical Alerts entitlement, to ring through Silent mode.
+                // The notification keeps its own sound as a fallback in case the alarm cannot fire.
+                var alarmOutcome = "skipped: mode \(alert.mode.rawValue)"
+                if alert.mode == .alarm || alert.mode == .call {
+                    alarmOutcome = await AlarmKitCoordinator.scheduleAlarm(for: alert, delaySeconds: 1.0).summary
                 }
-            } else {
-                contentHandler(mutableContent)
+                let receipt = DeliveryReceipt(
+                    incidentId: alert.incidentId,
+                    source: "extension",
+                    mode: alert.mode.rawValue,
+                    alarm: alarmOutcome,
+                    alarmAuthHere: AlarmKitCoordinator.currentAuthorizationStatus().rawValue,
+                    alarmAuthApp: DeliveryReceipts.appAlarmAuthorization,
+                    sound: soundFile,
+                    interruption: interruption,
+                    osVersion: ProcessInfo.processInfo.operatingSystemVersionString
+                )
+                DeliveryReceipts.save(receipt)
+                await DeliveryReceipts.send(receipt, serverURL: settings.serverURL, deviceKey: settings.deviceKey)
+                self.finish(mutableContent)
             }
         }
     }
 
+    private let finishLock = NSLock()
+    private var finished = false
+
+    private func finish(_ content: UNNotificationContent) {
+        finishLock.lock()
+        defer { finishLock.unlock() }
+        guard !finished, let contentHandler else { return }
+        finished = true
+        contentHandler(content)
+    }
+
     override func serviceExtensionTimeWillExpire() {
-        if let contentHandler, let bestAttemptContent {
-            contentHandler(bestAttemptContent)
+        if let bestAttemptContent {
+            finish(bestAttemptContent)
         }
     }
 }

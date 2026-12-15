@@ -209,6 +209,7 @@ public final class AppState: ObservableObject {
         timeSensitiveSetting = notifSettings.timeSensitiveSetting
         criticalAlertSetting = notifSettings.criticalAlertSetting
         alarmKitStatus = AlarmKitCoordinator.currentAuthorizationStatus()
+        DeliveryReceipts.recordAppAlarmAuthorization(alarmKitStatus.rawValue)
     }
 
     /// Requests alert, sound, and badge permission. Critical Alerts are not requested:
@@ -221,6 +222,29 @@ public final class AppState: ObservableObject {
 
     public func requestAlarmPermission() async {
         alarmKitStatus = await AlarmKitCoordinator.requestAuthorization()
+        DeliveryReceipts.recordAppAlarmAuthorization(alarmKitStatus.rawValue)
+    }
+
+    /// Called when iOS hands the app an alarm or call page (background wake or foreground).
+    /// If the extension could not schedule the system alarm, the app schedules it here,
+    /// where AlarmKit authorization is known to apply.
+    public func ensureAlarm(for alert: RingOpsAlert) async {
+        guard alert.mode == .alarm || alert.mode == .call else { return }
+        if DeliveryReceipts.receipt(for: alert.incidentId)?.rangAsAlarm == true { return }
+        let outcome = await AlarmKitCoordinator.scheduleAlarm(for: alert, delaySeconds: 1.0)
+        let receipt = DeliveryReceipt(
+            incidentId: alert.incidentId,
+            source: "app",
+            mode: alert.mode.rawValue,
+            alarm: outcome.summary,
+            alarmAuthHere: AlarmKitCoordinator.currentAuthorizationStatus().rawValue,
+            alarmAuthApp: AlarmKitCoordinator.currentAuthorizationStatus().rawValue,
+            sound: alert.sound,
+            interruption: "app",
+            osVersion: ProcessInfo.processInfo.operatingSystemVersionString
+        )
+        DeliveryReceipts.save(receipt)
+        await DeliveryReceipts.send(receipt, serverURL: settings.serverURL, deviceKey: settings.deviceKey)
     }
 
     public func openSystemSettings() {

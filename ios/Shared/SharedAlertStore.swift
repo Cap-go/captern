@@ -185,3 +185,105 @@ public enum PendingIncidentRequest {
         return value
     }
 }
+
+/// What the phone did with a page: which process handled it and whether a system alarm
+/// was scheduled. Kept in the App Group and sent to the relay so a ring test can show
+/// exactly why a phone did or did not ring.
+public struct DeliveryReceipt: Codable, Equatable, Sendable {
+    public var incidentId: String
+    public var source: String          // "extension" or "app"
+    public var mode: String
+    public var alarm: String           // AlarmKitCoordinator.ScheduleResult.summary or "skipped: …"
+    public var alarmAuthHere: String   // authorization as read by this process
+    public var alarmAuthApp: String    // authorization last recorded by the app
+    public var sound: String
+    public var interruption: String
+    public var osVersion: String
+    public var at: Date
+
+    public init(
+        incidentId: String, source: String, mode: String, alarm: String, alarmAuthHere: String,
+        alarmAuthApp: String, sound: String, interruption: String, osVersion: String, at: Date = Date()
+    ) {
+        self.incidentId = incidentId
+        self.source = source
+        self.mode = mode
+        self.alarm = alarm
+        self.alarmAuthHere = alarmAuthHere
+        self.alarmAuthApp = alarmAuthApp
+        self.sound = sound
+        self.interruption = interruption
+        self.osVersion = osVersion
+        self.at = at
+    }
+
+    public var rangAsAlarm: Bool {
+        alarm == "scheduled" || alarm == "already_scheduled"
+    }
+}
+
+public enum DeliveryReceipts {
+    private static let receiptsKey = "ringops.deliveryReceipts"
+    private static let appAlarmAuthKey = "ringops.appAlarmAuth"
+
+    private static var defaults: UserDefaults? {
+        UserDefaults(suiteName: RingOpsConstants.appGroupId)
+    }
+
+    /// The app records its own AlarmKit authorization so the extension can read it.
+    public static func recordAppAlarmAuthorization(_ status: String) {
+        defaults?.set(status, forKey: appAlarmAuthKey)
+    }
+
+    public static var appAlarmAuthorization: String {
+        defaults?.string(forKey: appAlarmAuthKey) ?? "unknown"
+    }
+
+    public static func save(_ receipt: DeliveryReceipt) {
+        var all = loadAll()
+        all[receipt.incidentId] = receipt
+        if all.count > 50 {
+            let keep = all.values.sorted { $0.at > $1.at }.prefix(50)
+            all = Dictionary(uniqueKeysWithValues: keep.map { ($0.incidentId, $0) })
+        }
+        if let data = try? JSONEncoder().encode(all) {
+            defaults?.set(data, forKey: receiptsKey)
+        }
+    }
+
+    public static func receipt(for incidentId: String) -> DeliveryReceipt? {
+        loadAll()[incidentId]
+    }
+
+    private static func loadAll() -> [String: DeliveryReceipt] {
+        guard let data = defaults?.data(forKey: receiptsKey),
+              let decoded = try? JSONDecoder().decode([String: DeliveryReceipt].self, from: data) else {
+            return [:]
+        }
+        return decoded
+    }
+
+    /// Best effort: tells the relay how this page was delivered. Never blocks delivery.
+    public static func send(_ receipt: DeliveryReceipt, serverURL: String, deviceKey: String) async {
+        let base = serverURL.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+        let encoded = receipt.incidentId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? receipt.incidentId
+        guard let url = URL(string: "\(base)/receipt/\(encoded)") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 5
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: String] = [
+            "device_key": deviceKey,
+            "source": receipt.source,
+            "mode": receipt.mode,
+            "alarm": receipt.alarm,
+            "alarm_auth_here": receipt.alarmAuthHere,
+            "alarm_auth_app": receipt.alarmAuthApp,
+            "sound": receipt.sound,
+            "interruption": receipt.interruption,
+            "os": receipt.osVersion,
+        ]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await URLSession.shared.data(for: req)
+    }
+}

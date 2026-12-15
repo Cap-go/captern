@@ -77,6 +77,17 @@ struct IncidentView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// How this page reached the phone, from the receipt the extension or the app wrote.
+    private var deliveryDescription: String {
+        guard let receipt = DeliveryReceipts.receipt(for: alert.incidentId) else {
+            return "Notification"
+        }
+        if receipt.rangAsAlarm {
+            return "System alarm (rings through Silent mode)"
+        }
+        return "Notification only. Allow Alarms in Setup so pages ring through Silent mode."
+    }
+
     private var details: some View {
         VStack(spacing: 0) {
             DetailRow(label: "Received", value: alert.createdAt.formatted(date: .abbreviated, time: .standard))
@@ -89,6 +100,10 @@ struct IncidentView: View {
             if let acked = alert.acknowledgedAt {
                 Divider()
                 DetailRow(label: "Acknowledged", value: acked.formatted(date: .omitted, time: .standard))
+            }
+            if alert.mode == .alarm || alert.mode == .call {
+                Divider()
+                DetailRow(label: "Delivered as", value: deliveryDescription)
             }
             Divider()
             DetailRow(label: "Incident ID", value: alert.incidentId, monospaced: true)

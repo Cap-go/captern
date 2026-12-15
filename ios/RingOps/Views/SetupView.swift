@@ -17,7 +17,7 @@ struct SetupView: View {
                     Text("Run it again after changing Focus, notification, or alarm settings.")
                 }
 
-                Section("Permissions") {
+                Section {
                     CheckRow(
                         title: "Notifications",
                         detail: notificationsDetail,
@@ -64,6 +64,10 @@ struct SetupView: View {
                         actionTitle: nil,
                         action: nil
                     )
+                } header: {
+                    Text("Permissions")
+                } footer: {
+                    Text("Do not swipe RingOps away in the app switcher. iOS does not wake an app you force-quit, so a page then arrives as a plain notification, and Silent mode mutes it.")
                 }
 
                 Section {

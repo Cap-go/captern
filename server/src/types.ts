@@ -90,6 +90,21 @@ export interface NormalizedPush {
   timestamp: number;
 }
 
+/** What the phone reports after handling an alarm or call page. */
+export interface DeliveryReceiptRecord {
+  incident_id: string;
+  device_key: string;
+  source: string;
+  mode: string;
+  alarm: string;
+  alarm_auth_here: string;
+  alarm_auth_app: string;
+  sound: string;
+  interruption: string;
+  os: string;
+  received_at: number;
+}
+
 export interface StoreAdapter {
   upsertDevice(device: DeviceRecord): Promise<DeviceRecord>;
   getDevice(deviceKey: string): Promise<DeviceRecord | null>;
@@ -100,6 +115,8 @@ export interface StoreAdapter {
     details: { acked_by?: string | null; note?: string | null; acked_at: number },
   ): Promise<IncidentRecord>;
   getIncident(incidentId: string): Promise<IncidentRecord | null>;
+  saveReceipt(receipt: DeliveryReceiptRecord): Promise<void>;
+  getReceipts(incidentId: string): Promise<DeliveryReceiptRecord[]>;
 }
 
 export interface PushEnv {

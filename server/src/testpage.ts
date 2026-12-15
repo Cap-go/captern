@@ -70,11 +70,12 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   <div id="result" hidden>
     <p class="state"><span class="dot"></span><span id="state-title"></span></p>
     <p class="detail" id="state-detail"></p>
+    <p class="detail" id="delivery" hidden></p>
   </div>
 </section>
 
 <ol>
-  <li><strong>Press the side button</strong> to lock the screen, or swipe RingOps away.</li>
+  <li><strong>Press the side button</strong> to lock the screen. Do not swipe RingOps away from the app switcher: iOS will not wake an app you force-quit.</li>
   <li>When it rings, <strong>tap the alert</strong>. RingOps opens on the incident.</li>
   <li><strong>Tap Acknowledge.</strong> This page confirms it.</li>
 </ol>
@@ -97,10 +98,25 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   var box = document.getElementById("status");
   var title = document.getElementById("state-title");
   var detail = document.getElementById("state-detail");
+  var delivery = document.getElementById("delivery");
   var done = false;
   function show(cls, t, d){
     waiting.hidden = true; result.hidden = false;
     box.className = "status " + cls; title.textContent = t; detail.textContent = d;
+  }
+  function showDelivery(run){
+    var receipts = run.receipts || [];
+    if (!receipts.length) return;
+    var text;
+    if (run.rang_as_alarm) {
+      text = "Rang as a system alarm on your phone, so it sounds through Silent mode and Focus.";
+    } else {
+      var reason = receipts.map(function(r){ return r.alarm; }).filter(Boolean).join("; ");
+      text = "Delivered as a notification only. Silent mode mutes it. In RingOps, open Setup and allow Alarms" +
+        (reason ? " (phone reported: " + reason + ")." : ".");
+    }
+    delivery.textContent = text;
+    delivery.hidden = false;
   }
   function tick(){
     var left = Math.max(0, Math.ceil((fireAt - Date.now())/1000));
@@ -110,6 +126,7 @@ export function renderTestPage(run: TestRun, basePath: string): string {
     if (done || document.hidden) return;
     fetch(statusUrl, {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
       var run = d && d.data; if (!run) return;
+      showDelivery(run);
       if (run.acknowledged) { done = true; show("is-ok", "Acknowledged from your phone", "The full path works: relay, push service, phone, and acknowledgement. You are ready to go on call."); return; }
       if (run.status === "failed") { done = true; show("is-failed", "The push was not delivered", run.error || "The push service rejected it. Open RingOps and check Setup."); return; }
       if (run.status === "sent") { show("is-sent", "Sent. Your phone should be ringing.", "Waiting for you to acknowledge the " + noun + " in RingOps."); }
