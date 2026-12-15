@@ -45,6 +45,42 @@ public struct StopRingOpsAlarmIntent: LiveActivityIntent {
     }
 }
 
+/// "Open" on the system alarm: stops the alarm and launches RingOps on the incident,
+/// so the person sees what is wrong before acknowledging.
+@available(iOS 26.0, *)
+public struct OpenRingOpsIncidentIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Open Incident"
+    public static var isDiscoverable: Bool = false
+    public static var openAppWhenRun: Bool = true
+
+    @Parameter(title: "Alarm ID")
+    public var alarmID: String
+
+    @Parameter(title: "Incident ID")
+    public var incidentId: String
+
+    public init() {
+        self.alarmID = ""
+        self.incidentId = ""
+    }
+
+    public init(alarmID: String, incidentId: String) {
+        self.alarmID = alarmID
+        self.incidentId = incidentId
+    }
+
+    public func perform() async throws -> some IntentResult {
+        if let uuid = UUID(uuidString: alarmID) {
+            try? AlarmManager.shared.stop(id: uuid)
+        }
+        if !incidentId.isEmpty {
+            PendingIncidentRequest.set(incidentId)
+            SharedAlertStore.shared.postDarwinNewAlertNotification()
+        }
+        return .result()
+    }
+}
+
 @available(iOS 26.0, *)
 public struct AcknowledgeRingOpsAlarmIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Acknowledge Incident"
@@ -152,17 +188,17 @@ public enum AlarmKitCoordinator {
 
             let alarmUUID = UUID()
             let alarmIDString = alarmUUID.uuidString
-            let ackButton = AlarmButton(
-                text: "Acknowledge",
+            let openButton = AlarmButton(
+                text: "Open",
                 textColor: .white,
-                systemImageName: "checkmark.shield.fill"
+                systemImageName: "arrow.up.forward.app"
             )
 
             let presentationAlert: AlarmPresentation.Alert
             if #available(iOS 26.1, *) {
                 presentationAlert = AlarmPresentation.Alert(
                     title: LocalizedStringResource(stringLiteral: alert.title),
-                    secondaryButton: ackButton,
+                    secondaryButton: openButton,
                     secondaryButtonBehavior: .custom
                 )
             } else {
@@ -174,7 +210,7 @@ public enum AlarmKitCoordinator {
                 presentationAlert = AlarmPresentation.Alert(
                     title: LocalizedStringResource(stringLiteral: alert.title),
                     stopButton: stopButton,
-                    secondaryButton: ackButton,
+                    secondaryButton: openButton,
                     secondaryButtonBehavior: .custom
                 )
             }
@@ -188,21 +224,20 @@ public enum AlarmKitCoordinator {
             let attributes = AlarmAttributes<RingOpsAlarmMetadata>(
                 presentation: AlarmPresentation(alert: presentationAlert),
                 metadata: metadata,
-                tintColor: .red
+                tintColor: Color(red: 0.77, green: 0.19, blue: 0.17)
             )
 
             let stopIntent = StopRingOpsAlarmIntent(alarmID: alarmIDString)
-            let ackIntent = AcknowledgeRingOpsAlarmIntent(
+            let openIntent = OpenRingOpsIncidentIntent(
                 alarmID: alarmIDString,
-                incidentId: alert.incidentId,
-                ackUrl: alert.ackUrl
+                incidentId: alert.incidentId
             )
 
             let config = AlarmManager.AlarmConfiguration.alarm(
                 schedule: .fixed(Date().addingTimeInterval(max(1.0, delaySeconds))),
                 attributes: attributes,
                 stopIntent: stopIntent,
-                secondaryIntent: ackIntent,
+                secondaryIntent: openIntent,
                 sound: .default
             )
 

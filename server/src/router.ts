@@ -2,6 +2,16 @@ import { sendApnsPush } from "./apns";
 import { resolveFcmCredentials, sendFcmPush } from "./fcm";
 import { normalizePushPayload, parseV1Path, safeDecodeSegment } from "./normalize";
 import { StreamHub } from "./stream";
+import { renderTestError, renderTestPage } from "./testpage";
+import {
+  clampTestDelay,
+  newTestRunId,
+  parseTestMode,
+  pushViaHandler,
+  TimerTestScheduler,
+  type TestRun,
+  type TestScheduler,
+} from "./testrun";
 import type {
   DeliveryResult,
   DeviceRecord,
@@ -16,6 +26,25 @@ export interface AppRouterOptions {
   env: PushEnv;
   streamHub?: StreamHub;
   fetchFn?: typeof fetch;
+  /** Delayed ring-test scheduler. Defaults to an in-process timer (Bun/Docker, tests). */
+  testScheduler?: TestScheduler;
+}
+
+function htmlResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}
+
+function isPrefetch(request: Request): boolean {
+  const purpose = `${request.headers.get("sec-purpose") ?? ""} ${request.headers.get("purpose") ?? ""} ${request.headers.get("x-moz") ?? ""}`;
+  return /prefetch|preview/i.test(purpose);
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -209,7 +238,73 @@ export function createAppHandler(options: AppRouterOptions) {
     );
   }
 
-  return async function handleRequest(request: Request): Promise<Response> {
+  let testScheduler: TestScheduler;
+
+  async function handleTestRoute(request: Request, url: URL, pathname: string): Promise<Response> {
+    const parts = pathname.slice("/test/".length).split("/").map(safeDecodeSegment);
+    const deviceKey = parts[0];
+    if (!deviceKey || parts.length > 2) {
+      return jsonResponse({ code: 400, message: "invalid test path" }, 400);
+    }
+    const basePath = `/test/${encodeURIComponent(deviceKey)}`;
+
+    if (parts.length === 2) {
+      if (request.method !== "GET") return jsonResponse({ code: 405, message: "method not allowed" }, 405);
+      const run = await testScheduler.get(parts[1]);
+      if (!run || run.device_key !== deviceKey) {
+        return jsonResponse({ code: 404, message: "test run not found" }, 404);
+      }
+      const incident = run.status === "sent" ? await store.getIncident(run.id) : null;
+      return jsonResponse({
+        code: 200,
+        message: "success",
+        data: { ...run, acknowledged: incident?.status === "acknowledged", acked_at: incident?.acked_at ?? null },
+      });
+    }
+
+    if (request.method !== "GET" && request.method !== "POST") {
+      return jsonResponse({ code: 405, message: "method not allowed" }, 405);
+    }
+    const wantsJson = request.method === "POST" || url.searchParams.get("format") === "json";
+
+    if (request.method === "GET" && isPrefetch(request)) {
+      return htmlResponse(renderTestError("Open this link to start the test", "RingOps sends the test when you open this page in your browser."));
+    }
+
+    const device = await store.getDevice(deviceKey);
+    if (!device) {
+      const message = "This device key is not registered. Open RingOps on your phone and finish setup, then use the test link it gives you.";
+      return wantsJson
+        ? jsonResponse({ code: 404, message }, 404)
+        : htmlResponse(renderTestError("Device not found", message), 404);
+    }
+
+    const body = request.method === "POST" ? await parseRequestBody(request) : {};
+    const delay = clampTestDelay((body.delay as string | undefined) ?? url.searchParams.get("delay"));
+    const now = Date.now();
+    const run: TestRun = {
+      id: newTestRunId(),
+      device_key: deviceKey,
+      mode: parseTestMode((body.mode as string | undefined) ?? url.searchParams.get("mode")),
+      status: "scheduled",
+      created_at: now,
+      fire_at: now + delay * 1000,
+      sent_at: null,
+      error: null,
+    };
+    await testScheduler.schedule(run);
+
+    if (wantsJson) {
+      return jsonResponse({
+        code: 200,
+        message: "scheduled",
+        data: { ...run, status_url: `${url.origin}${basePath}/${run.id}`, page_url: `${url.origin}${basePath}` },
+      });
+    }
+    return htmlResponse(renderTestPage(run, basePath));
+  }
+
+  const handleRequest = async function handleRequest(request: Request): Promise<Response> {
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
@@ -338,6 +433,11 @@ export function createAppHandler(options: AppRouterOptions) {
       return streamHub.createSseResponse(deviceKey, request.signal);
     }
 
+    // Delayed ring test: GET/POST /test/:device_key, GET /test/:device_key/:run_id
+    if (pathname.startsWith("/test/")) {
+      return handleTestRoute(request, url, pathname);
+    }
+
     // Incident acknowledgement: POST /ack/:incident_id or GET /ack/:incident_id
     if (pathname.startsWith("/ack/")) {
       const incidentId = safeDecodeSegment(pathname.slice("/ack/".length));
@@ -442,4 +542,14 @@ export function createAppHandler(options: AppRouterOptions) {
 
     return jsonResponse({ code: 404, message: "not found" }, 404);
   };
+
+  if (options.testScheduler) {
+    testScheduler = options.testScheduler;
+  } else {
+    const timer = new TimerTestScheduler();
+    timer.bind(pushViaHandler(handleRequest, env));
+    testScheduler = timer;
+  }
+
+  return handleRequest;
 }

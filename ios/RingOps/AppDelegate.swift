@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         )
         let snoozeAction = UNNotificationAction(
             identifier: "ACTION_SNOOZE",
-            title: "Snooze 5m",
+            title: "Snooze 5 min",
             options: []
         )
 
@@ -72,6 +72,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
+    private static func parseAlert(_ userInfo: [AnyHashable: Any]) -> RingOpsAlert {
+        let settings = SharedAlertStore.shared.loadSettings()
+        return BarkPayloadParser.parse(
+            userInfo: userInfo,
+            decryptionKey: settings.encryptionEnabled ? settings.encryptionKey : nil,
+            algorithm: settings.encryptionAlgorithm
+        )
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -79,17 +88,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     ) {
         let userInfo = notification.request.content.userInfo
         Task { @MainActor in
-            let settings = SharedAlertStore.shared.loadSettings()
-            let alert = BarkPayloadParser.parse(
-                userInfo: userInfo,
-                decryptionKey: settings.encryptionEnabled ? settings.encryptionKey : nil,
-                algorithm: settings.encryptionAlgorithm
-            )
+            let alert = Self.parseAlert(userInfo)
             if alert.mode == .alarm || alert.mode == .call {
-                AppState.shared.presentOverlay(for: alert)
+                AppState.shared.openIncident(alert)
             } else {
-                SharedAlertStore.shared.appendAlert(alert)
-                AppState.shared.reloadFromSharedStore()
+                AppState.shared.ingest(alert)
             }
         }
         completionHandler([.banner, .list, .sound])
@@ -104,25 +107,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let actionId = response.actionIdentifier
 
         Task { @MainActor in
-            let settings = SharedAlertStore.shared.loadSettings()
-            let alert = BarkPayloadParser.parse(
-                userInfo: userInfo,
-                decryptionKey: settings.encryptionEnabled ? settings.encryptionKey : nil,
-                algorithm: settings.encryptionAlgorithm
-            )
-
+            let alert = Self.parseAlert(userInfo)
             switch actionId {
             case "ACTION_ACKNOWLEDGE":
-                AppState.shared.acknowledge(alert: alert, speakSummary: true)
+                AppState.shared.ingest(alert)
+                AppState.shared.acknowledge(alert: alert)
             case "ACTION_SNOOZE":
+                AppState.shared.ingest(alert)
                 AppState.shared.snooze(alert: alert)
+            case UNNotificationDismissActionIdentifier:
+                AppState.shared.ingest(alert)
             default:
-                if alert.mode == .alarm || alert.mode == .call {
-                    AppState.shared.presentOverlay(for: alert)
-                } else {
-                    SharedAlertStore.shared.appendAlert(alert)
-                    AppState.shared.reloadFromSharedStore()
-                }
+                // Tapping the alert opens RingOps on the incident so the person sees what is wrong.
+                AppState.shared.openIncident(alert)
             }
             completionHandler()
         }

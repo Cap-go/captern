@@ -165,3 +165,23 @@ public enum AckClient {
         }
     }
 }
+
+/// Hands an incident from an extension or App Intent to the app process, which opens it
+/// on its next activation (for example after the AlarmKit "Open" button launches the app).
+public enum PendingIncidentRequest {
+    private static let key = "ringops.pendingIncidentId"
+
+    private static var defaults: UserDefaults? {
+        UserDefaults(suiteName: RingOpsConstants.appGroupId)
+    }
+
+    public static func set(_ incidentId: String) {
+        defaults?.set(incidentId, forKey: key)
+    }
+
+    public static func take() -> String? {
+        guard let value = defaults?.string(forKey: key) else { return nil }
+        defaults?.removeObject(forKey: key)
+        return value
+    }
+}

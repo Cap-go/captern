@@ -8,31 +8,41 @@ struct RingOpsApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            RootView()
                 .environmentObject(appState)
-                .preferredColorScheme(.dark)
+                .tint(Theme.ink)
                 .onOpenURL { url in
-                    if let parsed = BarkPayloadParser.parseBarkURL(url.absoluteString) {
-                        appState.presentOverlay(for: parsed)
+                    // ringops://incident/<id> opens an incident; Bark-style URLs open a preview.
+                    if url.host == "incident", let id = url.pathComponents.dropFirst().first {
+                        appState.openIncident(idOrIncidentId: id)
+                    } else if let parsed = BarkPayloadParser.parseBarkURL(url.absoluteString) {
+                        appState.openIncident(parsed)
                     }
                 }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
-                        appState.reloadFromSharedStore()
-                        Task {
-                            await appState.refreshDiagnostics()
-                        }
+                        appState.handleBecameActive()
                     }
                 }
-                .fullScreenCover(item: $appState.activeOverlayAlert) { alert in
-                    if alert.mode == .call {
-                        IncomingCallView(alert: alert)
-                            .environmentObject(appState)
-                    } else {
-                        AlarmAlertView(alert: alert)
-                            .environmentObject(appState)
-                    }
-                }
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject private var appState: AppState
+
+    var body: some View {
+        Group {
+            if appState.hasCompletedOnboarding {
+                MainTabView()
+            } else {
+                OnboardingView()
+            }
+        }
+        .fullScreenCover(item: $appState.presentedIncident) { alert in
+            IncidentView(alertId: alert.id, fallback: alert)
+                .environmentObject(appState)
+                .tint(Theme.ink)
         }
     }
 }

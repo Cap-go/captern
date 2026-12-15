@@ -1,0 +1,22 @@
+---
+interface Props {
+  code: string;
+  label?: string;
+  copy?: boolean;
+}
+const { code, label, copy = true } = Astro.props;
+---
+
+<figure class="code">
+  {(label || copy) && (
+    <figcaption class="code-head">
+      <span class="code-label">{label}</span>
+      {copy && (
+        <button type="button" class="copy-btn" data-copy={code} aria-label={`Copy ${label ?? "code"}`}>
+          Copy
+        </button>
+      )}
+    </figcaption>
+  )}
+  <pre tabindex="0"><code>{code}</code></pre>
+</figure>

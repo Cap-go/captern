@@ -104,7 +104,12 @@ final class NotificationService: UNNotificationServiceExtension {
             if (alert.mode == .alarm || alert.mode == .call)
                 && AlarmKitCoordinator.currentAuthorizationStatus() == .authorized {
                 Task {
-                    _ = await AlarmKitCoordinator.scheduleImmediateAlarm(for: alert, delaySeconds: 1.0)
+                    let scheduled = await AlarmKitCoordinator.scheduleImmediateAlarm(for: alert, delaySeconds: 1.0)
+                    if scheduled {
+                        // The system alarm rings through Silent mode; keep the banner quiet
+                        // so the two sounds do not overlap.
+                        mutableContent.sound = nil
+                    }
                     contentHandler(mutableContent)
                 }
             } else {

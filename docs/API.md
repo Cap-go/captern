@@ -104,6 +104,18 @@ When `mode` is omitted:
 
 ---
 
+## 4a. Ring test (`/test/:device_key`)
+
+Sends a fixed test page to one registered device after a short delay, so you can lock the phone or close the app first. The RingOps app links here during setup.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| `GET` | `/test/:device_key?mode=alarm\|call\|notification&delay=20` | HTML page with a countdown. Schedules the test when opened. Prefetch requests (`Sec-Purpose: prefetch`) schedule nothing. |
+| `POST` | `/test/:device_key` with JSON `{"mode":"alarm","delay":20}` | `{"data": {"id": "test-…", "status": "scheduled", "fire_at": …, "status_url": …}}` |
+| `GET` | `/test/:device_key/:run_id` | `{"data": {"status": "scheduled\|sent\|failed", "error": …, "acknowledged": true\|false}}` |
+
+`delay` is clamped to 5 to 300 seconds (default 20). The test uses `incident_id` = run id, so acknowledging it in the app (`POST /ack/:incident_id`) flips `acknowledged` to `true`. On Cloudflare Workers each run lives in a Durable Object (`RingOpsTestRun`) that fires a storage alarm; the Bun server uses an in-process timer.
+
 ## 5. End-to-End Encrypted Payloads (`ciphertext` + `iv`)
 
 Clients decrypt `ciphertext` locally using the configured `AES-CBC` or `AES-GCM` key (raw 16/24/32-byte key, or SHA-256 of passphrase):

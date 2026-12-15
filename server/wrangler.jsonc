@@ -15,12 +15,27 @@
   "vars": {
     "SERVER_VERSION": "1.0.0",
     "APNS_BUNDLE_ID": "app.capgo.ringops",
+    "APNS_TEAM_ID": "UVTJ336J2D",
     "APNS_USE_SANDBOX": "false"
   },
   "kv_namespaces": [
     {
       "binding": "RINGOPS_KV",
       "id": "c4788a3621f448b9bd9798125471cf83"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TEST_RUNS",
+        "class_name": "RingOpsTestRun"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-test-runs",
+      "new_sqlite_classes": ["RingOpsTestRun"]
     }
   ],
   "d1_databases": [

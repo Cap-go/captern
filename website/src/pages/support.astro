@@ -1,28 +1,51 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
 ---
 
-<BaseLayout title="Support — RingOps" description="Help, setup checklist, and troubleshooting for RingOps on iOS and Android.">
-  <div class="container prose">
-    <div class="section-kicker">Support &amp; Troubleshooting</div>
-    <h1>RingOps Support</h1>
-    <p>
-      Need help configuring on-call alarms, TestFlight access, iOS 26+ <code>AlarmKit</code>, Android Do Not Disturb bypass,
-      or your self-hosted relay?
-    </p>
+<BaseLayout title="Support: RingOps" description="Setup checks, troubleshooting and contact details for RingOps on iPhone and Android.">
+  <header class="page-head">
+    <div class="container">
+      <h1>Support</h1>
+      <p>
+        Help with alarms that don't ring, TestFlight access, iOS 26 AlarmKit, Android Do Not Disturb, or your
+        self-hosted relay.
+      </p>
+    </div>
+  </header>
 
-    <h2>Quick Verification Steps</h2>
-    <ul>
-      <li><strong>iOS Alarms</strong>: Open the <strong>Readiness</strong> tab to verify Push Notifications, Time-Sensitive Delivery, and iOS 26+ <code>AlarmKit</code> permissions, and preview all 6 bundled <code>.caf</code> sounds.</li>
-      <li><strong>Android Bypass</strong>: Open <strong>Readiness</strong> to grant <code>POST_NOTIFICATIONS</code>, Full-Screen Intent (Android 14+), Do Not Disturb Policy Access, and Battery Optimization exemption.</li>
-      <li><strong>Instant Local Simulation</strong>: On the <strong>Alerts</strong> tab, tap <em>Test Alarm</em> or <em>Test Call</em> to verify ringtone audio, vibration, and TTS readout without waiting for a live incident.</li>
-    </ul>
+  <div class="container doc-layout no-toc">
+    <article class="prose">
+      <h2>If an alert does not ring</h2>
+      <h3>On iPhone</h3>
+      <p>
+        Open the <strong>Readiness</strong> tab. It checks push notifications, Time-Sensitive delivery and, on iOS 26
+        and later, AlarmKit permission. You can also play each of the 6 bundled sounds from there.
+      </p>
+      <h3>On Android</h3>
+      <p>
+        Open <strong>Readiness</strong> and grant notifications, full-screen alerts (Android 14 and later), Do Not
+        Disturb access, and the battery optimization exemption.
+      </p>
+      <h3>Test without a real incident</h3>
+      <p>
+        On the <strong>Alerts</strong> tab, tap <em>Test Alarm</em> or <em>Test Call</em>. This plays the ringtone,
+        vibration and spoken readout on the phone without sending anything through the relay.
+      </p>
+      <h3>Check the relay</h3>
+      <p>
+        Open <a href={`${RELAY_URL}/ping`} rel="noopener noreferrer">api.ringops.link/ping</a>. A working relay answers
+        with <code>pong</code>. For your own relay, use <code>/healthz</code> or <code>/info</code>.
+      </p>
 
-    <h2>Get in Touch</h2>
-    <ul>
-      <li>Bug Reports &amp; Feature Requests: <a href="https://github.com/Cap-go/ringops/issues">github.com/Cap-go/ringops/issues</a></li>
-      <li>Email Support: <a href="mailto:support@capgo.app">support@capgo.app</a></li>
-      <li>Live Relay Health Check: <a href="https://api.ringops.link/ping">api.ringops.link/ping</a></li>
-    </ul>
+      <h2>Contact</h2>
+      <ul>
+        <li>
+          Bug reports and feature requests:
+          <a href={`${GITHUB_URL}/issues`} rel="noopener noreferrer">github.com/Cap-go/ringops/issues</a>
+        </li>
+        <li>Email, including TestFlight access: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
+      </ul>
+    </article>
   </div>
 </BaseLayout>

@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { GITHUB_URL, RELAY_URL } from "../config";
 
 interface Props {
   title: string;
@@ -8,18 +9,29 @@ interface Props {
 
 const {
   title,
-  description = "Free, open-source Bark-compatible on-call alarm and incoming-call push notifications for iOS and Android.",
+  description = "RingOps is an open-source on-call pager for iPhone and Android. Your monitoring calls a URL and your phone rings like an alarm or an incoming call.",
 } = Astro.props;
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const nav = [
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/api", label: "API" },
+  { href: "/self-host", label: "Self-host" },
+  { href: "/support", label: "Support" },
+];
+const year = 2026;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbfbfd" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+    <link rel="canonical" href={new URL(path === "/" ? "/" : path, "https://ringops.link")} />
+    <link rel="icon" type="image/svg+xml" href="/images/mark.svg" />
     <link rel="apple-touch-icon" href="/images/logo-master.png" />
 
     <meta property="og:type" content="website" />
@@ -32,49 +44,126 @@ const {
     <meta name="twitter:image" content="https://ringops.link/images/github-social-preview.png" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="container nav-row">
-        <a href="/" class="brand">
-          <img src="/images/logo-master.png" alt="RingOps Logo" />
+      <div class="container header-row">
+        <a href="/" class="brand" aria-label="RingOps home">
+          <img src="/images/mark.svg" alt="" width="28" height="28" />
           <span>RingOps</span>
         </a>
-        <nav class="nav-links">
-          <a href="/#features">Bypass Tech</a>
-          <a href="/#screenshots">Screenshots</a>
-          <a href="/api">API Docs</a>
-          <a href="/self-host">Self-Host</a>
-          <a href="/support">Support</a>
-          <a href="/privacy">Privacy</a>
+
+        <nav class="nav-desktop" aria-label="Main">
+          {nav.map((item) => (
+            <a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a>
+          ))}
         </nav>
-        <a
-          class="nav-cta"
-          href="https://github.com/Cap-go/ringops"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          MIT Open Source ↗
-        </a>
+
+        <div class="header-actions">
+          <a class="btn btn-quiet btn-sm nav-github" href={GITHUB_URL} rel="noopener noreferrer">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <button
+            type="button"
+            class="menu-toggle"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+            aria-label="Open menu"
+          >
+            <svg class="icon-open" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+            <svg class="icon-close" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+          </button>
+        </div>
       </div>
+
+      <nav id="mobile-nav" class="nav-mobile" aria-label="Main" hidden>
+        <div class="container">
+          <ul>
+            {nav.map((item) => (
+              <li><a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a></li>
+            ))}
+            <li><a href={GITHUB_URL} rel="noopener noreferrer">GitHub</a></li>
+          </ul>
+        </div>
+      </nav>
     </header>
 
-    <main>
+    <main id="main">
       <slot />
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-row">
-        <div>
-          <strong>RingOps</strong> (`app.capgo.ringops`) — MIT License • Digital Shift OÜ (Capgo)
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="brand">
+            <img src="/images/mark.svg" alt="" width="24" height="24" />
+            <span>RingOps</span>
+          </a>
+          <p>Open-source on-call pager for iPhone and Android. MIT licensed, maintained by Capgo (Digital Shift OÜ).</p>
         </div>
-        <div class="footer-links">
-          <a href="https://api.ringops.link/info" target="_blank" rel="noopener noreferrer">Relay Status</a>
-          <a href="/api">API Reference</a>
-          <a href="/self-host">Self-Hosting</a>
-          <a href="/privacy">Privacy Policy</a>
+        <nav class="footer-links" aria-label="Product">
+          <p class="footer-heading">Product</p>
+          <a href="/#how-it-works">How it works</a>
+          <a href="/api">API reference</a>
+          <a href="/self-host">Self-hosting</a>
+        </nav>
+        <nav class="footer-links" aria-label="Help">
+          <p class="footer-heading">Help</p>
           <a href="/support">Support</a>
-          <a href="https://github.com/Cap-go/ringops" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </div>
+          <a href="/privacy">Privacy policy</a>
+          <a href={`${RELAY_URL}/ping`} rel="noopener noreferrer">Relay status</a>
+        </nav>
+        <nav class="footer-links" aria-label="Source">
+          <p class="footer-heading">Source</p>
+          <a href={GITHUB_URL} rel="noopener noreferrer">GitHub</a>
+          <a href={`${GITHUB_URL}/issues`} rel="noopener noreferrer">Issues</a>
+          <a href={`${GITHUB_URL}/blob/main/LICENSE`} rel="noopener noreferrer">MIT license</a>
+        </nav>
+      </div>
+      <div class="container footer-base">
+        <p>© {year} Digital Shift OÜ</p>
       </div>
     </footer>
+
+    <script>
+      const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle");
+      const panel = document.getElementById("mobile-nav");
+      if (toggle && panel) {
+        const setOpen = (open: boolean) => {
+          toggle.setAttribute("aria-expanded", String(open));
+          toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+          panel.hidden = !open;
+          document.documentElement.classList.toggle("menu-open", open);
+        };
+        toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+        panel.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
+          if (e.matches) setOpen(false);
+        });
+      }
+
+      document.querySelectorAll<HTMLButtonElement>(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+            btn.textContent = "Copied";
+            btn.classList.add("is-copied");
+            setTimeout(() => {
+              btn.textContent = "Copy";
+              btn.classList.remove("is-copied");
+            }, 1600);
+          } catch {
+            const code = btn.closest(".code")?.querySelector("code");
+            if (code) window.getSelection()?.selectAllChildren(code);
+          }
+        });
+      });
+    </script>
   </body>
 </html>

@@ -21,6 +21,15 @@ import { createAppHandler } from "../src/router";
 import { MemoryStore } from "../src/store/memory";
 import { SqliteStore } from "../src/store/sqlite";
 import { StreamHub } from "../src/stream";
+import {
+  buildTestPush,
+  executeTestRun,
+  pushViaHandler,
+  TEST_DELAY_MAX,
+  TEST_DELAY_MIN,
+  type TestRun,
+  type TestScheduler,
+} from "../src/testrun";
 import type { PushEnv } from "../src/types";
 
 function arrayBufferToPem(buf: ArrayBuffer, label: string): string {
@@ -553,5 +562,104 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
     expect(acked.status).toBe("acknowledged");
     expect((await sqlite.getIncident("inc-sql-1"))?.acked_by).toBe("oncall");
     sqlite.close();
+  });
+});
+
+describe("Delayed ring test", () => {
+  function setup() {
+    const store = new MemoryStore();
+    const scheduled: TestRun[] = [];
+    const runs = new Map<string, TestRun>();
+    const scheduler: TestScheduler = {
+      async schedule(run) {
+        scheduled.push(run);
+        runs.set(run.id, run);
+      },
+      async get(id) {
+        return runs.get(id) ?? null;
+      },
+    };
+    const pushes: string[] = [];
+    const env: PushEnv = { SERVER_VERSION: "test" };
+    const fetchFn = (async (input: string | URL | Request, init?: RequestInit) => {
+      pushes.push(String(init?.body ?? ""));
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    const handler = createAppHandler({ store, env, fetchFn, testScheduler: scheduler });
+    return { store, handler, scheduled, runs, env };
+  }
+
+  test("renders an error page for unknown devices and ignores prefetch", async () => {
+    const { handler, scheduled } = setup();
+    const missing = await handler(new Request("http://localhost/test/nope"));
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("content-type")).toContain("text/html");
+    expect(await missing.text()).toContain("Device not found");
+
+    const prefetch = await handler(
+      new Request("http://localhost/test/nope", { headers: { "sec-purpose": "prefetch" } }),
+    );
+    expect(prefetch.status).toBe(200);
+    expect(scheduled.length).toBe(0);
+  });
+
+  test("schedules a run, clamps the delay, and reports sent and acknowledged states", async () => {
+    const { handler, scheduled, runs, env } = setup();
+    await handler(
+      new Request("http://localhost/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ device_key: "dev-test", device_token: "tok", device_type: "ios" }),
+      }),
+    );
+
+    const before = Date.now();
+    const page = await handler(new Request("http://localhost/test/dev-test?delay=1&mode=call"));
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Lock your phone now.");
+    expect(scheduled.length).toBe(1);
+    const run = scheduled[0];
+    expect(run.mode).toBe("call");
+    expect(run.fire_at - before).toBeGreaterThanOrEqual(TEST_DELAY_MIN * 1000);
+
+    const json = await handler(
+      new Request("http://localhost/test/dev-test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ delay: 9999 }),
+      }),
+    );
+    const jsonBody = (await json.json()) as { data: TestRun & { status_url: string } };
+    expect(jsonBody.data.mode).toBe("alarm");
+    expect(jsonBody.data.fire_at - jsonBody.data.created_at).toBe(TEST_DELAY_MAX * 1000);
+    expect(jsonBody.data.status_url).toBe(`http://localhost/test/dev-test/${jsonBody.data.id}`);
+
+    // Push fails because APNs is not configured in this env: the run records the reason.
+    const failed = await executeTestRun(run, pushViaHandler(handler, env));
+    expect(failed.status).toBe("failed");
+    expect(failed.error).toContain("APNs credentials");
+
+    // Simulate a delivered run, then acknowledgement from the phone.
+    const executed = await executeTestRun(run, async (input) => {
+      expect(input.incident_id).toBe(run.id);
+      expect(input.mode).toBe("call");
+      return { ok: true, error: null };
+    });
+    runs.set(run.id, executed);
+    await handler(
+      new Request("http://localhost/push", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(buildTestPush(run)),
+      }),
+    );
+    await handler(new Request(`http://localhost/ack/${run.id}`, { method: "POST" }));
+    const status = await handler(new Request(`http://localhost/test/dev-test/${run.id}`));
+    const statusBody = (await status.json()) as { data: { status: string; acknowledged: boolean } };
+    expect(statusBody.data.status).toBe("sent");
+    expect(statusBody.data.acknowledged).toBe(true);
+
+    const wrongDevice = await handler(new Request(`http://localhost/test/other/${run.id}`));
+    expect(wrongDevice.status).toBe(404);
   });
 });
