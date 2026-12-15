@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="store/assets/github-social-preview.png" alt="RingOps — Bark-Compatible On-Call Alarms & Push" width="100%" />
+</p>
+
 # RingOps
 
 **Free, open-source, Bark-compatible on-call alarm and incoming-call push notifications for iOS and Android.**
@@ -69,7 +73,8 @@ curl -X POST "https://your-ringops-server.example.com/push" \
 
 ## Build & Verification
 
-- **Generate Icons & Sounds**: `bun run scripts/generate-assets.ts`
+- **Generate Sound & Procedural Fallback Assets**: `bun run scripts/generate-assets.ts`
+- **Generate Brand Icons & Store Screenshots**: `bun run scripts/generate-store-assets.ts`
 - **Relay Server Tests & Dry Run**: `cd server && bun test && bunx wrangler deploy --dry-run`
 - **iOS Project & Builds**:
   ```bash
@@ -83,8 +88,15 @@ curl -X POST "https://your-ringops-server.example.com/push" \
   ```
 - **Store Metadata Validation**: `bun run scripts/asc/prepare-submission.ts --dry-run`
 
+## Screenshots
+
+| Alarm Bypass (iOS) | Incoming Call UI (iOS) | Endpoints & QR (iOS) | Readiness & De-Googled (Android) |
+| :---: | :---: | :---: | :---: |
+| <img src="store/screenshots/ios/01-alarm-bypass.png" width="190" alt="iOS Alarm Bypass" /> | <img src="store/screenshots/ios/02-incoming-call.png" width="190" alt="iOS Incoming Call" /> | <img src="store/screenshots/ios/04-endpoints-bark.png" width="190" alt="iOS Bark Endpoints" /> | <img src="store/screenshots/android/05-readiness-degoogled.png" width="190" alt="Android Readiness" /> |
+
 ## Documentation & Store Submission
 
+- [Brand & Identity Guide](store/BRAND.md)
 - [Technical Architecture](docs/ARCHITECTURE.md)
 - [Push API Reference](docs/API.md)
 - [Self-Hosting & Build Guide](docs/SELF_HOSTING.md)

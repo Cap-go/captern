@@ -66,3 +66,16 @@ How to test without a backend server:
 
 No login or account is required. PushKit VoIP background mode is intentionally disabled in this App Store build (guarded behind #if ENABLE_VOIP_PUSH) in favor of standard APNs + Notification Service Extension + iOS 26+ AlarmKit.
 ```
+
+## App Store Graphic & Screenshot Assets
+
+- **App Icon (1024x1024 RGB, no alpha)**: `ios/RingOps/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
+- **iPhone 6.7"/6.9" Screenshots (1290x2796 RGB)**:
+  1. `store/screenshots/ios/01-alarm-bypass.png` — *Wake Up Through Silent & DND*
+  2. `store/screenshots/ios/02-incoming-call.png` — *Full-Screen Call Escalation*
+  3. `store/screenshots/ios/03-alerts-feed.png` — *Every Page In One Timeline*
+  4. `store/screenshots/ios/04-endpoints-bark.png` — *100% Bark API Compatible*
+  5. `store/screenshots/ios/05-readiness-alarmkit.png` — *Verified Delivery Readiness*
+- **iPad 13" Screenshots (2048x2732 RGB)**:
+  1. `store/screenshots/ios-ipad/01-ipad-alarm-overview.png` — *Immediate On-Call Escalation*
+  2. `store/screenshots/ios-ipad/02-ipad-endpoints-readiness.png` — *Bark API & iOS 26+ AlarmKit*

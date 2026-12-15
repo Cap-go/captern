@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220">
+  <defs>
+    <radialGradient id="iconBg" cx="38%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#17233E" />
+      <stop offset="100%" stop-color="#090E1D" />
+    </radialGradient>
+    <linearGradient id="ringG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5B5B" />
+      <stop offset="100%" stop-color="#DC2626" />
+    </linearGradient>
+    <linearGradient id="bellG" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded emblem card -->
+  <rect x="20" y="20" width="180" height="180" rx="42" fill="url(#iconBg)" stroke="#233252" stroke-width="2" />
+  <circle cx="110" cy="110" r="64" fill="none" stroke="url(#ringG)" stroke-width="7" />
+  <path d="M 70 86 A 48 48 0 0 0 70 134" fill="none" stroke="#F87171" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M 150 86 A 48 48 0 0 1 150 134" fill="none" stroke="#F87171" stroke-width="4.5" stroke-linecap="round" />
+  <g transform="translate(110 110) scale(0.22)">
+    <circle cx="0" cy="-148" r="28" fill="none" stroke="url(#bellG)" stroke-width="20" />
+    <path d="M 0 -132 C -68 -132 -106 -82 -106 -16 C -106 38 -124 72 -148 96 C -158 106 -151 124 -135 124 L 135 124 C 151 124 158 106 148 96 C 124 72 106 38 106 -16 C 106 -82 68 -132 0 -132 Z" fill="url(#bellG)" />
+    <circle cx="0" cy="166" r="32" fill="url(#bellG)" />
+  </g>
+
+  <!-- Wordmark -->
+  <text x="236" y="114" fill="#F8FAFC" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">RingOps</text>
+  <rect x="238" y="138" width="268" height="32" rx="16" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-opacity="0.45" stroke-width="1.5" />
+  <text x="372" y="159" text-anchor="middle" fill="#FCA5A5" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2.2">ON-CALL ALARM &amp; PUSH</text>
+
+  <!-- Open-source pill -->
+  <rect x="520" y="138" width="166" height="32" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="603" y="159" text-anchor="middle" fill="#94A3B8" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.2">MIT OPEN SOURCE</text>
+</svg>

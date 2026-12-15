@@ -12,6 +12,12 @@
 - **Graphic Assets**:
   - App Icon (512x512): `store/assets/play-store-icon.png`
   - Feature Graphic (1024x500): `store/assets/play-store-feature-graphic.png`
+  - Phone Screenshots (1080x1920):
+    1. `store/screenshots/android/01-alarm-bypass.png`
+    2. `store/screenshots/android/02-incoming-call.png`
+    3. `store/screenshots/android/03-alerts-feed.png`
+    4. `store/screenshots/android/04-endpoints-webhooks.png`
+    5. `store/screenshots/android/05-readiness-degoogled.png`
 
 ### App Title (max 30 characters)
 ```

@@ -12,8 +12,29 @@ import { resolve } from "node:path";
 const ROOT = resolve(import.meta.dir, "../..");
 const STORE_MD = resolve(ROOT, "store/app-store.md");
 const ICON_PATH = resolve(ROOT, "ios/RingOps/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png");
+const LOGO_MASTER = resolve(ROOT, "store/assets/logo-master.png");
 const PLAY_ICON = resolve(ROOT, "store/assets/play-store-icon.png");
 const PLAY_FEATURE = resolve(ROOT, "store/assets/play-store-feature-graphic.png");
+const GITHUB_SOCIAL = resolve(ROOT, "store/assets/github-social-preview.png");
+
+const IOS_SCREENSHOTS = [
+  "store/screenshots/ios/01-alarm-bypass.png",
+  "store/screenshots/ios/02-incoming-call.png",
+  "store/screenshots/ios/03-alerts-feed.png",
+  "store/screenshots/ios/04-endpoints-bark.png",
+  "store/screenshots/ios/05-readiness-alarmkit.png",
+];
+const IPAD_SCREENSHOTS = [
+  "store/screenshots/ios-ipad/01-ipad-alarm-overview.png",
+  "store/screenshots/ios-ipad/02-ipad-endpoints-readiness.png",
+];
+const ANDROID_SCREENSHOTS = [
+  "store/screenshots/android/01-alarm-bypass.png",
+  "store/screenshots/android/02-incoming-call.png",
+  "store/screenshots/android/03-alerts-feed.png",
+  "store/screenshots/android/04-endpoints-webhooks.png",
+  "store/screenshots/android/05-readiness-degoogled.png",
+];
 
 interface ParsedMetadata {
   name: string;
@@ -78,33 +99,46 @@ function parseAndValidate(): ParsedMetadata {
     errors.push(`Description must be 50..4000 chars (got ${meta.description.length})`);
   }
 
-  for (const path of [ICON_PATH, PLAY_ICON, PLAY_FEATURE]) {
-    if (!existsSync(path)) {
-      errors.push(`Missing required asset: ${path} (run "bun run scripts/generate-assets.ts")`);
-    }
-  }
+  const requiredImages: Array<{ path: string; w: number; h: number; requireNoAlpha: boolean; label: string }> = [
+    { path: ICON_PATH, w: 1024, h: 1024, requireNoAlpha: true, label: "iOS AppIcon" },
+    { path: LOGO_MASTER, w: 1024, h: 1024, requireNoAlpha: true, label: "Master Logo" },
+    { path: PLAY_ICON, w: 512, h: 512, requireNoAlpha: true, label: "Play Store Icon" },
+    { path: PLAY_FEATURE, w: 1024, h: 500, requireNoAlpha: true, label: "Play Store Feature Graphic" },
+    { path: GITHUB_SOCIAL, w: 1280, h: 640, requireNoAlpha: true, label: "GitHub Social Preview" },
+    ...IOS_SCREENSHOTS.map((rel) => ({
+      path: resolve(ROOT, rel),
+      w: 1290,
+      h: 2796,
+      requireNoAlpha: true,
+      label: rel,
+    })),
+    ...IPAD_SCREENSHOTS.map((rel) => ({
+      path: resolve(ROOT, rel),
+      w: 2048,
+      h: 2732,
+      requireNoAlpha: true,
+      label: rel,
+    })),
+    ...ANDROID_SCREENSHOTS.map((rel) => ({
+      path: resolve(ROOT, rel),
+      w: 1080,
+      h: 1920,
+      requireNoAlpha: true,
+      label: rel,
+    })),
+  ];
 
-  if (existsSync(ICON_PATH)) {
-    const icon = readPngDimensions(ICON_PATH);
-    if (icon.width !== 1024 || icon.height !== 1024) {
-      errors.push(`iOS AppIcon must be 1024x1024 (got ${icon.width}x${icon.height})`);
+  for (const spec of requiredImages) {
+    if (!existsSync(spec.path)) {
+      errors.push(`Missing required asset: ${spec.path} (run "bun run scripts/generate-store-assets.ts")`);
+      continue;
     }
-    if (icon.colorType !== 2) {
-      errors.push(`iOS AppIcon must have no alpha channel (colorType 2 RGB, got ${icon.colorType})`);
+    const png = readPngDimensions(spec.path);
+    if (png.width !== spec.w || png.height !== spec.h) {
+      errors.push(`${spec.label} must be ${spec.w}x${spec.h} (got ${png.width}x${png.height})`);
     }
-  }
-
-  if (existsSync(PLAY_ICON)) {
-    const pIcon = readPngDimensions(PLAY_ICON);
-    if (pIcon.width !== 512 || pIcon.height !== 512) {
-      errors.push(`Play Store icon must be 512x512 (got ${pIcon.width}x${pIcon.height})`);
-    }
-  }
-
-  if (existsSync(PLAY_FEATURE)) {
-    const feat = readPngDimensions(PLAY_FEATURE);
-    if (feat.width !== 1024 || feat.height !== 500) {
-      errors.push(`Play Store feature graphic must be 1024x500 (got ${feat.width}x${feat.height})`);
+    if (spec.requireNoAlpha && png.colorType !== 2) {
+      errors.push(`${spec.label} must have no alpha channel (colorType 2 RGB, got ${png.colorType})`);
     }
   }
 
@@ -121,8 +155,8 @@ function parseAndValidate(): ParsedMetadata {
   console.log(`  - Keywords (${keywordBytes}/100 bytes): ${meta.keywords}`);
   console.log(`  - Promotional Text (${meta.promotionalText.length}/170 chars)`);
   console.log(`  - Description (${meta.description.length}/4000 chars)`);
-  console.log(`  - iOS Icon: 1024x1024 RGB (no alpha)`);
-  console.log(`  - Play Store Icon (512x512) & Feature Graphic (1024x500) verified`);
+  console.log(`  - Icons & Banners: iOS (1024x1024), Play Icon (512x512), Feature (1024x500), GitHub (1280x640)`);
+  console.log(`  - Screenshots verified: ${IOS_SCREENSHOTS.length} iPhone (1290x2796), ${IPAD_SCREENSHOTS.length} iPad (2048x2732), ${ANDROID_SCREENSHOTS.length} Android (1080x1920)`);
 
   return meta;
 }
