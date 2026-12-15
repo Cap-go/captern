@@ -1,0 +1,21 @@
+services:
+  ringops-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ringops-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - RINGOPS_DB_PATH=/data/ringops.sqlite
+    volumes:
+      - ringops_data:/data
+
+volumes:
+  ringops_data:

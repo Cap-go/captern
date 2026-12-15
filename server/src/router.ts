@@ -1,0 +1,445 @@
+import { sendApnsPush } from "./apns";
+import { resolveFcmCredentials, sendFcmPush } from "./fcm";
+import { normalizePushPayload, parseV1Path, safeDecodeSegment } from "./normalize";
+import { StreamHub } from "./stream";
+import type {
+  DeliveryResult,
+  DeviceRecord,
+  DeviceType,
+  PushEnv,
+  PushPayloadInput,
+  StoreAdapter,
+} from "./types";
+
+export interface AppRouterOptions {
+  store: StoreAdapter;
+  env: PushEnv;
+  streamHub?: StreamHub;
+  fetchFn?: typeof fetch;
+}
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "access-control-allow-headers": "Content-Type, Authorization",
+    },
+  });
+}
+
+function textResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "access-control-allow-origin": "*",
+    },
+  });
+}
+
+async function parseRequestBody(request: Request): Promise<Record<string, unknown>> {
+  if (request.method === "GET" || request.method === "HEAD") {
+    return {};
+  }
+  const contentType = (request.headers.get("content-type") || "").toLowerCase();
+  const rawText = await request.text();
+  if (!rawText.trim()) return {};
+
+  if (contentType.includes("application/x-www-form-urlencoded")) {
+    const params = new URLSearchParams(rawText);
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of params.entries()) {
+      out[k] = v;
+    }
+    return out;
+  }
+
+  try {
+    const parsed = JSON.parse(rawText);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    const params = new URLSearchParams(rawText);
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of params.entries()) {
+      out[k] = v;
+    }
+    if (Object.keys(out).length > 0) return out;
+  }
+  return {};
+}
+
+function queryParamsToRecord(url: URL): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of url.searchParams.entries()) {
+    out[k] = v;
+  }
+  return out;
+}
+
+function checkAuth(request: Request, env: PushEnv, isRegister: boolean): boolean {
+  if (!env.AUTH_TOKEN) return true;
+  if (isRegister && env.ALLOW_ANONYMOUS_REGISTER !== "false") return true;
+  const auth = request.headers.get("authorization") || "";
+  if (auth === `Bearer ${env.AUTH_TOKEN}`) return true;
+  if (auth.startsWith("Basic ")) {
+    try {
+      const decoded = atob(auth.slice(6));
+      if (decoded.endsWith(`:${env.AUTH_TOKEN}`) || decoded === env.AUTH_TOKEN) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function generateDeviceKey(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  let key = "";
+  for (const b of bytes) {
+    key += alphabet[b % alphabet.length];
+  }
+  return key;
+}
+
+function isHttpUrl(raw?: string | null): raw is string {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function createAppHandler(options: AppRouterOptions) {
+  const { store, env, fetchFn = fetch } = options;
+  const streamHub = options.streamHub ?? new StreamHub();
+
+  async function dispatchPush(rawInput: PushPayloadInput): Promise<Response> {
+    const push = normalizePushPayload(rawInput);
+    if (push.device_keys.length === 0) {
+      return jsonResponse({ code: 400, message: "device_key is required", timestamp: Date.now() }, 400);
+    }
+
+    await store.recordIncident({
+      incident_id: push.incident_id,
+      device_key: push.device_keys[0] ?? null,
+      status: "open",
+      acked_by: null,
+      ack_url: push.ack_url ?? null,
+      note: null,
+      created_at: push.timestamp,
+      acked_at: null,
+    });
+
+    const results: DeliveryResult[] = [];
+
+    for (const deviceKey of push.device_keys) {
+      const sseDelivered = streamHub.publish(deviceKey, push);
+      const device = await store.getDevice(deviceKey);
+
+      if (!device) {
+        if (sseDelivered > 0) {
+          results.push({ device_key: deviceKey, channel: "sse", ok: true, status: 200 });
+        } else {
+          results.push({
+            device_key: deviceKey,
+            channel: "none",
+            ok: false,
+            status: 404,
+            error: `failed to get device token for key "${deviceKey}"`,
+          });
+        }
+        continue;
+      }
+
+      if (device.device_token === "sse-stream" || device.device_token === "self-hosted") {
+        results.push({
+          device_key: deviceKey,
+          channel: "sse",
+          ok: sseDelivered > 0,
+          status: sseDelivered > 0 ? 200 : 202,
+          error: sseDelivered > 0 ? undefined : "queued/no active SSE client connected",
+        });
+        continue;
+      }
+
+      if (device.device_type === "ios") {
+        const res = await sendApnsPush(deviceKey, device.device_token, push, env, fetchFn);
+        results.push(res);
+      } else {
+        const res = await sendFcmPush(deviceKey, device.device_token, push, env, fetchFn);
+        if (!res.ok && sseDelivered > 0) {
+          results.push({ device_key: deviceKey, channel: "sse", ok: true, status: 200 });
+        } else {
+          results.push(res);
+        }
+      }
+    }
+
+    const anyOk = results.some((r) => r.ok);
+    const allUnregistered = results.every((r) => r.channel === "none");
+    const status = allUnregistered ? 400 : anyOk ? 200 : 502;
+
+    return jsonResponse(
+      {
+        code: status,
+        message: anyOk
+          ? "success"
+          : results.map((r) => r.error || "delivery failed").join("; "),
+        timestamp: Math.floor(Date.now() / 1000),
+        data: {
+          id: push.id,
+          incident_id: push.incident_id,
+          mode: push.mode,
+          level: push.level,
+          results,
+        },
+      },
+      status,
+    );
+  }
+
+  return async function handleRequest(request: Request): Promise<Response> {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization",
+        },
+      });
+    }
+
+    const url = new URL(request.url);
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+
+    // Health & diagnostics
+    if (pathname === "/healthz" && request.method === "GET") {
+      return textResponse("ok", 200);
+    }
+
+    if (pathname === "/ping" && request.method === "GET") {
+      return jsonResponse({
+        code: 200,
+        message: "pong",
+        timestamp: Math.floor(Date.now() / 1000),
+      });
+    }
+
+    if (pathname === "/info" && request.method === "GET") {
+      const devices = await store.countDevices();
+      return jsonResponse({
+        version: env.SERVER_VERSION || "1.0.0",
+        name: "ringops-server",
+        build: "bark-v2+ringops-oncall",
+        devices,
+        sse_clients: streamHub.subscriberCount(),
+        capabilities: {
+          bark_v1: true,
+          bark_v2: true,
+          batch_push: true,
+          oncall_modes: ["notification", "alarm", "call"],
+          sse_stream: true,
+          apns_configured: Boolean(env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_P8_KEY),
+          fcm_configured: Boolean(resolveFcmCredentials(env)),
+        },
+      });
+    }
+
+    // Device registration: POST /register, GET /register, GET /register/:device_key
+    if (pathname === "/register" && (request.method === "POST" || request.method === "GET")) {
+      if (!checkAuth(request, env, true)) {
+        return jsonResponse({ code: 401, message: "unauthorized" }, 401);
+      }
+      const query = queryParamsToRecord(url);
+      const body = await parseRequestBody(request);
+      const merged = { ...query, ...body };
+
+      const rawToken =
+        (merged.device_token as string | undefined) ??
+        (merged.devicetoken as string | undefined) ??
+        (merged.token as string | undefined);
+      if (!rawToken || !String(rawToken).trim()) {
+        return jsonResponse({ code: 400, message: "device_token is empty" }, 400);
+      }
+
+      const rawKey =
+        (merged.device_key as string | undefined) ??
+        (merged.key as string | undefined);
+      const deviceKey =
+        rawKey && String(rawKey).trim().length > 0
+          ? String(rawKey).trim()
+          : generateDeviceKey();
+
+      const rawType = String(merged.device_type ?? merged.platform ?? "ios")
+        .trim()
+        .toLowerCase();
+      const deviceType: DeviceType = rawType === "android" ? "android" : "ios";
+      const now = Date.now();
+
+      const saved: DeviceRecord = await store.upsertDevice({
+        device_key: deviceKey,
+        device_token: String(rawToken).trim(),
+        device_type: deviceType,
+        created_at: now,
+        updated_at: now,
+      });
+
+      return jsonResponse({
+        code: 200,
+        message: "success",
+        data: {
+          key: saved.device_key,
+          device_key: saved.device_key,
+          device_token: saved.device_token,
+          device_type: saved.device_type,
+        },
+      });
+    }
+
+    if (pathname.startsWith("/register/") && request.method === "GET") {
+      const key = safeDecodeSegment(pathname.slice("/register/".length));
+      if (!key || key.includes("/")) {
+        return jsonResponse({ code: 400, message: "invalid device_key" }, 400);
+      }
+      const existing = await store.getDevice(key);
+      if (!existing) {
+        return jsonResponse({ code: 404, message: "device key not found" }, 404);
+      }
+      return jsonResponse({
+        code: 200,
+        message: "success",
+        data: {
+          device_key: existing.device_key,
+          device_type: existing.device_type,
+          registered: true,
+          updated_at: existing.updated_at,
+        },
+      });
+    }
+
+    // SSE Stream for self-hosted / de-Googled Android clients
+    if (pathname.startsWith("/stream/") && request.method === "GET") {
+      const deviceKey = safeDecodeSegment(pathname.slice("/stream/".length));
+      if (!deviceKey || deviceKey.includes("/")) {
+        return jsonResponse({ code: 400, message: "invalid device_key" }, 400);
+      }
+      return streamHub.createSseResponse(deviceKey, request.signal);
+    }
+
+    // Incident acknowledgement: POST /ack/:incident_id or GET /ack/:incident_id
+    if (pathname.startsWith("/ack/")) {
+      const incidentId = safeDecodeSegment(pathname.slice("/ack/".length));
+      if (!incidentId || incidentId.includes("/")) {
+        return jsonResponse({ code: 400, message: "invalid incident_id" }, 400);
+      }
+
+      if (request.method === "GET") {
+        const incident = await store.getIncident(incidentId);
+        if (!incident) {
+          return jsonResponse({ code: 404, message: "incident not found" }, 404);
+        }
+        return jsonResponse({ code: 200, message: "success", data: incident });
+      }
+
+      if (request.method === "POST") {
+        const query = queryParamsToRecord(url);
+        const body = await parseRequestBody(request);
+        const merged = { ...query, ...body };
+        const acked = await store.ackIncident(incidentId, {
+          acked_by: (merged.acked_by as string | undefined) ?? null,
+          note: (merged.note as string | undefined) ?? null,
+          acked_at: Date.now(),
+        });
+
+        const webhookTargets = new Set<string>();
+        if (isHttpUrl(env.ACK_WEBHOOK_URL)) webhookTargets.add(env.ACK_WEBHOOK_URL);
+        const bodyAckUrl = merged.ack_url as string | undefined;
+        if (isHttpUrl(bodyAckUrl)) webhookTargets.add(bodyAckUrl);
+        if (isHttpUrl(acked.ack_url)) webhookTargets.add(acked.ack_url);
+
+        const webhookResults: Array<{ url: string; ok: boolean; status?: number }> = [];
+        for (const target of webhookTargets) {
+          try {
+            const resp = await fetchFn(target, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                event: "incident.acknowledged",
+                incident_id: acked.incident_id,
+                device_key: acked.device_key,
+                acked_by: acked.acked_by,
+                note: acked.note,
+                acked_at: acked.acked_at,
+              }),
+            });
+            webhookResults.push({ url: target, ok: resp.ok, status: resp.status });
+          } catch {
+            webhookResults.push({ url: target, ok: false });
+          }
+        }
+
+        return jsonResponse({
+          code: 200,
+          message: "acknowledged",
+          data: {
+            ...acked,
+            webhooks: webhookResults,
+          },
+        });
+      }
+    }
+
+    // Auth check for push endpoints
+    if (!checkAuth(request, env, false)) {
+      return jsonResponse({ code: 401, message: "unauthorized" }, 401);
+    }
+
+    // Bark v2 JSON push: POST /push
+    if (pathname === "/push" && request.method === "POST") {
+      const query = queryParamsToRecord(url);
+      const body = await parseRequestBody(request);
+      return dispatchPush({ ...query, ...body } as PushPayloadInput);
+    }
+
+    // Bark v1 GET / POST path push: /:device_key(/title)(/subtitle)/:body
+    if (
+      pathname !== "/" &&
+      (request.method === "GET" || request.method === "POST")
+    ) {
+      const pathFields = parseV1Path(pathname);
+      if (pathFields) {
+        const query = queryParamsToRecord(url);
+        const body = await parseRequestBody(request);
+        const merged = {
+          ...query,
+          ...body,
+          ...pathFields,
+        } as PushPayloadInput;
+        return dispatchPush(merged);
+      }
+    }
+
+    if (pathname === "/" && request.method === "GET") {
+      return jsonResponse({
+        name: "ringops-server",
+        version: env.SERVER_VERSION || "1.0.0",
+        status: "ok",
+        docs: "https://github.com/Cap-go/ringops",
+      });
+    }
+
+    return jsonResponse({ code: 404, message: "not found" }, 404);
+  };
+}

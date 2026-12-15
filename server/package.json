@@ -1,0 +1,20 @@
+{
+  "name": "ringops-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "dev": "wrangler dev",
+    "dev:bun": "bun run src/bun-server.ts",
+    "deploy": "wrangler deploy",
+    "deploy:dry-run": "wrangler deploy --dry-run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250924.0",
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.2",
+    "wrangler": "^4.173.1"
+  }
+}

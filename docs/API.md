@@ -1,0 +1,122 @@
+# RingOps Push API Reference
+
+RingOps implements **100% Bark API v1 & v2 compatibility** alongside **RingOps On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
+
+---
+
+## 1. Bark v1 HTTP GET / POST Endpoints
+
+Any path matching `1..4` segments dispatches a push to `device_key`:
+
+- `GET/POST /:device_key`
+- `GET/POST /:device_key/:body`
+- `GET/POST /:device_key/:title/:body`
+- `GET/POST /:device_key/:title/:subtitle/:body`
+
+Query parameters, `application/x-www-form-urlencoded` fields, and JSON body fields are merged cleanly (path segments override body/query for `device_key`, `title`, `subtitle`, `body`).
+
+```bash
+curl "https://relay.example.com/<device_key>/DB%20Down/Primary%20Postgres%20unreachable?mode=alarm&level=critical&sound=siren&volume=10"
+```
+
+---
+
+## 2. Bark v2 JSON Endpoint (`POST /push`)
+
+Supports single `device_key` or batch `device_keys` (array of strings or comma-separated string).
+
+```bash
+curl -X POST "https://relay.example.com/push" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "device_keys": ["ios_key_1", "android_key_2"],
+    "title": "SEV-1: Payment API Down",
+    "subtitle": "eu-west-1",
+    "body": "HTTP 503 error rate 48% for >90s",
+    "mode": "call",
+    "caller": "PagerDuty Primary",
+    "call": "1",
+    "level": "critical",
+    "sound": "ringtone_classic",
+    "volume": "10",
+    "repeat": "60",
+    "snooze": "300",
+    "incident_id": "inc_2026_091",
+    "ack_url": "https://oncall.example.com/webhooks/ack/inc_2026_091",
+    "tts": "1"
+  }'
+```
+
+---
+
+## 3. Payload Parameters
+
+### Bark Standard Fields
+| Field | Type | Description |
+| --- | --- | --- |
+| `device_key` | string | Target device key |
+| `device_keys` | string[] \| string | Batch target device keys |
+| `title` | string | Alert headline |
+| `subtitle` | string | Secondary subtitle |
+| `body` | string | Alert body text |
+| `level` | string | `critical`, `timeSensitive`, `active`, `passive` |
+| `volume` | string \| number | `0`..`10` (scaled to `0.0`..`1.0`) |
+| `badge` | number | App icon badge count (iOS) |
+| `call` | `"1"` | Requests 30s repeating ringtone + call mode |
+| `sound` | string | `siren`, `alarm_urgent`, `ringtone_classic`, `ringtone_modern`, `pager_beep`, `chime` |
+| `group` | string | Notification thread/group identifier |
+| `url` | string | Deep link or runbook URL |
+| `copy`, `autoCopy` | string, `"1"` | Clipboard value & auto-copy flag |
+| `isArchive` | `"1"` \| `"0"` | Archive locally (default `"1"`) |
+| `ttl` | number | APNs/FCM time-to-live in seconds |
+| `ciphertext`, `iv` | string | Base64 encrypted JSON payload (AES-CBC or AES-GCM) |
+| `id`, `delete` | string, `"1"` | Target alert ID; `delete="1"` retracts delivered alerts |
+
+### RingOps On-Call Extensions
+| Field | Type | Description |
+| --- | --- | --- |
+| `mode` | string | `notification` \| `alarm` \| `call` |
+| `caller` | string | Caller/service display label in `call` mode |
+| `repeat` | number | Ring duration in seconds (default `60` for alarm/call) |
+| `snooze` | number | Snooze interval in seconds (default `300`) |
+| `incident_id` | string | Unique incident ID for deduplication & `/ack/:incident_id` |
+| `ack_url` | string | HTTP `POST` webhook invoked when the responder taps Acknowledge/Answer |
+| `tts` | `"1"` \| string | Speaks incident title/body (or custom text) via device TTS on answer |
+
+### Mode Inference Order
+When `mode` is omitted:
+1. `call == "1"` → `call`
+2. `level == "critical"` → `alarm`
+3. Otherwise → `notification`
+
+---
+
+## 4. Device, Stream, Diagnostics & Ack Endpoints
+
+- `POST /register` / `GET /register` — Register or update a device (`device_key`/`key`, `device_token`/`devicetoken`, `device_type`: `ios` \| `android`).
+- `GET /register/:device_key` — Check whether a device key is registered.
+- `GET /stream/:device_key` — Server-Sent Events (`text/event-stream`) stream emitting `event: connected` and `event: push` for self-hosted/de-Googled Android clients.
+- `POST /ack/:incident_id` — Marks an incident acknowledged and triggers `ACK_WEBHOOK_URL` plus any stored `ack_url`.
+- `GET /ack/:incident_id` — Fetch current incident acknowledgement state.
+- `GET /ping` — `{ "code": 200, "message": "pong", "timestamp": ... }`
+- `GET /healthz` — `200 OK` (`ok`)
+- `GET /info` — Server version, device count, SSE client count, and capabilities.
+
+---
+
+## 5. End-to-End Encrypted Payloads (`ciphertext` + `iv`)
+
+Clients decrypt `ciphertext` locally using the configured `AES-CBC` or `AES-GCM` key (raw 16/24/32-byte key, or SHA-256 of passphrase):
+
+```bash
+# Example AES-128-CBC encryption using OpenSSL
+KEY_HEX=$(printf '0123456789abcdef' | xxd -p -c 256)
+IV_STR="1234567890123456"
+IV_HEX=$(printf '%s' "$IV_STR" | xxd -p -c 256)
+CIPHER=$(printf '{"title":"DB Encrypted Alert","body":"Secret payload","mode":"alarm"}' \
+  | openssl enc -aes-128-cbc -K "$KEY_HEX" -iv "$IV_HEX" -base64 -A)
+
+curl -X POST "https://relay.example.com/push" \
+  -H "Content-Type: application/json" \
+  -d "{\"device_key\":\"<device_key>\",\"ciphertext\":\"$CIPHER\",\"iv\":\"$IV_STR\"}"
+```

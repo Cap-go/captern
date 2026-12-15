@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RingOps</string>
+    <string name="channel_standard_name">Standard Alerts</string>
+    <string name="channel_standard_desc">Standard Bark-compatible notifications</string>
+    <string name="channel_time_sensitive_name">Time-Sensitive Alerts</string>
+    <string name="channel_time_sensitive_desc">High-priority operational alerts</string>
+    <string name="channel_alarm_name">On-Call Alarms</string>
+    <string name="channel_alarm_desc">Urgent full-volume on-call alarms that bypass Do Not Disturb</string>
+    <string name="channel_call_name">Incoming On-Call Pages</string>
+    <string name="channel_call_desc">Full-screen incoming-call alerts for critical escalation</string>
+    <string name="channel_service_name">Self-Hosted Stream Service</string>
+    <string name="channel_service_desc">Persistent SSE connection for self-hosted/de-Googled push delivery</string>
+</resources>

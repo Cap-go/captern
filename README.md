@@ -8,10 +8,10 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 
 ## Key Features
 
-- **100% Bark API Compatible**: Drop-in replacement for Bark v1 GET/POST URL endpoints (`/:key/:title/:body`) and v2 JSON (`POST /push`), plus encrypted push (`ciphertext`).
+- **100% Bark API Compatible**: Drop-in replacement for Bark v1 GET/POST URL endpoints (`/:key/:title/:body`) and v2 JSON (`POST /push`), plus encrypted push (`ciphertext` via AES-CBC / AES-GCM).
 - **On-Call Alarm Mode (`mode=alarm`)**: Breaks through Silent mode and Do Not Disturb using platform-native alarm pathways so critical pages are never missed.
-- **Incoming Call Mode (`mode=call` / `call=1`)**: Renders an urgent full-screen incoming-call style screen with looping ringtone, caller/service identity, severity badge, one-tap Acknowledge (`ack_url` callback), Snooze, and optional text-to-speech incident readout (`tts=1`).
-- **Self-Hostable Relay**: Run on Cloudflare Workers (zero-cost tier friendly) or self-host via Bun / Docker with SQLite.
+- **Incoming Call Mode (`mode=call` / `call=1`)**: Renders an urgent full-screen incoming-call screen with looping ringtone, caller/service identity, severity badge, one-tap Acknowledge (`ack_url` callback), Snooze, and optional text-to-speech incident readout (`tts=1`).
+- **Self-Hostable Relay**: Run on Cloudflare Workers (KV + D1) or self-host via Bun / Docker with SQLite.
 - **Zero Accounts, Zero Tracking**: No sign-up wall, no ads, no analytics SDKs. Just install, copy your device push URL, and start alerting.
 
 ## Platform Bypass Architecture
@@ -21,7 +21,7 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 | **Standard & Time-Sensitive Push** | `UNUserNotificationCenter` (`active`, `passive`, `timeSensitive`) | FCM High Priority + Notification Channels |
 | **Bypass Silent / DND (Alarms)** | iOS 26+ `AlarmKit` system alarm (no special entitlement) + Critical Alerts (`UNNotificationSound.criticalSoundNamed`) | `AudioAttributes.USAGE_ALARM` foreground service + `setBypassDnd(true)` channel |
 | **Incoming Call Experience** | 30s synthesized looping `.caf` in NSE + Full-Screen Call UI + TTS readout (opt-in PushKit/CallKit behind `#if ENABLE_VOIP_PUSH`) | `NotificationCompat.CallStyle.forIncomingCall` + Lock-screen `FullScreenIntent` Activity + TTS readout |
-| **De-Googled / Self-Hosted Stream** | APNs direct / custom Bark server URL | FCM HTTP v1 + optional foreground SSE/WebSocket listener (`SelfHostedStreamService`) |
+| **De-Googled / Self-Hosted Stream** | APNs direct / custom Bark server URL | FCM HTTP v1 + optional foreground SSE listener (`SelfHostedStreamService`) |
 
 ## Quickstart (`curl`)
 
@@ -67,14 +67,30 @@ curl -X POST "https://your-ringops-server.example.com/push" \
   }'
 ```
 
-## Repository Layout
+## Build & Verification
 
-- `ios/` — Native Swift / SwiftUI iOS app + `NotificationServiceExtension` (`project.yml` via XcodeGen)
-- `android/` — Native Kotlin / Jetpack Compose Android app
-- `server/` — TypeScript Bark-compatible push relay (Cloudflare Workers + Bun / Docker)
-- `scripts/` — Procedural icon/sound asset generator & App Store Connect automation
-- `store/` — App Store, Google Play, privacy policy, and Apple Critical Alerts request templates
-- `docs/` — Architecture specification (`docs/ARCHITECTURE.md`), API reference, and self-hosting guide
+- **Generate Icons & Sounds**: `bun run scripts/generate-assets.ts`
+- **Relay Server Tests & Dry Run**: `cd server && bun test && bunx wrangler deploy --dry-run`
+- **iOS Project & Builds**:
+  ```bash
+  cd ios && xcodegen generate
+  DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios/RingOps.xcodeproj -scheme RingOps -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+  DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios/RingOps.xcodeproj -scheme RingOps -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+  ```
+- **Android Build, Unit Tests & Lint**:
+  ```bash
+  cd android && ./gradlew assembleDebug testDebugUnitTest lintDebug
+  ```
+- **Store Metadata Validation**: `bun run scripts/asc/prepare-submission.ts --dry-run`
+
+## Documentation & Store Submission
+
+- [Technical Architecture](docs/ARCHITECTURE.md)
+- [Push API Reference](docs/API.md)
+- [Self-Hosting & Build Guide](docs/SELF_HOSTING.md)
+- [App Store Metadata](store/app-store.md) & [Play Store Metadata](store/play-store.md)
+- [Apple Critical Alerts Entitlement Template](store/critical-alerts-request.md)
+- [Privacy Policy](store/privacy-policy.md)
 
 ## License
 

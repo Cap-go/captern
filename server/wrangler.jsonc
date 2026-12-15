@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ringops-server",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-10-01",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "SERVER_VERSION": "1.0.0",
+    "APNS_BUNDLE_ID": "app.capgo.ringops",
+    "APNS_USE_SANDBOX": "false"
+  },
+  // Replace with your real Cloudflare KV namespace ID before deploying (`wrangler kv namespace create RINGOPS_KV`)
+  "kv_namespaces": [
+    {
+      "binding": "RINGOPS_KV",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  // Replace with your real Cloudflare D1 database ID before deploying (`wrangler d1 create ringops-db`)
+  "d1_databases": [
+    {
+      "binding": "RINGOPS_DB",
+      "database_name": "ringops-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "./migrations"
+    }
+  ]
+}
