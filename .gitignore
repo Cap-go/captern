@@ -1,0 +1,43 @@
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+
+# Xcode (generated via xcodegen from ios/project.yml)
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+.build/
+*.ipa
+*.dSYM.zip
+*.xcarchive/
+
+# Android / Gradle
+.gradle/
+build/
+**/build/
+local.properties
+*.keystore
+*.jks
+google-services.json
+.cxx/
+
+# Node / Bun / Cloudflare Workers
+node_modules/
+dist/
+.wrangler/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
