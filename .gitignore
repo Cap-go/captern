@@ -32,9 +32,10 @@ local.properties
 google-services.json
 .cxx/
 
-# Node / Bun / Cloudflare Workers
+# Node / Bun / Astro / Cloudflare Workers
 node_modules/
 dist/
+.astro/
 .wrangler/
 *.db
 *.db-shm

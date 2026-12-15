@@ -161,8 +161,8 @@ class AlertRepository(context: Context) {
         val alg = runCatching { EncryptionAlgorithm.valueOf(algName ?: "") }
             .getOrDefault(EncryptionAlgorithm.AES_CBC)
         return RingOpsSettings(
-            serverUrl = prefs.getString(KEY_SERVER_URL, "https://ringops-relay.capgo.app")
-                ?: "https://ringops-relay.capgo.app",
+            serverUrl = prefs.getString(KEY_SERVER_URL, "https://api.ringops.link")
+                ?: "https://api.ringops.link",
             deviceKey = deviceKey,
             fcmToken = prefs.getString(KEY_FCM_TOKEN, "") ?: "",
             defaultSound = prefs.getString(KEY_DEFAULT_SOUND, "siren") ?: "siren",

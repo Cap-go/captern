@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Privacy Policy — RingOps" description="RingOps zero-tracking, MIT open-source privacy policy.">
+  <div class="container prose">
+    <div class="section-kicker">Privacy Policy</div>
+    <h1>RingOps Privacy Policy</h1>
+    <p><em>Last updated: December 15, 2026</em></p>
+
+    <p>
+      <strong>RingOps</strong> (<code>app.capgo.ringops</code>) is a free, MIT open-source application maintained by
+      <strong>Digital Shift OÜ (Capgo)</strong> (<a href="https://github.com/Cap-go/ringops">github.com/Cap-go/ringops</a>).
+    </p>
+
+    <h2>1. Zero Analytics, Zero Ads, Zero Tracking</h2>
+    <p>
+      RingOps includes no advertising SDKs, no third-party analytics, no crash-reporting trackers, and no user sign-up walls.
+    </p>
+
+    <h2>2. Minimal Technical Data Processed</h2>
+    <ul>
+      <li><strong>Device Key &amp; Push Token</strong>: An anonymous randomly generated <code>device_key</code> and platform push token (APNs, FCM, or <code>sse-stream</code>) stored on your chosen relay server solely to deliver pushes.</li>
+      <li><strong>Alert Payloads</strong>: Titles, bodies, and incident metadata are stored locally on your device and can be cleared anytime.</li>
+      <li><strong>End-to-End Encryption</strong>: When AES-CBC or AES-GCM keys are configured, alert payloads are decrypted strictly on-device.</li>
+      <li><strong>Acknowledgement Webhooks</strong>: Tapping Acknowledge sends a POST acknowledgement only to the configured <code>ack_url</code> and/or relay <code>/ack/:incident_id</code> endpoint.</li>
+    </ul>
+
+    <h2>3. Contact</h2>
+    <p>
+      Questions can be emailed to <a href="mailto:support@capgo.app">support@capgo.app</a> or filed at
+      <a href="https://github.com/Cap-go/ringops/issues">github.com/Cap-go/ringops/issues</a>.
+    </p>
+  </div>
+</BaseLayout>

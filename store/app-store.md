@@ -8,9 +8,9 @@
 - **Category**: `Developer Tools` (Secondary: `Utilities`)
 - **Age Rating**: `4+`
 - **Copyright**: `© 2026 Digital Shift OÜ`
-- **Support URL**: `https://github.com/Cap-go/ringops/issues`
-- **Marketing URL**: `https://github.com/Cap-go/ringops`
-- **Privacy Policy URL**: `https://github.com/Cap-go/ringops/blob/main/store/privacy-policy.md`
+- **Support URL**: `https://ringops.link/support`
+- **Marketing URL**: `https://ringops.link`
+- **Privacy Policy URL**: `https://ringops.link/privacy`
 
 ### App Name (max 30 characters)
 ```

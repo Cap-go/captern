@@ -75,7 +75,7 @@ data class RingOpsAlert(
 }
 
 data class RingOpsSettings(
-    val serverUrl: String = "https://ringops-relay.capgo.app",
+    val serverUrl: String = "https://api.ringops.link",
     val deviceKey: String = "",
     val fcmToken: String = "",
     val defaultSound: String = "siren",

@@ -5,7 +5,7 @@ public enum RingOpsConstants {
     public static let extensionBundleIdentifier = "app.capgo.ringops.NotificationServiceExtension"
     public static let appGroupId = "group.app.capgo.ringops"
     public static let darwinNewAlertNotification = "app.capgo.ringops.newalert"
-    public static let defaultServerURL = "https://ringops-relay.capgo.app"
+    public static let defaultServerURL = "https://api.ringops.link"
 
     public static let availableSounds: [String] = [
         "siren",

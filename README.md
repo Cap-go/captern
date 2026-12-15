@@ -8,6 +8,9 @@
 
 RingOps is built for SREs, DevOps engineers, sysadmins, maintenance technicians, and anyone on call who needs webhook/URL-triggered alerts that actually wake them up—even when their phone is on Silent, Do Not Disturb, or locked.
 
+**Website**: [https://ringops.link](https://ringops.link)  
+**Default Relay API**: [https://api.ringops.link](https://api.ringops.link)
+
 Maintained as a free, open-source project under the [Capgo](https://github.com/Cap-go) organization (MIT License).
 
 ## Key Features
@@ -96,6 +99,7 @@ curl -X POST "https://your-ringops-server.example.com/push" \
 
 ## Documentation & Store Submission
 
+- `website/` — Astro marketing, documentation, privacy & support website (`https://ringops.link`)
 - [Brand & Identity Guide](store/BRAND.md)
 - [Technical Architecture](docs/ARCHITECTURE.md)
 - [Push API Reference](docs/API.md)

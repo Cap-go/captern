@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Support — RingOps" description="Help, setup checklist, and troubleshooting for RingOps on iOS and Android.">
+  <div class="container prose">
+    <div class="section-kicker">Support &amp; Troubleshooting</div>
+    <h1>RingOps Support</h1>
+    <p>
+      Need help configuring on-call alarms, TestFlight access, iOS 26+ <code>AlarmKit</code>, Android Do Not Disturb bypass,
+      or your self-hosted relay?
+    </p>
+
+    <h2>Quick Verification Steps</h2>
+    <ul>
+      <li><strong>iOS Alarms</strong>: Open the <strong>Readiness</strong> tab to verify Push Notifications, Time-Sensitive Delivery, and iOS 26+ <code>AlarmKit</code> permissions, and preview all 6 bundled <code>.caf</code> sounds.</li>
+      <li><strong>Android Bypass</strong>: Open <strong>Readiness</strong> to grant <code>POST_NOTIFICATIONS</code>, Full-Screen Intent (Android 14+), Do Not Disturb Policy Access, and Battery Optimization exemption.</li>
+      <li><strong>Instant Local Simulation</strong>: On the <strong>Alerts</strong> tab, tap <em>Test Alarm</em> or <em>Test Call</em> to verify ringtone audio, vibration, and TTS readout without waiting for a live incident.</li>
+    </ul>
+
+    <h2>Get in Touch</h2>
+    <ul>
+      <li>Bug Reports &amp; Feature Requests: <a href="https://github.com/Cap-go/ringops/issues">github.com/Cap-go/ringops/issues</a></li>
+      <li>Email Support: <a href="mailto:support@capgo.app">support@capgo.app</a></li>
+      <li>Live Relay Health Check: <a href="https://api.ringops.link/ping">api.ringops.link/ping</a></li>
+    </ul>
+  </div>
+</BaseLayout>

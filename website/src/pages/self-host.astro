@@ -1,0 +1,48 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Self-Hosting — RingOps" description="Deploy RingOps Relay on Cloudflare Workers (KV + D1) or Docker / Bun with SQLite.">
+  <div class="container prose">
+    <div class="section-kicker">Self-Hosting Guide</div>
+    <h1>Own Your On-Call Push Infrastructure</h1>
+    <p>
+      Point the RingOps iOS and Android apps at your own relay server in seconds—zero vendor lock-in,
+      MIT licensed, running on either <strong>Cloudflare Workers (KV + D1)</strong> or <strong>Docker / Bun + SQLite</strong>.
+    </p>
+
+    <h2>Option 1: Cloudflare Workers (KV + D1)</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Deploy to Cloudflare Edge</span></div>
+      <pre><code>{`git clone https://github.com/Cap-go/ringops.git
+cd ringops/server && bun install
+
+bunx wrangler kv namespace create RINGOPS_KV
+bunx wrangler d1 create ringops-db
+bunx wrangler d1 migrations apply ringops-db --remote
+
+bunx wrangler secret put APNS_KEY_ID
+bunx wrangler secret put APNS_TEAM_ID
+bunx wrangler secret put APNS_P8_KEY < AuthKey.p8
+bunx wrangler secret put FCM_SERVICE_ACCOUNT_JSON < firebase.json
+
+bunx wrangler deploy`}</code></pre>
+    </div>
+
+    <h2>Option 2: Docker Compose / Bun SQLite</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Self-Host with Docker</span></div>
+      <pre><code>{`cd ringops/server
+cp .env.example .env
+docker compose up -d --build
+curl http://localhost:8080/healthz`}</code></pre>
+    </div>
+
+    <h2>De-Googled Android Mode (Zero Firebase)</h2>
+    <p>
+      RingOps Android compiles cleanly without <code>google-services.json</code>. Enable
+      <strong>Self-Hosted SSE Stream</strong> in Settings to connect persistently to
+      <code>/stream/:device_key</code> without Google Play Services.
+    </p>
+  </div>
+</BaseLayout>

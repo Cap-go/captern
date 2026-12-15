@@ -7,8 +7,8 @@
 - **Content Rating**: `Everyone`
 - **Free / Paid**: `Free` (MIT Open Source, no ads, no IAP)
 - **Contact Email**: `support@capgo.app`
-- **Website**: `https://github.com/Cap-go/ringops`
-- **Privacy Policy**: `https://github.com/Cap-go/ringops/blob/main/store/privacy-policy.md`
+- **Website**: `https://ringops.link`
+- **Privacy Policy**: `https://ringops.link/privacy`
 - **Graphic Assets**:
   - App Icon (512x512): `store/assets/play-store-icon.png`
   - Feature Graphic (1024x500): `store/assets/play-store-feature-graphic.png`

@@ -1,0 +1,273 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const curlAlarm = `curl -X POST "https://api.ringops.link/push" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "device_key": "<your-device-key>",
+    "title": "SEV-1: Production API Down",
+    "subtitle": "us-east-1 cluster",
+    "body": "HTTP 503 error rate exceeded 45% for >2m",
+    "mode": "alarm",
+    "level": "critical",
+    "sound": "siren",
+    "volume": "10",
+    "incident_id": "inc_2026_001",
+    "ack_url": "https://oncall.example.com/ack/inc_2026_001",
+    "tts": "1"
+  }'`;
+
+const curlCall = `curl -X POST "https://api.ringops.link/push" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "device_key": "<your-device-key>",
+    "title": "PagerDuty Escalation",
+    "body": "Redis cluster memory utilization at 98%",
+    "mode": "call",
+    "caller": "Prod Alertmanager",
+    "call": "1",
+    "sound": "ringtone_classic",
+    "repeat": "60",
+    "snooze": "300"
+  }'`;
+
+const curlBarkV1 = `curl "https://api.ringops.link/<your-device-key>/DB%20Down/Primary%20Postgres%20unreachable?mode=alarm&level=critical&sound=siren&volume=10"`;
+---
+
+<BaseLayout title="RingOps — Bark-Compatible On-Call Alarms & Incoming-Call Push">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="pill-row">
+          <span class="pill live" id="relay-pill">
+            <span class="dot"></span>
+            <span id="relay-status-text">Live Relay: api.ringops.link</span>
+          </span>
+          <span class="pill">100% Bark v1 &amp; v2 Compatible</span>
+          <span class="pill">MIT Open Source</span>
+        </div>
+
+        <h1>
+          On-Call Alarms That <span class="accent">Actually Wake You Up</span>
+        </h1>
+
+        <p class="hero-lead">
+          Turn any webhook, Prometheus alert, uptime check, or <code>curl</code> command into an
+          unmistakable alarm or incoming-call page on iOS and Android—even on Silent or Do Not Disturb.
+        </p>
+
+        <div class="btn-row">
+          <a class="btn btn-primary" href="#quickstart">Trigger Test Alert</a>
+          <a
+            class="btn btn-secondary"
+            href="https://github.com/Cap-go/ringops"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Source on GitHub
+          </a>
+          <a class="btn btn-secondary" href="/self-host">Self-Host Relay</a>
+        </div>
+
+        <div class="terminal" id="quickstart">
+          <div class="terminal-head">
+            <div class="terminal-dots">
+              <span style="background:#ef4444"></span>
+              <span style="background:#f59e0b"></span>
+              <span style="background:#22c55e"></span>
+            </div>
+            <span>POST https://api.ringops.link/push</span>
+            <button class="copy-btn" data-copy={curlAlarm}>Copy</button>
+          </div>
+          <pre><code>{curlAlarm}</code></pre>
+        </div>
+      </div>
+
+      <div class="hero-phone">
+        <img
+          src="/images/ios/01-alarm-bypass.png"
+          alt="RingOps iOS Alarm Bypass screen waking through Silent and Focus mode"
+          width="330"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">Platform Bypass Architecture</div>
+        <h2 class="section-title">Engineered to Cut Through Silent &amp; Focus</h2>
+        <p class="section-sub">
+          Standard push banners fail when your phone sits on a nightstand in Sleep Focus or Do Not Disturb.
+          RingOps routes urgent alerts through native OS alarm and calling channels.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="tag red">iOS 26+ AlarmKit</span>
+          <h3>System Alarms Without Friction</h3>
+          <p>
+            Automatically schedules an immediate <code>AlarmKit</code> system alarm for <code>mode=alarm</code>
+            and <code>mode=call</code>, ringing through Silent and Focus without requiring restricted PushKit VoIP.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag amber">iOS NSE + Critical Alerts</span>
+          <h3>30s Synthesized Looping Ringtones</h3>
+          <p>
+            The <code>NotificationServiceExtension</code> decrypts <code>ciphertext</code>, loops custom
+            <code>.caf</code> audio up to 30 seconds in App Group storage, and supports Critical Alerts with graceful fallback.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag green">Android USAGE_ALARM</span>
+          <h3>Alarm Stream + Lock-Screen Call UI</h3>
+          <p>
+            Starts a wake-locked <code>AlarmRingingService</code> on <code>AudioAttributes.USAGE_ALARM</code>
+            with <code>setBypassDnd(true)</code>, repeating vibration, <code>CallStyle</code>, and lock-screen intents.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag blue">Bark v1 &amp; v2 Drop-In</span>
+          <h3>Instant Webhook Migration</h3>
+          <p>
+            Keep existing Bark URLs (<code>/:key/:title/:body</code>) and v2 JSON payloads (including batch
+            <code>device_keys</code> and AES-CBC/GCM encryption), then opt into <code>mode=alarm|call</code> anytime.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag amber">Ack &amp; TTS Readout</span>
+          <h3>One-Tap Incident Acknowledgement</h3>
+          <p>
+            Answering an alert stops the siren, invokes your <code>ack_url</code> callback and
+            <code>POST /ack/:incident_id</code>, and reads incident details aloud with native Text-to-Speech.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag green">Self-Hosted &amp; De-Googled</span>
+          <h3>Zero Tracking, Zero Accounts</h3>
+          <p>
+            Run the relay on Cloudflare Workers (KV + D1) or Docker/Bun SQLite. De-Googled Android builds
+            stay online via persistent SSE (<code>/stream/:device_key</code>) without Play Services.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="screenshots">
+    <div class="container">
+      <div class="section-header">
+        <div class="section-kicker">App Showcase</div>
+        <h2 class="section-title">Native SwiftUI (iOS) &amp; Jetpack Compose (Android)</h2>
+        <p class="section-sub">
+          Inspect your readiness diagnostics, test all 6 bundled alarm ringtones, generate Bark URLs &amp; QR codes,
+          and simulate on-call alarms locally.
+        </p>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="ios">iPhone (iOS)</button>
+        <button class="tab-btn" data-tab="android">Android</button>
+        <button class="tab-btn" data-tab="ipad">iPad</button>
+      </div>
+
+      <div class="gallery-5" id="tab-ios">
+        <div class="shot"><img src="/images/ios/01-alarm-bypass.png" alt="iOS Alarm Bypass" /><span>Alarm Bypass</span></div>
+        <div class="shot"><img src="/images/ios/02-incoming-call.png" alt="iOS Incoming Call" /><span>Incoming Call</span></div>
+        <div class="shot"><img src="/images/ios/03-alerts-feed.png" alt="iOS Incident Feed" /><span>Incident Feed</span></div>
+        <div class="shot"><img src="/images/ios/04-endpoints-bark.png" alt="iOS Bark Endpoints" /><span>Bark &amp; QR</span></div>
+        <div class="shot"><img src="/images/ios/05-readiness-alarmkit.png" alt="iOS Readiness" /><span>AlarmKit Ready</span></div>
+      </div>
+
+      <div class="gallery-5 hidden" id="tab-android">
+        <div class="shot"><img src="/images/android/01-alarm-bypass.png" alt="Android USAGE_ALARM" /><span>USAGE_ALARM</span></div>
+        <div class="shot"><img src="/images/android/02-incoming-call.png" alt="Android CallStyle" /><span>CallStyle UI</span></div>
+        <div class="shot"><img src="/images/android/03-alerts-feed.png" alt="Android Incident Feed" /><span>Incident Feed</span></div>
+        <div class="shot"><img src="/images/android/04-endpoints-webhooks.png" alt="Android Bark URLs" /><span>Webhooks</span></div>
+        <div class="shot"><img src="/images/android/05-readiness-degoogled.png" alt="Android De-Googled SSE" /><span>SSE &amp; Ready</span></div>
+      </div>
+
+      <div class="gallery-2 hidden" id="tab-ipad">
+        <div class="shot"><img src="/images/ios-ipad/01-ipad-alarm-overview.png" alt="iPad Alarm Overview" /><span>iPad Timeline + Active Alarm</span></div>
+        <div class="shot"><img src="/images/ios-ipad/02-ipad-endpoints-readiness.png" alt="iPad Bark and Readiness" /><span>iPad Endpoints + Readiness</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid-2">
+      <div class="terminal">
+        <div class="terminal-head">
+          <span>Incoming Call Escalation (mode=call)</span>
+          <button class="copy-btn" data-copy={curlCall}>Copy</button>
+        </div>
+        <pre><code>{curlCall}</code></pre>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-head">
+          <span>Bark v1 Single-Line GET URL</span>
+          <button class="copy-btn" data-copy={curlBarkV1}>Copy</button>
+        </div>
+        <pre><code>{curlBarkV1}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Copy snippet buttons
+    document.querySelectorAll<HTMLButtonElement>(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = btn.dataset.copy || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => {
+            btn.textContent = orig;
+          }, 1500);
+        } catch {
+          // ignore clipboard denial
+        }
+      });
+    });
+
+    // Screenshot tabs
+    const tabBtns = document.querySelectorAll<HTMLButtonElement>(".tab-btn");
+    const panels: Record<string, HTMLElement | null> = {
+      ios: document.getElementById("tab-ios"),
+      android: document.getElementById("tab-android"),
+      ipad: document.getElementById("tab-ipad"),
+    };
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab || "ios";
+        tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        Object.entries(panels).forEach(([key, el]) => {
+          el?.classList.toggle("hidden", key !== target);
+        });
+      });
+    });
+
+    // Live relay health probe
+    fetch("https://api.ringops.link/ping")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const label = document.getElementById("relay-status-text");
+        if (label && data?.message === "pong") {
+          label.textContent = "Relay Online: api.ringops.link";
+        }
+      })
+      .catch(() => {
+        // leave default label silently
+      });
+  </script>
+</BaseLayout>

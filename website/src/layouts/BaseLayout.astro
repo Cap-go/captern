@@ -1,0 +1,80 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = "Free, open-source Bark-compatible on-call alarm and incoming-call push notifications for iOS and Android.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+    <link rel="apple-touch-icon" href="/images/logo-master.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://ringops.link/images/github-social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content="https://ringops.link/images/github-social-preview.png" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-row">
+        <a href="/" class="brand">
+          <img src="/images/logo-master.png" alt="RingOps Logo" />
+          <span>RingOps</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/#features">Bypass Tech</a>
+          <a href="/#screenshots">Screenshots</a>
+          <a href="/api">API Docs</a>
+          <a href="/self-host">Self-Host</a>
+          <a href="/support">Support</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <a
+          class="nav-cta"
+          href="https://github.com/Cap-go/ringops"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MIT Open Source ↗
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-row">
+        <div>
+          <strong>RingOps</strong> (`app.capgo.ringops`) — MIT License • Digital Shift OÜ (Capgo)
+        </div>
+        <div class="footer-links">
+          <a href="https://api.ringops.link/info" target="_blank" rel="noopener noreferrer">Relay Status</a>
+          <a href="/api">API Reference</a>
+          <a href="/self-host">Self-Hosting</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/support">Support</a>
+          <a href="https://github.com/Cap-go/ringops" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ringops-website",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    {
+      "pattern": "ringops.link",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.ringops.link",
+      "custom_domain": true
+    }
+  ]
+}

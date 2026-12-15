@@ -1,0 +1,72 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="API Reference — RingOps" description="Bark v1/v2 compatible HTTP endpoints, RingOps on-call parameters, AES encryption, and SSE stream docs.">
+  <div class="container prose">
+    <div class="section-kicker">API Reference</div>
+    <h1>RingOps Push Relay API</h1>
+    <p>
+      The RingOps push relay at <code>https://api.ringops.link</code> (or your own self-hosted relay) implements full
+      <strong>Bark v1 &amp; v2</strong> compatibility extended for on-call alarms, incoming calls, acknowledgements, and SSE streaming.
+    </p>
+
+    <h2>1. Bark v1 GET / POST Endpoints</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Path Forms</span></div>
+      <pre><code>GET/POST /:device_key
+GET/POST /:device_key/:body
+GET/POST /:device_key/:title/:body
+GET/POST /:device_key/:title/:subtitle/:body</code></pre>
+    </div>
+
+    <h2>2. Bark v2 JSON Endpoint (<code>POST /push</code>)</h2>
+    <div class="terminal">
+      <div class="terminal-head"><span>Single or Batch device_keys</span></div>
+      <pre><code>{`curl -X POST "https://api.ringops.link/push" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "device_keys": ["ios_key_1", "android_key_2"],
+    "title": "SEV-1: Payment Gateway Timeout",
+    "body": "Stripe webhook failures > 15%",
+    "mode": "call",
+    "caller": "Prod Alertmanager",
+    "sound": "ringtone_classic",
+    "volume": "10",
+    "incident_id": "inc_904",
+    "ack_url": "https://oncall.example.com/ack/inc_904",
+    "tts": "1"
+  }'`}</code></pre>
+    </div>
+
+    <h2>3. RingOps &amp; Bark Payload Parameters</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Values</th>
+          <th>Behavior</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>mode</code></td><td><code>notification</code> | <code>alarm</code> | <code>call</code></td><td>Selects alert experience. Inferred from <code>call=1</code> &rarr; <code>call</code>, <code>level=critical</code> &rarr; <code>alarm</code>.</td></tr>
+        <tr><td><code>level</code></td><td><code>critical</code> | <code>timeSensitive</code> | <code>active</code> | <code>passive</code></td><td>iOS interruption level &amp; Android notification channel priority.</td></tr>
+        <tr><td><code>sound</code></td><td><code>siren</code>, <code>alarm_urgent</code>, <code>ringtone_classic</code>, <code>ringtone_modern</code>, <code>pager_beep</code>, <code>chime</code></td><td>Bundled <code>.caf</code> (iOS) / <code>.wav</code> (Android) PCM sound assets.</td></tr>
+        <tr><td><code>volume</code></td><td><code>0</code>..<code>10</code></td><td>Scaled linearly to <code>0.0</code>..<code>1.0</code>.</td></tr>
+        <tr><td><code>caller</code></td><td>string</td><td>Display caller/service banner in <code>call</code> mode.</td></tr>
+        <tr><td><code>repeat</code> / <code>snooze</code></td><td>seconds</td><td>Ring timeout (default <code>60</code>) and snooze duration (default <code>300</code>).</td></tr>
+        <tr><td><code>incident_id</code> / <code>ack_url</code></td><td>string / URL</td><td>Deduplicates incidents and invokes webhook + <code>POST /ack/:incident_id</code> when answered.</td></tr>
+        <tr><td><code>tts</code></td><td><code>"1"</code> or custom text</td><td>Reads incident aloud via native device Text-to-Speech on answer/ack.</td></tr>
+        <tr><td><code>ciphertext</code> / <code>iv</code></td><td>Base64</td><td>On-device AES-CBC or AES-GCM payload decryption.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4. Device, Stream &amp; Diagnostics Endpoints</h2>
+    <ul>
+      <li><code>POST /register</code> &amp; <code>GET /register</code> — Register iOS APNs or Android FCM/SSE tokens.</li>
+      <li><code>GET /stream/:device_key</code> — Server-Sent Events stream for de-Googled Android clients.</li>
+      <li><code>POST /ack/:incident_id</code> — Persist acknowledgement and trigger configured webhooks.</li>
+      <li><code>GET /ping</code>, <code>GET /healthz</code>, <code>GET /info</code> — Relay health and capability diagnostics.</li>
+    </ul>
+  </div>
+</BaseLayout>
