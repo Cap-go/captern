@@ -177,7 +177,7 @@ curl -X POST "https://relay.example.com/push" \
 
 ## RingOps Team (hosted beta)
 
-Direct device endpoints remain free. A [Team workspace](https://ringops.link/team) costs $9/month or $90/year for up to 10 phones and three policies. Save the private admin key before entering Stripe Checkout. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+Direct device endpoints remain free. A [Team workspace](https://ringops.link/team) costs $9/month or $90/year for up to 10 phones and three policies. Create an account with a synced passkey before Stripe Checkout. Add a backup passkey on a second authenticator to avoid losing access. There is no email reset. Existing subscribers can link their admin key once under **Existing workspace or viewer key**. This retires the key. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
 
 For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
 

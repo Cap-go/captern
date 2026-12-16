@@ -10,20 +10,27 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <noscript>Enable JavaScript to manage your team.</noscript>
     <p id="status" role="status"></p>
     <section id="access">
-      <h2>Sign in to RingOps Team</h2>
-      <p>Free alerts work without an account. Sign in with a private workspace key to manage a paid team, connect an agent or view incidents. Save it in your password manager before checkout. Anyone with the admin key can change who gets paged.</p>
-      <div class="row">
-        <input id="admin" type="password" aria-label="Workspace key" placeholder="Paste an admin or viewer key" autocomplete="off" />
-        <button id="open">Sign in</button>
-        <button id="generate" class="strong">Create new key</button>
+      <div class="login-panel">
+        <h2>Welcome to RingOps</h2>
+        <p>Use your passkey to open the Team dashboard. Free phone alerts work without an account.</p>
+        <button id="login" class="strong">Sign in with a passkey</button>
+        <button id="register">Create account</button>
+        <p>Use Face ID, your fingerprint, device PIN or a password manager. Choose a synced passkey to sign in on other devices.</p>
+        <details>
+          <summary>Existing workspace or viewer key</summary>
+          <p>Link your original admin key to a passkey once, or enter a viewer key for read-only access. Linking retires the admin key.</p>
+          <input id="admin" type="password" aria-label="Workspace key" placeholder="Admin or viewer key" autocomplete="off" />
+          <button id="open">Continue</button>
+        </details>
       </div>
     </section>
+    <div class="row" id="account" hidden>
+      <button id="backup">Add a backup passkey</button><button id="forget">Sign out</button>
+    </div>
     <section id="purchase" hidden>
-      <h2>Save your workspace key</h2>
-      <p>This key restores access on another browser. Stripe manages billing separately. Never paste the workspace key into a monitoring tool.</p>
-      <div class="row"><input aria-label="Your new workspace key" id="new-key" readonly type="password"/><button id="reveal">Show</button><button id="copy">Copy key</button></div>
-      <label><input type="checkbox" id="saved"/> I saved the key outside this browser.</label>
-      <div class="row"><button id="month" class="strong" disabled>$9 monthly</button><button id="year" disabled>$90 annually</button><button id="check">Check payment</button></div>
+      <h2>Activate RingOps Team</h2>
+      <p>Your account is ready. Choose a plan to enable escalation, agent tasks and shared history.</p>
+      <div class="row"><button id="month" class="strong">$9 monthly</button><button id="year">$90 annually</button><button id="check">Check payment</button></div>
       <p>One subscription per team. Renews automatically until cancelled. Tax is calculated at checkout. Already paid? Check payment instead of subscribing again.</p>
     </section>
     <div id="activity" hidden>
@@ -84,8 +91,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     </div>
     <section id="billing">
       <h2>Billing and access</h2>
-      <p>Sign in with the checkout email to see invoices, change payment details or cancel at period end. If you lose your key, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your billing address.</p>
-      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="forget" hidden>Sign out</button><button id="clear" hidden>Delete workspace data</button></div>
+      <p>Sign in with the checkout email to see invoices, change payment details or cancel at period end. If you lose access to your passkeys, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your billing address.</p>
+      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="clear" hidden>Delete workspace data</button></div>
     </section>
     <p><a href="/privacy">Privacy policy</a> · <a href="/docs/integrations">Integration guides</a></p>
   </div>
@@ -127,4 +134,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 .workspace #history{max-height:60vh;overflow:auto}
 .workspace #history button{margin-top:10px}
 .workspace #sharing{margin-top:20px}
+.workspace #access{padding:0;overflow:hidden;background:#103583 url(/images/lighthouse.webp) 77% bottom/cover no-repeat;color:#fff}
+.login-panel{padding:clamp(22px,5vw,46px);background:linear-gradient(90deg,#081d55fa 8%,#0a245be6 46%,transparent 80%)}
+.login-panel>*{width:min(100%,360px)}
+.workspace .login-panel h2{color:white;font-size:1.75rem}
+.workspace .login-panel p{color:#e2ecff;font-size:.94rem}
+.workspace .login-panel button{display:block;margin-block:10px;width:min(100%,360px);background:#153582;color:white;border:1px solid #ffffff59}
+.workspace .login-panel button.strong{background:white;color:#0c2666}
+.workspace .login-panel summary{font-size:.9rem}
+@media(max-width:720px){.login-panel{background:linear-gradient(#102d70 60%,transparent);padding-bottom:210px}.workspace #access{background-size:auto 350px}}
 </style>

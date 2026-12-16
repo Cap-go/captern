@@ -716,7 +716,7 @@ kbd {
   position: absolute;
   inset: auto 0 0;
   width: 100%;
-  height: min(89%, max(59vw, 585px));
+  height: min(max(680px, 47.17vw), max(59vw, 585px));
   mask-image: linear-gradient(transparent, black 17%);
   object-fit: cover;
   object-position: 72% bottom;
@@ -804,9 +804,17 @@ kbd {
 .assurances svg { width: 24px; height: 24px; }
 
 .project-band {
-  background: #080f1c;
-  border-top: 1px solid #ffffff21;
-  padding-block: 28px 36px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(42px, 5vw, 86px) 36px;
+  background: var(--bg);
+}
+
+.project-band .reflection {
+  top: -1px;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(to top, black, #0006 6%, transparent 14%);
 }
 
 .project-band h2 {
@@ -1515,4 +1523,92 @@ main:has(> .cta:last-child) + .site-footer {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Below the waterline, use the blues and lantern light from the hero. */
+.home {
+  color-scheme: dark;
+  --bg: #071942;
+  --surface: #102958;
+  --line: #a0bfff36;
+  --line-strong: #91b9ff82;
+  --ink: #f7faff;
+  --ink-2: #c8d9f9;
+  --muted: #a8c1eb;
+  --accent: #ffce81;
+  --accent-ink: #ffcf87;
+  --accent-soft: #473b42;
+  --accent-hover: #ffe3b4;
+  --ok: #84e2cf;
+  --code-bg: #041333;
+  --code-line: #38527d;
+  --code-muted: #aec8f3;
+}
+.home .section + .section { border: 0; }
+.home .section { padding-block: clamp(48px, 6vw, 92px); }
+.home :is(.section-head,.split-copy) h2 { letter-spacing: -.04em; text-wrap: balance; }
+.home #alarms {
+  background: radial-gradient(ellipse at 75% 55%, #214999 0, transparent 48%),
+              linear-gradient(var(--bg), #0c2355 55%, var(--bg));
+}
+.home .app-screens { filter: drop-shadow(0 24px 20px #0005); }
+.home .step::before {
+  padding: 8px 0;
+  background: radial-gradient(ellipse at left, #ffd48314, transparent 60%);
+}
+.home .step { border-top: 1px dashed #7ba4e8a1; }
+.home .step::after, .home #team li::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: 0;
+  top: -5px;
+  background: #ffe5ac;
+  mask: none;
+  box-shadow: 0 0 0 4px #ffbd6330, 0 0 20px #ffb631b0;
+}
+.request-example { padding-top: 20px; }
+.request-example summary { width: fit-content; color: var(--accent); cursor: pointer; font-weight: 600; }
+.home #modes { background: linear-gradient(var(--bg), #0e2b61 48%, var(--bg)); }
+.home #team {
+  background: radial-gradient(ellipse at 80% 50%, #193e80, transparent 58%);
+}
+.home #team .checks { gap: 0; padding-left: 6px; }
+.home #team li { padding: 0 0 32px 28px; border-left: 1px dashed #739bdb; }
+.home #team li:last-child { padding-bottom: 0; border-color: transparent; }
+.home #team li::before { top: 7px; left: -5px; }
+.home .assurances { background: transparent; }
+.home .cta {
+  background: linear-gradient(var(--bg), transparent 40%),
+    linear-gradient(90deg, #081a42 5%, #081a42e6 37%, transparent 80%),
+    url(/images/lighthouse.webp) center 72% / cover;
+}
+.home .cta p { color: #ebf3ff; }
+.home .btn-primary { color: #071942; }
+.home .site-footer { background: #04112f; border: 0; }
+@media (max-width: 760px) {
+  .home .cta {
+    background: linear-gradient(var(--bg) 26%, transparent 78%),
+      url(/images/lighthouse.webp) 86% bottom / auto 310px no-repeat, var(--bg);
+    padding-bottom: 240px;
+  }
+}
+.home .cta-inner { grid-template-columns: 1fr; }
+.home .cta .btn-secondary { background: #0c245a; border-color: #9ebcf2; }
+.home .cta .btn-secondary:first-child { background: white; color: #0c245a; border-color: white; }
+.home .cta .btn-secondary:hover { background: #ffdfa1; color: #071942; border-color: transparent; }
+.home #how-it-works .section-head { position: relative; max-width: none; }
+.home #how-it-works .section-head::after {
+  content: "";
+  background: url(/images/night-watch.svg) center / contain no-repeat;
+  position: absolute;
+  width: 52%;
+  aspect-ratio: 360/96;
+  bottom: -34px;
+  right: 0;
+  mask-image: linear-gradient(90deg, transparent, black 26% 86%, transparent);
+}
+@media (max-width: 930px) {
+  .home #how-it-works .section-head::after { position: static; display: block; width: 100%; margin-top: 12px; }
 }

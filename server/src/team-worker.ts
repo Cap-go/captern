@@ -1,3 +1,4 @@
+import { account, authenticate, enrolled, site } from "./accounts";
 import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
 import { applyBilling, digest, paidThrough, validSignature } from "./billing";
@@ -206,20 +207,31 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
     await applyBilling(env.RINGOPS_DB, JSON.parse(raw));
     return response({ received: true });
   }
-  if (path === "/team") {
+  if (path === "/team" || path === "/team/auth") {
     const origin = request.headers.get("origin");
-    if (origin && !["https://www.ringops.link", "https://ringops.link"].includes(origin))
+    if (origin && origin !== site && origin !== "https://www.ringops.link")
       return error("Invalid origin", 403);
+    const result = await dashboard();
+    const headers = new Headers(result.headers);
+    headers.set("Access-Control-Allow-Origin", origin || site);
+    headers.set("Access-Control-Allow-Credentials", "true");
+    headers.set("Vary", "Origin");
+    headers.set("Cache-Control", "no-store");
+    return new Response(result.body, { status: result.status, headers });
+  }
+  async function dashboard() {
     if (request.method === "OPTIONS") return response({});
     if (request.method !== "POST") return error("Expected POST", 405);
+    if (path === "/team/auth") return authenticate(request, env.RINGOPS_DB);
     const viewer = request.headers.get("authorization")?.match(/^Bearer view_([a-f0-9]{64})_([a-f0-9]{32})$/);
     if (viewer) {
       if ((await paidThrough(env.RINGOPS_DB, viewer[1])) <= Date.now()) return error("Team inactive", 402);
       return team(viewer[1]).view(viewer[2]);
     }
     const admin = request.headers.get("authorization")?.match(/^Bearer (admin_[a-f0-9]{64})$/)?.[1];
-    if (!admin) return error("Enter your workspace key", 401);
-    const workspace = await digest(admin);
+    const workspace = admin ? await digest(admin) : await account(request, env.RINGOPS_DB);
+    if (!workspace || (admin && (await enrolled(env.RINGOPS_DB, workspace))))
+      return error("Sign in with a passkey.", 401);
     const input = await parseRequestBody(request);
     const action = String(input.action ?? "read");
     const until = await paidThrough(env.RINGOPS_DB, workspace);

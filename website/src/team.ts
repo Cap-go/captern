@@ -1,3 +1,4 @@
+import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { RELAY_URL } from "./config";
 import type { Config, Policy, Step } from "../../server/src/team-types";
 
@@ -37,11 +38,17 @@ const row = (...children: HTMLElement[]) => {
 };
 const date = (t: number) => new Date(t).toLocaleString();
 const random = () => crypto.randomUUID().replaceAll("-", "");
-// Checkout returns to the apex domain. Keep the saved key on that same origin.
+// Checkout returns to the apex domain. Use the same origin for passkey verification.
 if (location.hostname === "www.ringops.link")
   location.replace("https://ringops.link/team" + location.search + location.hash);
 const sessionKey = "ringops.team";
-let admin = sessionStorage.getItem(sessionKey) || "";
+const oldKey = sessionStorage.getItem(sessionKey) || "";
+let admin = oldKey.startsWith("view_") ? oldKey : "";
+if (oldKey.startsWith("admin_")) {
+  field("admin").value = oldKey;
+  field("admin").closest("details")!.open = true;
+  sessionStorage.removeItem(sessionKey);
+}
 let workspace = "";
 let config: Config;
 let hasSlack = false;
@@ -53,9 +60,11 @@ const links = {
 async function request<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch(RELAY_URL + "/team", {
     method: "POST",
-    headers: { authorization: "Bearer " + admin, "content-type": "application/json" },
+    credentials: "include",
+    headers: { ...(admin ? { authorization: "Bearer " + admin } : {}), "content-type": "application/json" },
     body: JSON.stringify({ action, ...extra }),
   });
+  if (r.status === 401) throw new Error("Please sign in again.");
   if (!r.ok) throw new Error((await r.json()).message || "Workspace unavailable");
   return r.json();
 }
@@ -455,22 +464,22 @@ async function openWorkspace() {
     el("access").hidden = true;
     el("sharing").hidden = true;
     el("activity").hidden = false;
-    el("forget").hidden = false;
+    el("account").hidden = false;
+    el("backup").hidden = true;
     status("Read-only incident history.");
     return;
   }
-  if (!/^admin_[a-f0-9]{64}$/.test(admin)) throw new Error("Enter a valid workspace key.");
+
   const billing = await request<{ workspace: string; until: number }>("billing");
   workspace = billing.workspace;
-  sessionStorage.setItem(sessionKey, admin);
   el("access").hidden = true;
-  el("forget").hidden = false;
+  el("account").hidden = false;
   el("clear").hidden = false;
   const paid = billing.until > Date.now();
   el("activity").hidden = !paid;
   el("purchase").hidden = paid;
   el("dashboard").hidden = !paid;
-  field("new-key").value = admin;
+
   if (paid) {
     render(await request<Dashboard>("read"));
     status("Team active through " + date(billing.until));
@@ -478,7 +487,7 @@ async function openWorkspace() {
     status(
       location.search.includes("checkout=complete")
         ? "Waiting for Stripe confirmation. Check payment again in a moment."
-        : "No active Team subscription for this key.",
+        : "Signed in. Choose a Team plan below.",
     );
 }
 handle(el("viewer"), async () => {
@@ -488,32 +497,53 @@ handle(el("viewer"), async () => {
   el("viewer-row").hidden = false;
 });
 handle(el("copy-viewer"), () => copy(field("viewer-key").value));
-handle(el("generate"), () => {
-  admin = "admin_" + random() + random();
-  return openWorkspace();
-});
-handle(el("open"), () => {
-  admin = field("admin").value.trim();
-  return openWorkspace();
+async function auth(action: string, extra: Record<string, unknown> = {}) {
+  const res = await fetch(RELAY_URL + "/team/auth", {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action, ...extra }),
+  });
+  const result = await res.json();
+  if (!res.ok) throw new Error(result.message || "Sign-in failed.");
+  return result;
+}
+async function passkey(action: "register" | "login" | "backup", legacy?: string) {
+  const { id, options } = await auth(action, { legacy });
+  const response =
+    action === "login"
+      ? await startAuthentication({ optionsJSON: options })
+      : await startRegistration({ optionsJSON: options });
+  await auth("verify", { id, response });
+  if (action === "backup") return status("Backup passkey added.");
+  admin = "";
+  field("admin").value = "";
+  await openWorkspace();
+}
+handle(el("login"), () => passkey("login"));
+handle(el("register"), () => passkey("register"));
+handle(el("backup"), () => passkey("backup"));
+handle(el("open"), async () => {
+  const key = field("admin").value.trim();
+  if (/^admin_[a-f0-9]{64}$/.test(key)) return passkey("register", key);
+  if (!/^view_[a-f0-9]{64}_[a-f0-9]{32}$/.test(key)) throw new Error("Enter a valid admin or viewer key.");
+  admin = key;
+  try {
+    await openWorkspace();
+  } catch (error) {
+    admin = "";
+    throw error;
+  }
 });
 handle(el("check"), openWorkspace);
 handle(el("refresh"), openWorkspace);
-handle(el("forget"), () => {
+handle(el("forget"), async () => {
+  await auth("logout");
   sessionStorage.removeItem(sessionKey);
   location.replace("/team");
 });
-handle(el("copy"), () => copy(admin));
-handle(el("reveal"), () => {
-  const f = field("new-key");
-  f.type = f.type === "password" ? "text" : "password";
-  el("reveal").textContent = f.type === "password" ? "Show" : "Hide";
-});
-field("saved").onchange = () => {
-  for (const id of ["month", "year"]) field(id).disabled = !field("saved").checked;
-};
 for (const interval of ["month", "year"] as const)
   handle(el(interval), async () => {
-    if (!field("saved").checked) return;
     if ((await request<{ until: number }>("billing")).until > Date.now()) return openWorkspace();
     location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
   });
@@ -545,23 +575,32 @@ handle(el("clear"), async () => {
   await request("clear");
   location.reload();
 });
-if (admin)
-  openWorkspace()
-    .then(() => {
-      if (!location.search.includes("checkout=complete")) return;
-      let tries = 0;
-      const poll = window.setInterval(async () => {
-        if (el("purchase").hidden || ++tries > 10) {
-          clearInterval(poll);
-          return;
-        }
-        try {
-          await openWorkspace();
-        } catch {
-          clearInterval(poll);
-        }
-      }, 3000);
-    })
-    .catch((e) => status(e.message));
-else if (location.search.includes("checkout=complete"))
-  status("Enter the workspace key you saved before checkout.");
+async function resume() {
+  if (!admin && !(await auth("session")).signedIn) return false;
+  await openWorkspace();
+  return true;
+}
+resume()
+  .then((signedIn) => {
+    if (!signedIn) return;
+    if (!location.search.includes("checkout=complete")) return;
+    let tries = 0;
+    const poll = window.setInterval(async () => {
+      if (el("purchase").hidden || ++tries > 10) {
+        clearInterval(poll);
+        return;
+      }
+      try {
+        await openWorkspace();
+      } catch {
+        clearInterval(poll);
+      }
+    }, 3000);
+  })
+  .catch((e) => {
+    if (admin) {
+      sessionStorage.removeItem(sessionKey);
+      admin = "";
+    }
+    status(e.message);
+  });
