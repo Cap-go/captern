@@ -1,6 +1,6 @@
 # RingOps: Google Play listing
 
-This is the listing that is live in Play Console (app id 4975058749083670062, developer account Digital Shift OU). Keep it in sync when you change the store.
+This is the listing configured in Play Console (app id 4975058749083670062, developer account Digital Shift OU). Keep it in sync when you change the store.
 
 ## App
 
@@ -21,31 +21,29 @@ This is the listing that is live in Play Console (app id 4975058749083670062, de
 ## Short description (80 characters max)
 
 ```
-Monitoring alerts that ring like an alarm or a phone call, even on silent.
+Turn monitoring webhooks into on-call alarms and call-style alerts.
 ```
 
 ## Full description
 
 ```
-RingOps turns an alert from your monitoring into a page on your phone that you will not sleep through.
+RingOps turns monitoring webhooks into alerts on your Android phone. Connect OpenStatus, Grafana, Alertmanager, Uptime Kuma, Datadog, a cron job or a script.
 
-Your phone gets a private push URL. Call it from Alertmanager, Grafana, Uptime Kuma, a cron job, a CI pipeline or curl, and choose how hard it should page you:
+CHOOSE HOW YOUR PHONE ALERTS YOU
+• Notification delivers a regular push alert.
+• Alarm uses your alarm volume and can open full screen when your phone is locked.
+• Call-style alerts use a ringtone and an incoming-call screen. They do not place a phone call.
 
-• Notification: a high-priority notification.
-• Alarm: rings full screen on the alarm volume, even when the phone is on silent, until you handle it.
-• Call: rings with a ringtone, like an incoming call, until you answer.
-
-Open the page to see the incident and acknowledge it. When the page includes an acknowledgement URL, RingOps calls it so your monitoring knows someone is on it.
+Check permissions and alarm volume in Setup. Send a test page, lock your phone and acknowledge the alert. Your device settings and Do Not Disturb rules can affect delivery and sound.
 
 BUILT FOR ON-CALL
-• Every page lands in one incident list with its source, severity and status.
-• Send the same incident ID again to update an alert instead of creating a new one.
-• A ring test checks the whole path, from a URL to a ringing phone, with the app closed.
-• Optional end-to-end encryption (AES-GCM or AES-CBC): the relay only sees ciphertext.
-• Pages can link to a runbook or dashboard.
+• Review open and acknowledged incidents in one place.
+• Acknowledge or snooze an alert from the ringing screen.
+• Open a runbook or dashboard from an incident.
+• Keep your private push URL masked until you choose to reveal it.
+• Use optional AES-GCM or AES-CBC encryption for direct alerts.
 
-OPEN SOURCE, NO ACCOUNT
-RingOps is free and MIT licensed. There is no sign-up, no ads and no analytics. Use the hosted relay or run your own on Cloudflare Workers or Docker. The push API is compatible with Bark, so existing Bark integrations keep working.
+Direct paging is free. The app has no sign-up, ads or analytics. If your organization uses RingOps Team, you can receive escalated pages and acknowledge them from the same app.
 
 Source code: github.com/Cap-go/ringops
 ```
@@ -70,7 +68,7 @@ Source code: github.com/Cap-go/ringops
 
 ## Permissions and Play declarations
 
-- `USE_FULL_SCREEN_INTENT`: alarm and call pages open the ringing screen over the lock screen. Declared as the app's core alarm function.
+- `USE_FULL_SCREEN_INTENT`: alarm and call pages open the ringing screen over the lock screen. The Play Console declaration must describe the app’s core alarm function.
 - `SCHEDULE_EXACT_ALARM`: snooze rings again on time. Optional; without it the snooze alarm is inexact. No declaration needed.
 - No foreground service and no `USE_EXACT_ALARM`, so no foreground service declaration.
 
