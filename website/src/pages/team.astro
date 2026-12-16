@@ -1,0 +1,101 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="Team workspace · RingOps" description="Configure on-call routing, escalation steps and billing for RingOps Team.">
+  <div class="container workspace">
+    <header>
+      <div><p class="kicker">RINGOPS / TEAM BETA</p><h1>On-call workspace</h1></div>
+      <a href="/pricing">Compare plans</a>
+    </header>
+    <noscript>Enable JavaScript to manage your team.</noscript>
+    <p id="status" role="status"></p>
+    <section id="access">
+      <h2>Connect your team</h2>
+      <p>Use a private workspace key instead of a password. Save it in your password manager before checkout. Anyone with this key can change who gets paged.</p>
+      <div class="row">
+        <input id="admin" type="password" aria-label="Workspace key" placeholder="Paste an admin or viewer key" autocomplete="off" />
+        <button id="open">Open workspace</button>
+        <button id="generate" class="strong">Create new key</button>
+      </div>
+    </section>
+    <section id="purchase" hidden>
+      <h2>Save your workspace key</h2>
+      <p>This key restores access on another browser. Stripe manages billing separately. Never paste the workspace key into a monitoring tool.</p>
+      <div class="row"><input aria-label="Your new workspace key" id="new-key" readonly type="password"/><button id="reveal">Show</button><button id="copy">Copy key</button></div>
+      <label><input type="checkbox" id="saved"/> I saved the key outside this browser.</label>
+      <div class="row"><button id="month" class="strong" disabled>$9 monthly</button><button id="year" disabled>$90 annually</button><button id="check">Check payment</button></div>
+      <p>One subscription per team. Renews automatically until cancelled. Tax is calculated at checkout. Already paid? Check payment instead of subscribing again.</p>
+    </section>
+    <div id="dashboard" hidden>
+      <section>
+        <h2>Responders</h2>
+        <p>Use the device key from each consenting teammate’s Integrate tab. Saved keys stay hidden. Leave them blank to keep them.</p>
+        <div id="members"></div>
+        <button id="add-member">Add responder</button>
+      </section>
+      <section>
+        <h2>Escalation policies</h2>
+        <p>Each delay starts after the previous attempt. A failed push advances immediately. After the last step, no further attempts are sent.</p>
+        <div id="policies"></div>
+        <button id="add-policy">Add policy</button>
+      </section>
+      <section>
+        <h2>Slack notifications</h2>
+        <p>Optional. Send titles, responder names and delivery updates to a Slack incoming webhook.</p>
+        <input id="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" aria-label="Slack incoming webhook"/>
+        <label><input type="checkbox" id="remove-slack"/> Disconnect Slack</label>
+      </section>
+      <div class="row"><button id="save" class="strong">Save changes</button><button id="refresh">Reload workspace</button></div>
+      <p>Edits apply to new incidents. Cancel existing runs in History if necessary.</p>
+      <section>
+        <h2>Connect your monitor</h2>
+        <p>Keep these URLs private. Copy the saved policy URL into your monitoring tool, or run the curl command to start a real page. Switching a policy’s steps keeps its URL.</p>
+        <div id="routes"></div>
+      </section>
+    </div>
+    <div id="activity" hidden>
+      <section>
+        <h2>Incident history</h2>
+        <p>Latest 100 incidents from the past 30 days. Sent means the push provider accepted the request. Only an acknowledgement confirms someone responded.</p>
+        <div id="sharing">
+          <button id="viewer">Create viewer key</button>
+          <p>Share read-only history with your team. Creating a new viewer key revokes the previous one.</p>
+          <div class="row" id="viewer-row" hidden><input readonly type="password" id="viewer-key" aria-label="Read-only key"/><button id="copy-viewer">Copy viewer key</button></div>
+        </div>
+        <div id="history"></div>
+      </section>
+    </div>
+    <section id="billing">
+      <h2>Billing and access</h2>
+      <p>Sign in with the checkout email to see invoices, change payment details or cancel at period end. If you lose your key, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your billing address.</p>
+      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="forget" hidden>Forget key on this tab</button><button id="clear" hidden>Delete workspace data</button></div>
+    </section>
+    <p><a href="/privacy">Privacy policy</a> · <a href="/integrations">Integration guides</a></p>
+  </div>
+  <script>import "../team";</script>
+</BaseLayout>
+<style is:global>
+.workspace{max-width:920px;margin-block:48px;font-size:1rem}
+.workspace header,.workspace .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.workspace header{justify-content:space-between}
+.workspace h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.045em}
+.workspace .kicker{color:var(--accent-ink);font:600 13px var(--mono);letter-spacing:.08em}
+.workspace section{padding:clamp(18px,3vw,30px);margin:22px 0;border-radius:16px;border:1px solid var(--line);background:white}
+.workspace h2{font-size:1.3rem;letter-spacing:-.03em}
+.workspace p{color:var(--ink-2);margin:8px 0 14px;max-width:74ch;overflow-wrap:anywhere}
+.workspace .row{margin:14px 0}
+.workspace :is(input:not([type=checkbox]),select,button){min-width:0;max-width:100%;padding:10px 12px;font:inherit;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--ink);min-height:44px}
+.workspace input:not([type=checkbox]){flex:1 1 190px;width:100%}
+.workspace input[type=number]{flex:0 1 92px}
+.workspace label{display:block;margin-block:12px}
+.workspace button{cursor:pointer;font-weight:550}
+.workspace button:hover{border-color:var(--ink)}
+.workspace button.strong{background:#0b1b30;color:white}
+.workspace button:disabled{opacity:.5;cursor:default}
+.workspace article{padding:18px 0;border-top:1px solid var(--line)}
+.workspace #status:not(:empty){position:sticky;top:80px;background:#10223d;color:white;padding:12px 16px;border-radius:10px;z-index:2}
+.workspace #clear{color:var(--accent-ink)}
+.workspace code {word-break:break-all;white-space:pre-wrap}
+.workspace select{flex:1 1 132px}
+.workspace [hidden]{display:none}
+</style>

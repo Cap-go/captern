@@ -26,6 +26,7 @@
   ],
   "durable_objects": {
     "bindings": [
+      { "name": "TEAMS", "class_name": "RingOpsTeam" },
       {
         "name": "TEST_RUNS",
         "class_name": "RingOpsTestRun"
@@ -36,7 +37,8 @@
     {
       "tag": "v1-test-runs",
       "new_sqlite_classes": ["RingOpsTestRun"]
-    }
+    },
+    { "tag": "v2-teams", "new_sqlite_classes": ["RingOpsTeam"] }
   ],
   "d1_databases": [
     {

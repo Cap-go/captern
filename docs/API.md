@@ -174,3 +174,23 @@ curl -X POST "https://relay.example.com/push" \
   -H "Content-Type: application/json" \
   -d "{\"device_key\":\"<device_key>\",\"ciphertext\":\"$CIPHER\",\"iv\":\"$IV_STR\"}"
 ```
+
+## RingOps Team (hosted beta)
+
+Direct device endpoints remain free. A [Team workspace](https://ringops.link/team) costs $9/month or $90/year for up to 10 phones and three policies. Save the private admin key before entering Stripe Checkout. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+
+For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
+
+For scripts, use a unique incident ID per outage and reuse it for retries and resolution.
+
+```sh
+curl https://api.ringops.link/push -H 'Content-Type: application/json' \
+  -d '{"device_key":"<policy-key>","incident_id":"db-482","title":"Database down"}'
+
+curl https://api.ringops.link/push -H 'Content-Type: application/json' \
+  -d '{"device_key":"<policy-key>","incident_id":"db-482","status":"resolved"}'
+```
+
+Team endpoints queue work asynchronously. A 200 response means accepted, duplicate or ignored. A 402 means the subscription is inactive. Team uses the title and body, and the saved policy selects the recipients and modes. The first step runs immediately. Up to nine more steps can wait 15–3600 seconds each after the previous attempt. Provider failure advances immediately. Each step targets one phone. Optional weekly rotation shifts each assignment forward one phone every Monday at 00:00 UTC. In-progress incidents keep their original assignments.
+
+An acknowledgement from a paged device, a manual cancellation or a matching recovery stops future steps. A delivery receipt alone does not. Already delivered alarms need to be dismissed. OpenStatus degraded events send one notification. Use stable monitor IDs, group keys or Datadog cycle keys to match recoveries. Validate the integration before relying on it. History displays the latest 100 incidents within 30 days. Slack receives best-effort attempt and acknowledgement notifications. Call-style alerts use push, not telephone calls.

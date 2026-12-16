@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout title="Free and Team pricing · RingOps" description="Page your phone for free or share an on-call rotation with up to ten responders for $9 per month.">
+  <header class="page-head"><div class="container">
+    <h1>One phone or a whole rotation.</h1>
+    <p>Page your own phone for free. Upgrade when you need RingOps to find the next person if nobody answers.</p>
+  </div></header>
+  <div class="container plans">
+    <section>
+      <h2>Free</h2>
+      <p class="price">$0</p>
+      <p>Direct alerts to your devices. No account or card required.</p>
+      <ul>
+        <li>OpenStatus, Grafana and other webhooks</li>
+        <li>Notifications, alarms and call-style alerts</li>
+        <li>Delivery receipts and acknowledgement</li>
+        <li>Incident history on your phone</li>
+      </ul>
+      <a class="btn btn-secondary" href="/#download">Get RingOps</a>
+    </section>
+    <section class="team">
+      <h2>Team <small>Beta</small></h2>
+      <p class="price">$9 <span>per team / month</span></p>
+      <p>Or $90 per year. Save $18. Applicable taxes shown at checkout.</p>
+      <ul>
+        <li>Up to 10 responders and 3 escalation policies</li>
+        <li>Timed retries and weekly on-call rotations</li>
+        <li>Shared incident history for 30 days</li>
+        <li>Optional Slack notifications</li>
+      </ul>
+      <a class="btn btn-primary" href="/team">Set up Team</a>
+    </section>
+  </div>
+  <div class="container prose note">
+    <h2>What happens when nobody answers?</h2>
+    <p>For example, notify the primary engineer immediately, ring their alarm after one minute, then send a call-style alert to the backup two minutes later. You choose the order and delays. Acknowledgement or a matching recovery stops future steps. Alerts already on a phone still need to be dismissed.</p>
+    <p>Both plans use the RingOps app. Call-style alerts use push notifications. Neither plan includes telephone calls or SMS. Check your phone permissions and run a test before relying on a policy.</p>
+    <p>Team renews automatically. <a href="/team#billing">Manage or cancel your subscription</a> before renewal. Team endpoints stop at the end of the paid period. Direct device URLs stay free.</p>
+  </div>
+</BaseLayout>
+<style>
+  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:24px; padding-block:40px }
+  section {padding:clamp(22px,4vw,48px);border:1px solid var(--line);border-radius:18px;background:white;display:flex;flex-direction:column;align-items:start}
+  .team {background:linear-gradient(180deg,transparent 35%,#081426 98%) center top / 100% 38% no-repeat,#081426 url(/images/beacon.webp) center top / 100% 38% no-repeat; color:#e7edf7}
+  .team h2 {color:white}
+  small {font-size:14px;color:#ff9799;margin-left:6px}
+  .price {font-size:3.3rem;letter-spacing:-.05em;font-weight:650;margin:12px 0}
+  .price span {font-size:1rem;letter-spacing:0;font-weight:500}
+  ul {padding-left:20px;margin:26px 0 32px;line-height:1.9}
+  .btn {margin-top:auto}
+  .note {padding-bottom:48px}
+</style>

@@ -29,6 +29,8 @@ export interface AppRouterOptions {
   fetchFn?: typeof fetch;
   /** Delayed ring-test scheduler. Defaults to an in-process timer (Bun/Docker, tests). */
   testScheduler?: TestScheduler;
+  /** Team runs own their records, acknowledgements and receipts in per-workspace storage. */
+  teamDelivery?: boolean;
 }
 
 function htmlResponse(body: string, status = 200): Response {
@@ -84,7 +86,7 @@ function textResponse(body: string, status = 200): Response {
   });
 }
 
-async function parseRequestBody(request: Request): Promise<Record<string, unknown>> {
+export async function parseRequestBody(request: Request): Promise<Record<string, unknown>> {
   if (request.method === "GET" || request.method === "HEAD") {
     return {};
   }
@@ -174,7 +176,7 @@ export function createAppHandler(options: AppRouterOptions) {
       return jsonResponse({ code: 400, message: "device_key is required", timestamp: Date.now() }, 400);
     }
 
-    await store.recordIncident({
+    if (!options.teamDelivery) await store.recordIncident({
       incident_id: push.incident_id,
       device_key: push.device_keys[0] ?? null,
       status: "open",

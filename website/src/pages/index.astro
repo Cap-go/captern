@@ -56,7 +56,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
 
   <div class="assurances">
     <div class="container">
-      <a href="/privacy"><Shield aria-hidden="true" />No account or tracking</a>
+      <a href="/privacy"><Shield aria-hidden="true" />No ad tracking</a>
       <a href={GITHUB_URL}><Source aria-hidden="true" />MIT licensed</a>
       <a href="#download"><Phone aria-hidden="true" />iOS and Android</a>
     </div>
@@ -176,11 +176,29 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
     </div>
   </section>
 
+  <section class="section" id="team">
+    <div class="container split">
+      <div class="split-copy">
+        <h2>What if the first person misses the page?</h2>
+        <p>One webhook can reach your whole rotation. RingOps Team tries the next person until someone acknowledges or your policy ends.</p>
+        <div class="btn-row"><a href="/pricing" class="btn btn-secondary">Compare Free and Team</a></div>
+      </div>
+      <div class="split-side">
+        <h3>Example escalation</h3>
+        <ol class="checks">
+          <li><strong>Immediately</strong> · Notify the primary engineer.</li>
+          <li><strong>After 1 minute</strong> · Ring their alarm.</li>
+          <li><strong>After 3 minutes</strong> · Page the backup engineer.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="privacy">
     <div class="container">
       <div class="section-head">
         <h2>What RingOps knows about you</h2>
-        <p>Very little. The app has no account system and no third-party SDKs for ads or analytics.</p>
+        <p>Free works without an account. Neither plan uses ads or third-party analytics.</p>
       </div>
       <dl class="facts">
         <div>
@@ -188,8 +206,8 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
           <dd>Stored by RingOps, only to deliver your alerts. The key is random and not tied to your name or email.</dd>
         </div>
         <div>
-          <dt>Alert history stays on the phone</dt>
-          <dd>Titles, bodies and incident details live on your device, and you can clear them at any time.</dd>
+          <dt>You control alert history</dt>
+          <dd>Free stores alert content on your phone. Team keeps shared titles and escalation history for 30 days.</dd>
         </div>
         <div>
           <dt>Optional encryption on iPhone</dt>

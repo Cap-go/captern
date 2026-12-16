@@ -3,9 +3,10 @@ import { createAppHandler } from "./router";
 import { CloudflareStore } from "./store/cloudflare";
 import { StreamHub } from "./stream";
 import { executeTestRun, pushViaHandler, type TestRun, type TestScheduler } from "./testrun";
-import type { PushEnv } from "./types";
+import { teamRequest, type TeamEnv } from "./team-worker";
+export { RingOpsTeam } from "./team-worker";
 
-interface WorkerEnv extends PushEnv {
+interface WorkerEnv extends TeamEnv {
   TEST_RUNS: DurableObjectNamespace<RingOpsTestRun>;
 }
 
@@ -60,6 +61,8 @@ function durableTestScheduler(env: WorkerEnv): TestScheduler {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    const handled = await teamRequest(request, env);
+    if (handled) return handled;
     const store = new CloudflareStore(env.RINGOPS_DB, env.RINGOPS_KV);
     const handler = createAppHandler({
       store,
