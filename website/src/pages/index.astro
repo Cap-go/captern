@@ -99,7 +99,10 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
       </ul>
       <div class="app-screens">
         <figure>
-          <Image src={alarmScreen} width={600} alt="Android alarm for an unreachable primary database with Acknowledge and Snooze buttons" />
+          <div class="alarm-screen">
+            <Image src={alarmScreen} width={600} alt="Android alarm for an unreachable primary database with Acknowledge and Snooze buttons" />
+            <Image src={alarmScreen} width={600} alt="" />
+          </div>
           <figcaption>Android alarm</figcaption>
         </figure>
         <figure>
