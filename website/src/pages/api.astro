@@ -90,7 +90,7 @@ const ringopsFields: [string, string, string][] = [
     <div class="container">
       <h1>API reference</h1>
       <p>
-        Send alerts to the hosted relay at <code>https://api.ringops.link</code> or to your own relay.
+        Send alerts to your phone through <code>https://api.ringops.link</code>.
         The relay accepts every Bark v1 and v2 request, plus extra fields for alarms, calls and acknowledgement.
         To connect a monitoring tool with no code, see <a href="/integrations">Integrations</a>.
       </p>
@@ -179,7 +179,7 @@ const ringopsFields: [string, string, string][] = [
           </tr>
           <tr>
             <td><code>GET /stream/:device_key</code></td>
-            <td class="desc">Server-Sent Events stream that emits <code>connected</code> and <code>push</code> events. Android uses it when running without Google Play Services.</td>
+            <td class="desc">Server-Sent Events stream that emits <code>connected</code> and <code>push</code> events.</td>
           </tr>
           <tr>
             <td><code>POST /ack/:incident_id</code></td>

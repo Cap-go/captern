@@ -5,7 +5,7 @@ import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL } from "../config";
 
 import Shield from "heroicons/24/outline/shield-check.svg";
 import Source from "heroicons/24/outline/code-bracket.svg";
-import Server from "heroicons/24/outline/server-stack.svg";
+import Phone from "heroicons/24/outline/device-phone-mobile.svg";
 import Arrow from "heroicons/20/solid/arrow-right.svg";
 import Signal from "heroicons/24/outline/signal.svg";
 
@@ -38,11 +38,6 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
     "ack_url": "https://oncall.example.com/ack/inc_2026_002"
   }'`;
 
-const dockerCmd = `git clone https://github.com/Cap-go/ringops.git
-cd ringops/server
-cp .env.example .env   # add your APNs and FCM keys
-docker compose up -d --build
-curl http://localhost:8080/healthz`;
 ---
 
 <BaseLayout title="RingOps: on-call alarms for iPhone and Android">
@@ -63,7 +58,7 @@ curl http://localhost:8080/healthz`;
     <div class="container">
       <a href="/privacy"><Shield aria-hidden="true" />No account or tracking</a>
       <a href={GITHUB_URL}><Source aria-hidden="true" />MIT licensed</a>
-      <a href="/self-host"><Server aria-hidden="true" />Self-hostable</a>
+      <a href="#download"><Phone aria-hidden="true" />iOS and Android</a>
     </div>
   </div>
 
@@ -71,7 +66,7 @@ curl http://localhost:8080/healthz`;
     <div class="container">
       <div class="section-head">
         <h2>How it works</h2>
-        <p>Connect a monitor in three steps using the hosted relay or your own server.</p>
+        <p>Connect your monitor to your phone in three steps.</p>
       </div>
 
       <ol class="steps">
@@ -181,30 +176,6 @@ curl http://localhost:8080/healthz`;
     </div>
   </section>
 
-  <section class="section" id="open-source">
-    <div class="container split reverse">
-      <div class="split-copy">
-        <h2>Use our relay or run your own</h2>
-        <p>
-          The app sends pushes through a relay server. You can use the hosted relay at
-          <code>api.ringops.link</code>, or deploy the same open-source server yourself and point the app at it.
-        </p>
-        <ul class="checks">
-          <li><strong>Cloudflare Workers</strong> with KV and D1, or <strong>Docker and Bun</strong> with SQLite.</li>
-          <li><strong>Bark compatible.</strong> Existing Bark v1 URLs and v2 JSON requests work without changes.</li>
-          <li><strong>Optional auth.</strong> Protect push routes on your relay with a token.</li>
-        </ul>
-        <div class="btn-row">
-          <a class="btn btn-secondary" href="/self-host">Self-hosting guide</a>
-          <a class="btn btn-quiet" href={GITHUB_URL} rel="noopener noreferrer">Read the source</a>
-        </div>
-      </div>
-      <div class="split-side">
-        <Code code={dockerCmd} label="Self-host with Docker" />
-      </div>
-    </div>
-  </section>
-
   <section class="section" id="privacy">
     <div class="container">
       <div class="section-head">
@@ -214,7 +185,7 @@ curl http://localhost:8080/healthz`;
       <dl class="facts">
         <div>
           <dt>A device key and a push token</dt>
-          <dd>Stored on the relay you choose, only to deliver your alerts. The key is random and not tied to your name or email.</dd>
+          <dd>Stored by RingOps, only to deliver your alerts. The key is random and not tied to your name or email.</dd>
         </div>
         <div>
           <dt>Alert history stays on the phone</dt>

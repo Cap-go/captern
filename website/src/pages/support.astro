@@ -8,8 +8,7 @@ import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
     <div class="container">
       <h1>Support</h1>
       <p>
-        Help with alarms that don't ring, TestFlight access, iOS 26 AlarmKit, Android Do Not Disturb, or your
-        self-hosted relay.
+        Help with alarm permissions, testing your phone and joining the iOS beta.
       </p>
     </div>
   </header>
@@ -19,23 +18,20 @@ import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
       <h2>If an alert does not ring</h2>
       <h3>On iPhone</h3>
       <p>
-        Open the <strong>Readiness</strong> tab. It checks push notifications, Time-Sensitive delivery and, on iOS 26
-        and later, AlarmKit permission. You can also play each of the 6 bundled sounds from there.
+        Open <strong>Setup</strong> and check notification permissions. On iOS 26 or later, also allow alarms.
       </p>
       <h3>On Android</h3>
       <p>
-        Open <strong>Readiness</strong> and grant notifications, full-screen alerts (Android 14 and later), Do Not
-        Disturb access, and the battery optimization exemption.
+        Open <strong>Setup</strong> and allow notifications and full-screen alerts. Check your alarm volume and Do Not Disturb settings.
       </p>
       <h3>Test without a real incident</h3>
       <p>
-        On the <strong>Alerts</strong> tab, tap <em>Test Alarm</em> or <em>Test Call</em>. This plays the ringtone,
-        vibration and spoken readout on the phone without sending anything through the relay.
+        In <strong>Setup</strong>, start a ring test and lock your phone. When the alert arrives, acknowledge it to stop the alarm.
       </p>
       <h3>Check the relay</h3>
       <p>
         Open <a href={`${RELAY_URL}/ping`} rel="noopener noreferrer">api.ringops.link/ping</a>. A working relay answers
-        with <code>pong</code>. For your own relay, use <code>/healthz</code> or <code>/info</code>.
+        with <code>pong</code>.
       </p>
 
       <h2>Contact</h2>
