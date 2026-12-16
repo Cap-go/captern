@@ -60,8 +60,8 @@ fun formatTime(ms: Long): String = DateFormat.getTimeInstance(DateFormat.MEDIUM)
 fun formatDateTime(ms: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM).format(Date(ms))
 
-fun relativeTime(ms: Long): String =
-    DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+fun relativeTime(ms: Long, now: Long = System.currentTimeMillis()): String =
+    DateUtils.getRelativeTimeSpanString(ms, now, DateUtils.SECOND_IN_MILLIS).toString()
 
 @Composable
 fun alarmColor(): Color = RingOpsColors.alarm(isDark())

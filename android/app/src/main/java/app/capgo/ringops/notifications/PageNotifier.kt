@@ -52,6 +52,11 @@ object PageNotifier {
             // Alarm category for calls too: Do Not Disturb lets alarms through by default,
             // while calls depend on the caller being a starred contact.
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            // Its own group: Android otherwise bundles it with earlier RingOps notifications
+            // into an automatic group whose members are posted silent, and the page does not
+            // ring while the phone is unlocked.
+            .setGroup(ringingGroup(alert.incidentId))
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
             .setPriority(if (loud) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -94,6 +99,8 @@ object PageNotifier {
         notify(context, alert.incidentId, builder.build())
         return channel
     }
+
+    private fun ringingGroup(incidentId: String) = "app.capgo.ringops.ringing.$incidentId"
 
     fun cancel(context: Context, incidentId: String) {
         NotificationManagerCompat.from(context).cancel(notificationId(incidentId))

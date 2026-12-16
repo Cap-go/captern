@@ -61,6 +61,8 @@ import app.capgo.ringops.ui.components.modeIcon
 import app.capgo.ringops.ui.components.okColor
 import app.capgo.ringops.ui.components.relativeTime
 import app.capgo.ringops.ui.setup.RingTestPanel
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -219,6 +221,13 @@ private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 @Composable
 private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
+    // Refreshes "21 seconds ago" while the list is on screen.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(15_000)
+            value = System.currentTimeMillis()
+        }
+    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
@@ -248,7 +257,7 @@ private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        relativeTime(alert.createdAtMs),
+                        relativeTime(alert.createdAtMs, now),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1

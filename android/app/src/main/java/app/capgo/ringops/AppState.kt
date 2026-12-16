@@ -185,11 +185,11 @@ class AppState(private val app: RingOpsApplication) {
     }
 
     /** Asks the relay to send a test page to this phone after [delaySeconds]. Returns an error message. */
-    suspend fun scheduleRingTest(mode: AlertMode, delaySeconds: Int): String? {
+    suspend fun scheduleRingTest(mode: AlertMode, delaySeconds: Int): String? = withContext(Dispatchers.IO) {
         if (_registration.value !is Registration.Registered) registerMutex.withLock { registerNow() }
         val started = System.currentTimeMillis()
         val s = repo.getSettings()
-        return when (val result = app.relay.scheduleTest(s.baseUrl, s.deviceKey, mode, delaySeconds)) {
+        when (val result = app.relay.scheduleTest(s.baseUrl, s.deviceKey, mode, delaySeconds)) {
             RelayClient.Result.Ok -> {
                 _ringTest.value = RingTest(mode, started, started + delaySeconds * 1000L)
                 null

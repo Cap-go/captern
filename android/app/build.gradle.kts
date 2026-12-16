@@ -9,6 +9,12 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// Release signing reads the upload key from environment variables so no key or password
+// lives in the repository. Without them the release build is unsigned.
+val uploadStoreFile = System.getenv("RINGOPS_UPLOAD_STORE_FILE")
+val uploadStorePassword = System.getenv("RINGOPS_UPLOAD_STORE_PASSWORD")
+val uploadKeyAlias = System.getenv("RINGOPS_UPLOAD_KEY_ALIAS") ?: "upload"
+
 android {
     namespace = "app.capgo.ringops"
     compileSdk = 36
@@ -23,8 +29,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (uploadStoreFile != null && uploadStorePassword != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = System.getenv("RINGOPS_UPLOAD_KEY_PASSWORD") ?: uploadStorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
