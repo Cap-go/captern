@@ -1,0 +1,106 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import Code from "../../../components/Code.astro";
+import { providers } from "../../../docs";
+
+const hookUrl = `https://api.ringops.link/hook/<device_key>/<platform>`;
+const options: [string, string, string][] = [
+  ["mode", "notification, alarm, call", "How firing alerts ring. Defaults to alarm. Recoveries are always plain notifications."],
+  ["resolved", "notify, ignore", "Set to ignore to drop recovery events. Defaults to notify."],
+  ["degraded", "notification, alarm, call", "OpenStatus only: how a degraded monitor rings. Defaults to notification."],
+  ["warn", "notification, alarm, call", "Datadog only: how Warn transitions ring. Defaults to notification."],
+  ["sound", "siren, alarm_urgent, ringtone_classic, ringtone_modern, pager_beep, chime", "Sound for pages."],
+  ["volume", "0 to 10", "Page volume."],
+  ["repeat", "seconds", "How long a page rings. Defaults to 60."],
+  ["snooze", "seconds", "Snooze interval. Defaults to 300."],
+  ["caller", "string", "Caller name shown in call mode."],
+  ["ack_url", "URL", "Webhook that receives a POST when you acknowledge the page."],
+  ["tts", "\"1\"", "Reads the page aloud when you answer it."],
+];
+
+const platforms: [string, string][] = [
+  ["openstatus", "OpenStatus webhook notification channel"],
+  ["grafana", "Grafana Alerting webhook contact point"],
+  ["alertmanager", "Prometheus Alertmanager webhook_config (alias: prometheus)"],
+  ["uptime-kuma", "Uptime Kuma webhook notification (alias: kuma)"],
+  ["datadog", "Datadog Webhooks integration"],
+];
+---
+<DocsLayout title="Integrations" intro="Choose your monitor to get its webhook URL, setup instructions and examples.">
+  <div class="docs-links">
+    {providers.map(({ slug, name }) => (
+      <a id={slug} href={`/docs/integrations/${slug}`}>{name} <span>→</span></a>
+    ))}
+    <a href="#options">Webhook options <span>↓</span></a>
+  </div>
+  <h2 id="how">How webhooks work</h2>
+  <p>For <a href="/team">RingOps Team</a>, save a policy, select your provider under Connect your monitor and copy its private URL. Replace the direct URL once. You can then change responders and delays without editing your monitor. The policy controls the alert mode. A matching recovery cancels pending steps, but cannot recall a page already sent.</p>
+  <h3>Free direct paging</h3>
+  <p>Each tool gets its own webhook URL:</p>
+  <Code code={hookUrl} label="Webhook URL" />
+  <p>
+    Copy your device key from the RingOps app (Integrate tab) and use one of these platform names:
+  </p>
+  <table class="params">
+    <thead>
+      <tr><th scope="col">Platform</th><th scope="col">Source</th></tr>
+    </thead>
+    <tbody>
+      {platforms.map(([name, desc]) => (
+        <tr>
+          <td><a href={`/docs/integrations/${name}`}><code>{name}</code></a></td>
+          <td class="desc">{desc}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <ul>
+    <li>
+      <strong>Firing alerts ring.</strong> They ring as an alarm unless you set <code>mode</code>.
+      Each outage gets its own incident ID, and you acknowledge it from the phone.
+    </li>
+    <li>
+      <strong>Recoveries notify quietly.</strong> A recovery sends a plain notification titled
+      "Resolved: …". It does not stop a page that is still ringing, so an outage that recovered on its own
+      still needs someone to acknowledge it.
+    </li>
+    <li>
+      <strong>Repeats stay quiet after you acknowledge.</strong> If the tool resends an alert you already
+      acknowledged (for example, an Alertmanager repeat), the phone does not ring again.
+      A new outage always rings.
+    </li>
+    <li>
+      <strong>Several phones:</strong> put several device keys in the URL, separated by commas:
+      <code>/hook/key1,key2/openstatus</code>.
+    </li>
+  </ul>
+  <p>
+    The relay answers <code>200</code> when the page was delivered, or when it deliberately ignored the event
+    (a pending or maintenance state, for example). It answers <code>400</code> when no device key is registered
+    and <code>502</code> when Apple or Google refused the push, so tools that retry failed webhooks will retry.
+  </p>
+
+  <h2 id="options">Options</h2>
+  <p>Add options to the webhook URL as query parameters, for example <code>?mode=call&amp;sound=ringtone_classic</code>.</p>
+  <table class="params">
+    <thead>
+      <tr><th scope="col">Option</th><th scope="col">Values</th><th scope="col">Description</th></tr>
+    </thead>
+    <tbody>
+      {options.map(([name, type, desc]) => (
+        <tr>
+          <td><a href={`/docs/integrations/${name}`}><code>{name}</code></a></td>
+          <td class="type">{type}</td>
+          <td class="desc">{desc}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</DocsLayout>
+<script>
+  // Old app versions and bookmarks link to sections of the former single page.
+  const guide = document.getElementById(location.hash.slice(1));
+  if (guide instanceof HTMLAnchorElement && guide.closest(".docs-links")) {
+    location.replace(guide.href);
+  }
+</script>

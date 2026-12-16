@@ -1,0 +1,38 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { providers } from "../../../docs";
+import Code from "../../../components/Code.astro";
+const provider = providers.find(p => p.slug === "openstatus")!;
+const openstatusTest = `curl -X POST "https://api.ringops.link/hook/<device_key>/openstatus" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "monitor": { "id": 1, "name": "API", "url": "https://api.example.com/health" },
+    "cronTimestamp": 1765900800000,
+    "status": "error",
+    "statusCode": 503,
+    "errorMessage": "Service Unavailable"
+  }'`;
+---
+<DocsLayout title={provider.name} intro={provider.intro}>
+  <h2>Configure the webhook</h2>
+  <ol>
+    <li>In the OpenStatus dashboard, open <strong>Notifications</strong> and click <strong>Create Notification Channel</strong>.</li>
+    <li>Choose <strong>Webhook</strong>, name it <code>RingOps</code>, and set the URL to the webhook URL above.</li>
+    <li>Save, then attach the channel to your monitors in each monitor's <strong>Notifications</strong> settings.</li>
+  </ol>
+  <table class="params">
+    <thead>
+      <tr><th scope="col">OpenStatus status</th><th scope="col">What the phone does</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>error</code></td><td class="desc">Rings with <code>mode</code> (alarm by default). Title "Down: &lt;monitor&gt;", body with the error, HTTP status, latency and URL.</td></tr>
+      <tr><td><code>degraded</code></td><td class="desc">Notification by default. Add <code>?degraded=alarm</code> to ring for slow responses too.</td></tr>
+      <tr><td><code>recovered</code></td><td class="desc">Notification "Resolved: &lt;monitor&gt;".</td></tr>
+    </tbody>
+  </table>
+  <p>
+    To check the whole path without breaking anything, send a sample OpenStatus payload yourself. You can also
+    point a monitor at <code>https://openstat.us/500</code>, which always fails.
+  </p>
+  <Code lang="bash" code={openstatusTest} label="Test with a sample payload" />
+</DocsLayout>

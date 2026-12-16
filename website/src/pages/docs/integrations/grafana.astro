@@ -1,0 +1,24 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { providers } from "../../../docs";
+const provider = providers.find(p => p.slug === "grafana")!;
+
+---
+<DocsLayout title={provider.name} intro={provider.intro}>
+  <h2>Configure the webhook</h2>
+  <ol>
+    <li>Open <strong>Alerting</strong> › <strong>Contact points</strong> and click <strong>Add contact point</strong>.</li>
+    <li>Choose the <strong>Webhook</strong> integration and set the URL to the webhook URL above. Keep the method as POST.</li>
+    <li>Click <strong>Test</strong>: your phone rings with a test alert. Save, then route alerts to the contact point in a notification policy.</li>
+  </ol>
+  <p>
+    Grafana groups alerts, and RingOps sends one page per group. The title comes from the
+    <code>summary</code> annotation or the alert name. The body lists up to six firing alerts. Tapping the page
+    opens the panel, dashboard or alert rule.
+  </p>
+  <p>
+    To ring one alert rule differently from the rest, add the label <code>ringops_mode</code> with
+    <code>notification</code>, <code>alarm</code> or <code>call</code>. When a group has several modes, the
+    strongest one rings.
+  </p>
+</DocsLayout>

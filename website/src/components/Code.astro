@@ -1,10 +1,13 @@
 ---
+import { Code as Highlight } from "astro:components";
+
 interface Props {
+  lang?: "bash" | "yaml" | "json";
   code: string;
   label?: string;
   copy?: boolean;
 }
-const { code, label, copy = true } = Astro.props;
+const { code, lang, label, copy = true } = Astro.props;
 ---
 
 <figure class="code">
@@ -18,5 +21,5 @@ const { code, label, copy = true } = Astro.props;
       )}
     </figcaption>
   )}
-  <pre tabindex="0"><code>{code}</code></pre>
+  {lang ? <Highlight code={code} lang={lang} theme="github-dark" /> : <pre tabindex="0"><code>{code}</code></pre>}
 </figure>

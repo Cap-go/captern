@@ -1,0 +1,32 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { providers } from "../../../docs";
+import Code from "../../../components/Code.astro";
+const provider = providers.find(p => p.slug === "healthchecks")!;
+const healthchecksDown = `{
+  "device_key": "<device_key>",
+  "title": $NAME_JSON,
+  "subtitle": "Healthchecks.io",
+  "body": "The check is down.",
+  "mode": "alarm"
+}`;
+
+const healthchecksUp = `{
+  "device_key": "<device_key>",
+  "title": $NAME_JSON,
+  "subtitle": "Healthchecks.io",
+  "body": "The check is up again.",
+  "mode": "notification"
+}`;
+---
+<DocsLayout title={provider.name} intro={provider.intro}>
+  <h2>Configure the webhook</h2>
+  <p>
+    Healthchecks.io lets you write the request body yourself, so use the standard
+    <a href="/docs/api#v2"><code>POST /push</code></a> endpoint. Add a <strong>Webhook</strong> integration, set
+    both URLs to <code>https://api.ringops.link/push</code> with method POST, add the header
+    <code>Content-Type: application/json</code>, and use these request bodies:
+  </p>
+  <Code code={healthchecksDown} label="Request body when a check goes down" />
+  <Code code={healthchecksUp} label="Request body when a check goes up" />
+</DocsLayout>

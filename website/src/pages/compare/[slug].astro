@@ -7,7 +7,7 @@ export function getStaticPaths() {
 }
 const { slug, name, question, summary, rows, example, sources } = Astro.props;
 const title = `RingOps vs ${name}`;
-const setup = slug === "openstatus" ? "/integrations#openstatus" : slug === "bark" ? "/api" : "/integrations";
+const setup = slug === "openstatus" ? "/docs/integrations/openstatus" : slug === "bark" ? "/docs/api" : "/docs/integrations";
 ---
 <BaseLayout title={`${title} — ${question}`} description={summary}>
   <header class="page-head">

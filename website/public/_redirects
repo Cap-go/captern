@@ -4,3 +4,9 @@
 
 # Keep old social card links working.
 /images/github-social-preview.png /images/ringops-beacon.png 301
+
+# Preserve links from installed apps and older guides.
+/api /docs/api 301
+/api/ /docs/api 301
+/integrations /docs/integrations 301
+/integrations/ /docs/integrations 301

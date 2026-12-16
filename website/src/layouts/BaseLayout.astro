@@ -16,8 +16,7 @@ const {
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 const nav = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/integrations", label: "Integrations" },
-  { href: "/api", label: "API" },
+  { href: "/docs", label: "Docs" },
   { href: "/compare", label: "Compare" },
   { href: "/pricing", label: "Pricing" },
   { href: "/team", label: "Team" },
@@ -65,7 +64,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
 
         <nav class="nav-desktop" aria-label="Main">
           {nav.map((item) => (
-            <a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a>
+            <a href={item.href} aria-current={path === item.href ? "page" : item.href === "/docs" && path.startsWith("/docs/") ? "location" : undefined}>{item.label}</a>
           ))}
         </nav>
 
@@ -91,7 +90,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
         <div class="container">
           <ul>
             {nav.map((item) => (
-              <li><a href={item.href} aria-current={path === item.href ? "page" : undefined}>{item.label}</a></li>
+              <li><a href={item.href} aria-current={path === item.href ? "page" : item.href === "/docs" && path.startsWith("/docs/") ? "location" : undefined}>{item.label}</a></li>
             ))}
             <li><a href={GITHUB_URL} rel="noopener noreferrer">GitHub</a></li>
           </ul>
@@ -115,11 +114,12 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
         <nav class="footer-links" aria-label="Product">
           <p class="footer-heading">Product</p>
           <a href="/#how-it-works">How it works</a>
-          <a href="/integrations">Integrations</a>
+          <a href="/docs">Documentation</a>
+          <a href="/docs/integrations">Integrations</a>
           <a href="/compare">Comparisons</a>
           <a href="/pricing">Pricing</a>
           <a href="/team">Team workspace</a>
-          <a href="/api">API reference</a>
+          <a href="/docs/api">API reference</a>
         </nav>
         <nav class="footer-links" aria-label="Help">
           <p class="footer-heading">Help</p>

@@ -1,0 +1,24 @@
+---
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { providers } from "../../../docs";
+import Code from "../../../components/Code.astro";
+import { GITHUB_URL } from "../../../config";
+const provider = providers.find(p => p.slug === "other")!;
+const genericPush = `curl -X POST "https://api.ringops.link/push" \\
+  -H "Content-Type: application/json" \\
+  -d '{"device_key":"<device_key>","title":"Nightly backup failed","body":"Exit code 2","mode":"alarm"}'`;
+---
+<DocsLayout title={provider.name} intro={provider.intro}>
+  <h2>Send a custom request</h2>
+  <p>
+    Any tool that can send an HTTP request can page you with <a href="/docs/api"><code>POST /push</code> or a GET URL</a>.
+    This includes UptimeRobot, Better Stack, cron jobs, CI pipelines and shell scripts. Set <code>mode</code> to
+    <code>alarm</code> or <code>call</code> to ring. To make repeats of the same outage count as one incident,
+    set <code>incident_id</code>.
+  </p>
+  <Code lang="bash" code={genericPush} label="From a script" />
+  <div class="callout">
+    <strong>Missing a tool?</strong> <a href={`${GITHUB_URL}/issues`} rel="noopener noreferrer">Open an issue on GitHub</a>
+    with a sample webhook payload, and we will add a native adapter.
+  </div>
+</DocsLayout>

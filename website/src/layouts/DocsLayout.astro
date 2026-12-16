@@ -1,0 +1,98 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import Code from "../components/Code.astro";
+import { providers, apiSections } from "../docs";
+import Book from "heroicons/24/outline/book-open.svg";
+import Plug from "heroicons/24/outline/squares-2x2.svg";
+import Terminal from "heroicons/24/outline/command-line.svg";
+import Down from "heroicons/20/solid/chevron-down.svg";
+import "../styles/docs.css";
+
+interface Props { title: string; intro: string; }
+const { title, intro } = Astro.props;
+const path = Astro.url.pathname.replace(/\.html$/, "");
+const provider = providers.find(p => path === `/docs/integrations/${p.slug}`);
+const groups = [
+  { name: "Getting started", icon: Book, links: [["/docs", "Quickstart"]] },
+  { name: "Integrations", icon: Plug, links: [
+    ["/docs/integrations", "Webhook overview"],
+    ...providers.map(p => [`/docs/integrations/${p.slug}`, p.name]),
+  ] },
+  { name: "API reference", icon: Terminal, links: [
+    ["/docs/api", "Overview"],
+    ...apiSections.map(([id, label]) => [`/docs/api#${id}`, label]),
+  ] },
+];
+---
+<BaseLayout title={`${title} · RingOps Docs`} description={intro}>
+  <div class="container docs-shell">
+    <aside class="docs-sidebar">
+      <details open>
+        <summary>Browse documentation <Down aria-hidden="true" /></summary>
+        <nav aria-label="Documentation">
+          {groups.map(({name, icon: Icon, links}) => (
+            <div>
+              <p><Icon aria-hidden="true" />{name}</p>
+              {links.map(([href, label]) => (
+                <a href={href} aria-current={path === href ? "page" : undefined}>{label}</a>
+              ))}
+            </div>
+          ))}
+        </nav>
+      </details>
+    </aside>
+    <div class="docs-main">
+      <header>
+        <nav aria-label="Breadcrumb">
+          <a href="/docs">Docs</a>
+          {provider && <a href="/docs/integrations">Integrations</a>}
+          <span>{title}</span>
+        </nav>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </header>
+      <article class="prose">
+        {provider && !["healthchecks", "other"].includes(provider.slug) && (
+          <section class="docs-hook">
+            <Code label="Webhook URL · POST" code={`https://api.ringops.link/hook/<device_key>/${provider.slug}`} />
+            <p>Replace <code>&lt;device_key&gt;</code> with the key from <strong>Integrate</strong> in the app. For <a href="/team">Team</a>, copy the provider URL from your policy instead.</p>
+          </section>
+        )}
+        <slot />
+      </article>
+      <footer>
+        {path === "/docs/integrations" || provider?.slug === "other" || provider?.slug === "healthchecks"
+          ? <a href="/docs/api">API reference →</a>
+          : provider ? <a href="/docs/integrations#options">Webhook options →</a>
+          : <a href="/docs/integrations">Browse integrations →</a>}
+        <a href="/support">Get help</a>
+      </footer>
+    </div>
+  </div>
+  <script>
+    const menu = document.querySelector<HTMLDetailsElement>(".docs-sidebar details")!;
+    const desktop = matchMedia("(min-width: 960px)");
+    const syncMenu = () => { menu.open = desktop.matches; };
+    syncMenu();
+    desktop.addEventListener("change", syncMenu);
+    menu.querySelectorAll("a").forEach(link => link.addEventListener("click", syncMenu));
+
+    const sections = [...document.querySelectorAll<HTMLElement>(".docs-main article h2[id]")];
+    const links = [...menu.querySelectorAll<HTMLAnchorElement>('a[href^="/docs/api"]')];
+    if (location.pathname === "/docs/api") {
+      let active = "";
+      const highlight = () => {
+        const current = sections.filter(h => h.getBoundingClientRect().top <= 110).at(-1);
+        const href = current ? "#" + current.id : "";
+        if (active === href) return;
+        active = href;
+        links.forEach(link => {
+          if (link.hash === href) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        });
+      };
+      highlight();
+      window.addEventListener("scroll", highlight, { passive: true });
+    }
+  </script>
+</BaseLayout>

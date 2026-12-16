@@ -93,7 +93,7 @@ When `mode` is omitted:
 
 ## 3a. Monitoring platform webhooks (`POST /hook/:device_key/:platform`)
 
-Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://ringops.link/integrations>.
+Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://ringops.link/docs/integrations>.
 
 | `platform` | Source | Pages on | Resolves on | Incident ID |
 | --- | --- | --- | --- | --- |
