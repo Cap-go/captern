@@ -32,11 +32,11 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#030813" />
+    <meta name="theme-color" content="#123583" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path === "/" ? "/" : path, "https://ringops.link")} />
-    <link rel="icon" type="image/svg+xml" href="/images/mark.svg" />
+    <link rel="icon" type="image/svg+xml" href="/images/lighthouse-mark.svg" />
     <link rel="apple-touch-icon" href="/images/logo-master.png" />
 
     <meta property="og:type" content="website" />
@@ -64,16 +64,12 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
 
         <nav class="nav-desktop" aria-label="Main">
           {nav.map((item) => (
-            <a href={item.href} aria-current={path === item.href ? "page" : item.href === "/docs" && path.startsWith("/docs/") ? "location" : undefined}>{item.label}</a>
+            <a href={item.href} aria-current={path === item.href ? "page" : path.startsWith(item.href + "/") ? "location" : undefined}>{item.label}</a>
           ))}
         </nav>
 
         <div class="header-actions">
-          {path === "/" ? <a class="get-app" href="#download">Get the app <span aria-hidden="true">↗</span></a> :
-          <a class="btn btn-quiet btn-sm nav-github" href={GITHUB_URL} rel="noopener noreferrer">
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-            <span>GitHub</span>
-          </a>}
+          <a class="get-app" href="/#download">Get the app <span aria-hidden="true">↗</span></a>
           <button
             type="button"
             class="menu-toggle"
@@ -91,7 +87,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
         <div class="container">
           <ul>
             {nav.map((item) => (
-              <li><a href={item.href} aria-current={path === item.href ? "page" : item.href === "/docs" && path.startsWith("/docs/") ? "location" : undefined}>{item.label}</a></li>
+              <li><a href={item.href} aria-current={path === item.href ? "page" : path.startsWith(item.href + "/") ? "location" : undefined}>{item.label}</a></li>
             ))}
             <li><a href={GITHUB_URL} rel="noopener noreferrer">GitHub</a></li>
           </ul>
@@ -107,7 +103,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
       <div class="container footer-grid">
         <div class="footer-brand">
           <a href="/" class="brand">
-            <img src="/images/mark.svg" alt="" width="24" height="24" />
+            <img src="/images/lighthouse-mark.svg" alt="" width="24" height="24" />
             <span>RingOps</span>
           </a>
           <p>Open-source on-call pager for iPhone and Android. MIT licensed, maintained by Capgo (Digital Shift OÜ).</p>

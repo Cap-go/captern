@@ -1,7 +1,7 @@
 .docs-shell {
   display: grid;
   padding-bottom: 80px;
-  --docs-accent: #bb2334;
+  --docs-accent: var(--accent);
 }
 .docs-sidebar summary, .docs-sidebar p, .docs-sidebar a {
   display: flex;
@@ -73,7 +73,7 @@
   overflow: hidden;
   font-size: .92rem;
   line-height: 1.55;
-  background: white;
+  background: var(--surface);
 }
 .docs-main .params th { background: var(--surface); color: var(--ink); padding: 12px 14px; }
 .docs-main .params td { white-space: normal; font-size: inherit; padding: 13px 14px; }
@@ -99,7 +99,7 @@
   padding: 16px 18px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
 }
 .docs-links span { color: var(--docs-accent); }
 .docs-links a:hover { border-color: var(--docs-accent); }
