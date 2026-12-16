@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="store/assets/github-social-preview.png" alt="RingOps — Bark-Compatible On-Call Alarms & Push" width="100%" />
+  <img src="store/assets/github-social-preview.png" alt="RingOps — On-call alerts that wake you up. Open-source pager for iPhone and Android." width="100%" />
 </p>
 
 # RingOps

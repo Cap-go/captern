@@ -18,7 +18,7 @@
  *  - store/screenshots/android/01..05-*.png (1080x1920, Google Play phone)
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -83,6 +83,7 @@ function renderSvgToPng(
         "TrueColor",
         "-define",
         "png:color-type=2",
+        "-strip",
         "png:-",
       ],
       rawPng,
@@ -348,73 +349,36 @@ function generateFeatureGraphic(masterUri: string): void {
   renderSvgToPng(svg, 1024, 500, "store/assets/play-store-feature-graphic.png", true);
 }
 
-function generateGitHubSocialPreview(masterUri: string): void {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+function generateSocialPreview(): void {
+  const images = join(ROOT, "website/public/images");
+  const landscape = runOrThrow([
+    "magick", join(images, "beacon.webp"), "-resize", "x640", "png:-",
+  ]).toString("base64");
+  const mark = readFileSync(join(images, "mark.svg")).toString("base64");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+      width="1280" height="640" font-family="Helvetica Neue, Arial, sans-serif" fill="#fff">
+    <image width="1280" height="640" preserveAspectRatio="xMaxYMid slice"
+      xlink:href="data:image/png;base64,${landscape}" />
     <defs>
-      <linearGradient id="ghBg" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#070B15" />
-        <stop offset="55%" stop-color="#0E172E" />
-        <stop offset="100%" stop-color="#191021" />
+      <linearGradient id="shade">
+        <stop offset="0" stop-color="#01040d" stop-opacity=".45" />
+        <stop offset=".48" stop-color="#01040d" stop-opacity=".62" />
+        <stop offset=".7" stop-color="#01040d" stop-opacity="0" />
       </linearGradient>
-      <radialGradient id="ghGlow" cx="22%" cy="46%" r="48%">
-        <stop offset="0%" stop-color="#EF4444" stop-opacity="0.26" />
-        <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
-      </radialGradient>
-      <clipPath id="ghIconClip">
-        <rect x="86" y="138" width="180" height="180" rx="42" />
-      </clipPath>
     </defs>
-
-    <rect width="1280" height="640" fill="url(#ghBg)" />
-    <rect width="1280" height="640" fill="url(#ghGlow)" />
-
-    <circle cx="176" cy="228" r="156" fill="none" stroke="#EF4444" stroke-opacity="0.16" stroke-width="1.5" />
-    <circle cx="176" cy="228" r="228" fill="none" stroke="#EF4444" stroke-opacity="0.09" stroke-width="1.5" />
-
-    <rect x="84" y="136" width="184" height="184" rx="44" fill="none" stroke="#334155" stroke-width="2" />
-    <image href="${masterUri}" x="86" y="138" width="180" height="180" clip-path="url(#ghIconClip)" />
-
-    <text x="304" y="202" fill="#F8FAFC" font-family="${SANS}" font-size="82" font-weight="800" letter-spacing="-2">RingOps</text>
-    <text x="306" y="250" fill="#E2E8F0" font-family="${SANS}" font-size="24" font-weight="600">Bark-Compatible On-Call Alarms &amp; Call Push</text>
-    <text x="306" y="286" fill="#94A3B8" font-family="${SANS}" font-size="18">SwiftUI (iOS 26 AlarmKit) • Kotlin Compose (Android) • Workers / Bun</text>
-
-    <!-- Curl Terminal Card -->
-    <rect x="86" y="366" width="760" height="178" rx="18" fill="#0B1120" stroke="#1E293B" stroke-width="2" />
-    <circle cx="114" cy="392" r="6" fill="#EF4444" />
-    <circle cx="134" cy="392" r="6" fill="#F59E0B" />
-    <circle cx="154" cy="392" r="6" fill="#22C55E" />
-    <text x="180" y="397" fill="#64748B" font-family="${MONO}" font-size="13">trigger-oncall-alarm.sh</text>
-    <g font-family="${MONO}" font-size="16">
-      <text x="110" y="434" fill="#94A3B8">$ curl -X POST https://relay.example.com/push -d '{</text>
-      <text x="128" y="462" fill="#FCA5A5">"title": "SEV-1: Postgres Primary Down", "mode": "call",</text>
-      <text x="128" y="490" fill="#86EFAC">"level": "critical", "sound": "siren", "tts": "1"</text>
-      <text x="110" y="518" fill="#94A3B8">}'</text>
+    <rect width="1280" height="640" fill="url(#shade)" />
+    <image x="72" y="84" width="72" height="72" xlink:href="data:image/svg+xml;base64,${mark}" />
+    <text x="160" y="134" font-size="44" font-weight="700" letter-spacing="-2">RingOps</text>
+    <g font-size="94" font-weight="700" letter-spacing="-5">
+      <text x="74" y="307">On-call alerts that</text>
+      <text x="74" y="405">wake you up<tspan fill="#ff484f">.</tspan></text>
     </g>
-
-    <!-- Right-side mini Call Screen -->
-    <g transform="translate(918 68)">
-      <rect x="0" y="0" width="292" height="504" rx="40" fill="#0A0F1D" stroke="#334155" stroke-width="3" />
-      <rect x="14" y="14" width="264" height="476" rx="30" fill="#0B1224" />
-      <rect x="104" y="24" width="84" height="18" rx="9" fill="#000000" />
-      <text x="146" y="76" text-anchor="middle" fill="#F59E0B" font-family="${SANS}" font-size="11" font-weight="800" letter-spacing="1.8">INCOMING ON-CALL PAGE</text>
-      <circle cx="146" cy="166" r="54" fill="none" stroke="#F59E0B" stroke-opacity="0.38" stroke-width="2.5" />
-      <circle cx="146" cy="166" r="38" fill="#EF4444" fill-opacity="0.24" />
-      <path d="M133 156 C133 153 136 151 139 151 L143 151 L145 159 L140 162 C142 167 145 170 150 172 L153 167 L161 169 L161 173 C161 176 159 179 156 179 C143 179 133 169 133 156 Z" fill="#FFFFFF" />
-
-      <text x="146" y="254" text-anchor="middle" fill="#FFFFFF" font-family="${SANS}" font-size="22" font-weight="700">Alertmanager</text>
-      <text x="146" y="280" text-anchor="middle" fill="#F59E0B" font-family="${SANS}" font-size="14" font-weight="600">SEV-1 Redis Memory 99%</text>
-      <text x="146" y="308" text-anchor="middle" fill="#94A3B8" font-family="${SANS}" font-size="12">eu-central-1 cache node</text>
-
-      <circle cx="92" cy="404" r="30" fill="#EF4444" />
-      <text x="92" y="452" text-anchor="middle" fill="#CBD5E1" font-family="${SANS}" font-size="11">Snooze</text>
-      <circle cx="200" cy="404" r="30" fill="#22C55E" />
-      <text x="200" y="452" text-anchor="middle" fill="#CBD5E1" font-family="${SANS}" font-size="11">Answer &amp; Ack</text>
-    </g>
-
-    <text x="86" y="594" fill="#64748B" font-family="${MONO}" font-size="17">github.com/Cap-go/ringops  •  MIT License  •  Digital Shift OÜ</text>
+    <text x="80" y="518" fill="#c5d0e1" font-size="32" letter-spacing="-0.6">Open-source pager for iPhone and Android</text>
   </svg>`;
 
-  renderSvgToPng(svg, 1280, 640, "store/assets/github-social-preview.png", true);
+  const preview = "store/assets/github-social-preview.png";
+  renderSvgToPng(svg, 1280, 640, preview);
+  copyFileSync(join(ROOT, preview), join(images, "ringops-beacon.png"));
 }
 
 // ============================================================================
@@ -911,12 +875,17 @@ function androidReadinessScreenSvg(): string {
 // Main Execution
 // ============================================================================
 
+if (process.argv.includes("--social-only")) {
+  generateSocialPreview();
+  process.exit(0);
+}
+
 console.log("Generating RingOps brand assets & App Store / Play Store screenshots...");
 const masterUri = loadMasterLogoDataUri();
 
 generateAppIcons();
 generateFeatureGraphic(masterUri);
-generateGitHubSocialPreview(masterUri);
+generateSocialPreview();
 
 // iOS iPhone 6.7"/6.9" Screenshots (1290x2796)
 renderIosPhoneScreenshot({
