@@ -38,7 +38,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>
           <strong>Delivery receipts.</strong> When a page reaches your phone, the app reports to the relay how it was
           delivered: the time it arrived, whether it rang as an alarm, the sound, the alarm permission
-          state, and the iOS version. This is used only to show you whether the phone rang, and receipts are deleted after
+          state, and the iOS or Android version. This is used only to show you whether the phone rang, and receipts are deleted after
           7 days.
         </li>
         <li>
@@ -54,6 +54,27 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <code>ack_url</code>, the relay's <code>/ack/:incident_id</code> endpoint, or both.
         </li>
       </ul>
+
+      <h2 id="delete-your-data">Delete your data</h2>
+      <p>
+        RingOps has no accounts. Everything the relay keeps about your phone is tied to its anonymous device key.
+      </p>
+      <ol>
+        <li>Open RingOps, open Settings, and copy your device key.</li>
+        <li>
+          Email it to <a href="mailto:support@capgo.app?subject=RingOps%20data%20deletion">support@capgo.app</a> with the
+          subject "RingOps data deletion".
+        </li>
+        <li>
+          Within 30 days we delete the device key, the push token, the incident status and the delivery receipts tied to
+          it from the hosted relay at <code>api.ringops.link</code>, and confirm by email.
+        </li>
+      </ol>
+      <p>
+        Nothing is kept after deletion. Delivery receipts are deleted after 7 days even without a request. Alert history
+        stays only on your phone: clear it in the app or uninstall RingOps to remove it. If you use your own relay, its data
+        is on your server and you delete it there.
+      </p>
 
       <h2>Contact</h2>
       <p>

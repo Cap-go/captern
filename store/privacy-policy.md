@@ -14,19 +14,29 @@ RingOps processes only the minimal technical data required to deliver your push 
 
 - **Device Key & Push Token**: A randomly generated `device_key` and platform push token (APNs device token on iOS or FCM token on Android, or `"sse-stream"` when using Self-Hosted Stream mode) are sent to the relay server URL configured in your app's Settings.
 - **Incident Status**: For each page, the relay keeps the incident ID, its status (open or acknowledged) and who acknowledged it, so your monitoring and the test page can see the result. It does not keep the alert title or body.
-- **Delivery Receipts**: When a page reaches your phone, the app reports to the relay how it was delivered: the arrival time, whether it rang as an alarm, the sound, the alarm permission state, and the iOS version. This is used only to show you whether the phone rang. Receipts are deleted after 7 days.
+- **Delivery Receipts**: When a page reaches your phone, the app reports to the relay how it was delivered: the arrival time, whether it rang as an alarm, the sound, the alarm permission state, and the iOS or Android version. This is used only to show you whether the phone rang. Receipts are deleted after 7 days.
 - **Alert Payloads**: Alert titles, bodies, and metadata sent to your relay server are routed directly to your device and stored **only locally** on your device (in the iOS App Group container or Android app preferences). You may clear your local history at any time inside the app.
 - **End-to-End Encryption (Optional)**: When you configure an AES-CBC or AES-GCM key in Settings, payload contents (`ciphertext`) are decrypted strictly on-device; relay servers cannot read encrypted alert bodies.
 - **Acknowledgement Webhooks (`ack_url`)**: Only when you tap **Acknowledge** or **Answer** on an alert that includes an `ack_url`, your device sends a POST acknowledgement request to that configured URL and/or your relay server's `/ack/:incident_id` endpoint.
 
-## 3. Self-Hosting
+## 3. Delete Your Data
+
+RingOps has no accounts. Everything the relay keeps about your phone is tied to its anonymous device key.
+
+1. Open RingOps, open Settings, and copy your device key.
+2. Email it to **support@capgo.app** with the subject "RingOps data deletion".
+3. Within 30 days we delete the device key, the push token, the incident status and the delivery receipts tied to it from the hosted relay at `api.ringops.link`, and confirm by email.
+
+Nothing is kept after deletion. Delivery receipts are deleted after 7 days even without a request. Alert history stays only on your phone: clear it in the app or uninstall RingOps to remove it. If you use your own relay, its data is on your server and you delete it there.
+
+## 4. Self-Hosting
 
 You are free to point the RingOps mobile apps at your own Cloudflare Worker or Bun/Docker relay server (`server/` in the open-source repository) so that zero traffic ever touches any shared infrastructure.
 
-## 4. Children's Privacy
+## 5. Children's Privacy
 
 RingOps is a technical developer and operations tool and is not directed at children under 13.
 
-## 5. Contact
+## 6. Contact
 
 Questions or privacy requests can be sent to **support@capgo.app** or opened at `https://github.com/Cap-go/ringops/issues`.
