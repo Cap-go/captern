@@ -115,6 +115,14 @@ export function renderTestPage(run: TestRun, basePath: string): string {
       text = "Delivered as a notification only. Silent mode mutes it. In RingOps, open Setup and allow Alarms" +
         (reason ? " (phone reported: " + reason + ")." : ".");
     }
+    var firstSeen = receipts.map(function(r){ return r.phone_received_at || r.received_at; })
+      .filter(Boolean).sort()[0];
+    if (firstSeen && run.sent_at) {
+      var lag = Math.round((firstSeen - run.sent_at) / 1000);
+      if (lag >= 10) {
+        text += " It reached your phone " + lag + " seconds after RingOps sent it. The delay was between Apple's push service and your phone, before RingOps could run.";
+      }
+    }
     delivery.textContent = text;
     delivery.hidden = false;
   }

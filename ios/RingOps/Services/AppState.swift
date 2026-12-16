@@ -230,6 +230,7 @@ public final class AppState: ObservableObject {
     /// where AlarmKit authorization is known to apply.
     public func ensureAlarm(for alert: RingOpsAlert) async {
         guard alert.mode == .alarm || alert.mode == .call else { return }
+        let receivedAt = Date()
         if DeliveryReceipts.receipt(for: alert.incidentId)?.rangAsAlarm == true { return }
         let outcome = await AlarmKitCoordinator.scheduleAlarm(for: alert, delaySeconds: 1.0)
         let receipt = DeliveryReceipt(
@@ -241,7 +242,8 @@ public final class AppState: ObservableObject {
             alarmAuthApp: AlarmKitCoordinator.currentAuthorizationStatus().rawValue,
             sound: alert.sound,
             interruption: "app",
-            osVersion: ProcessInfo.processInfo.operatingSystemVersionString
+            osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+            receivedAt: receivedAt
         )
         DeliveryReceipts.save(receipt)
         await DeliveryReceipts.send(receipt, serverURL: settings.serverURL, deviceKey: settings.deviceKey)

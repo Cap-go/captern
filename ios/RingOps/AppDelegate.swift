@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         registerNotificationCategories(on: center)
 
         application.registerForRemoteNotifications()
+        DispatchQueue.global(qos: .utility).async { AudioLooper.prepareAllLoops() }
         #if ENABLE_VOIP_PUSH
         Task { @MainActor in
             CallKitBridge.shared.registerVoIPPush()

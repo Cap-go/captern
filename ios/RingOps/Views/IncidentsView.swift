@@ -120,6 +120,8 @@ struct IncidentsView: View {
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            // The app-wide ink tint is near-white in dark mode, which would hide the white icon.
+            .tint(.red)
         }
     }
 }

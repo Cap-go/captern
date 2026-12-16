@@ -10,6 +10,7 @@ final class NotificationService: UNNotificationServiceExtension {
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
         self.contentHandler = contentHandler
+        let receivedAt = Date()
         let mutableContent = (request.content.mutableCopy() as? UNMutableNotificationContent)
             ?? UNMutableNotificationContent()
         self.bestAttemptContent = mutableContent
@@ -119,7 +120,8 @@ final class NotificationService: UNNotificationServiceExtension {
                     alarmAuthApp: DeliveryReceipts.appAlarmAuthorization,
                     sound: soundFile,
                     interruption: interruption,
-                    osVersion: ProcessInfo.processInfo.operatingSystemVersionString
+                    osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+                    receivedAt: receivedAt
                 )
                 DeliveryReceipts.save(receipt)
                 await DeliveryReceipts.send(receipt, serverURL: settings.serverURL, deviceKey: settings.deviceKey)

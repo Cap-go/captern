@@ -51,6 +51,11 @@ function receiptField(value: unknown): string {
   return typeof value === "string" ? value.slice(0, 200) : value == null ? "" : String(value).slice(0, 200);
 }
 
+function receiptTime(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
 /** AlarmKit outcomes the phone reports when a system alarm was started. */
 export function isAlarmOutcome(alarm: string): boolean {
   return alarm === "scheduled" || alarm === "already_scheduled";
@@ -480,6 +485,7 @@ export function createAppHandler(options: AppRouterOptions) {
         sound: receiptField(body.sound),
         interruption: receiptField(body.interruption),
         os: receiptField(body.os),
+        phone_received_at: receiptTime(body.phone_received_at),
         received_at: Date.now(),
       });
       return jsonResponse({ code: 200, message: "recorded" });

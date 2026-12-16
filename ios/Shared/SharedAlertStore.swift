@@ -200,10 +200,13 @@ public struct DeliveryReceipt: Codable, Equatable, Sendable {
     public var interruption: String
     public var osVersion: String
     public var at: Date
+    /// When this process was handed the push. With the relay's send time, it shows push delivery delay.
+    public var receivedAt: Date?
 
     public init(
         incidentId: String, source: String, mode: String, alarm: String, alarmAuthHere: String,
-        alarmAuthApp: String, sound: String, interruption: String, osVersion: String, at: Date = Date()
+        alarmAuthApp: String, sound: String, interruption: String, osVersion: String, at: Date = Date(),
+        receivedAt: Date? = nil
     ) {
         self.incidentId = incidentId
         self.source = source
@@ -215,6 +218,7 @@ public struct DeliveryReceipt: Codable, Equatable, Sendable {
         self.interruption = interruption
         self.osVersion = osVersion
         self.at = at
+        self.receivedAt = receivedAt
     }
 
     public var rangAsAlarm: Bool {
@@ -270,7 +274,7 @@ public enum DeliveryReceipts {
         guard let url = URL(string: "\(base)/receipt/\(encoded)") else { return }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.timeoutInterval = 5
+        req.timeoutInterval = 4
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: [String: String] = [
             "device_key": deviceKey,
@@ -282,6 +286,8 @@ public enum DeliveryReceipts {
             "sound": receipt.sound,
             "interruption": receipt.interruption,
             "os": receipt.osVersion,
+            "phone_received_at": receipt.receivedAt.map { String(Int64($0.timeIntervalSince1970 * 1000)) } ?? "",
+            "phone_sent_at": String(Int64(Date().timeIntervalSince1970 * 1000)),
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         _ = try? await URLSession.shared.data(for: req)

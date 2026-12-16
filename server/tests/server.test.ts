@@ -700,15 +700,17 @@ describe("Delayed ring test", () => {
 
     expect((await post({ device_key: "dev-r", source: "extension", alarm: "failed: notAuthorized" })).status).toBe(200);
     let status = (await (await handler(new Request(`http://localhost/test/dev-r/${run.id}`))).json()) as {
-      data: { rang_as_alarm: boolean; receipts: Array<Record<string, string>> };
+      data: { rang_as_alarm: boolean; receipts: Array<Record<string, string | number | null>> };
     };
     expect(status.data.rang_as_alarm).toBe(false);
     expect(status.data.receipts.length).toBe(1);
     expect(status.data.receipts[0].device_key).toBeUndefined();
 
-    expect((await post({ device_key: "dev-r", source: "app", alarm: "scheduled" })).status).toBe(200);
+    expect((await post({ device_key: "dev-r", source: "app", alarm: "scheduled", phone_received_at: "1700000000123" })).status).toBe(200);
     status = (await (await handler(new Request(`http://localhost/test/dev-r/${run.id}`))).json()) as typeof status;
     expect(status.data.rang_as_alarm).toBe(true);
     expect(status.data.receipts.map((r) => r.source)).toEqual(["extension", "app"]);
+    expect(status.data.receipts[1].phone_received_at).toBe(1700000000123);
+    expect(status.data.receipts[0].phone_received_at).toBeNull();
   });
 });

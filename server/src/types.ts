@@ -102,6 +102,8 @@ export interface DeliveryReceiptRecord {
   sound: string;
   interruption: string;
   os: string;
+  /** Phone clock, ms: when the handling process got the push. */
+  phone_received_at: number | null;
   received_at: number;
 }
 
