@@ -43,7 +43,7 @@ Get paged when production breaks. One HTTP request makes your iPhone ring like a
 
 Words already in the name and subtitle are left out, since Apple indexes those anyway.
 ```
-paging,incident,alert,sre,devops,webhook,uptime,monitoring,outage,escalation,oncall,siren,wake,on-duty
+paging,incident,alert,sre,devops,webhook,uptime,monitoring,outage,escalation,oncall,siren,wake
 ```
 
 ## Description
