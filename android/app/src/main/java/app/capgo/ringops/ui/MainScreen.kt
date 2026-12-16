@@ -1,96 +1,94 @@
 package app.capgo.ringops.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.capgo.ringops.RingOpsApplication
-import app.capgo.ringops.ui.theme.ObsidianBg
-import app.capgo.ringops.ui.theme.ObsidianSurface
+import app.capgo.ringops.AppState
+import app.capgo.ringops.ui.incidents.IncidentScreen
+import app.capgo.ringops.ui.incidents.IncidentsScreen
+import app.capgo.ringops.ui.integrate.IntegrateScreen
+import app.capgo.ringops.ui.onboarding.OnboardingScreen
+import app.capgo.ringops.ui.settings.SettingsScreen
+import app.capgo.ringops.ui.setup.SetupScreen
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class Tab(val label: String, val icon: ImageVector) {
+    INCIDENTS("Incidents", Icons.Outlined.Notifications),
+    INTEGRATE("Integrate", Icons.Outlined.Link),
+    SETUP("Setup", Icons.Outlined.VerifiedUser),
+    SETTINGS("Settings", Icons.Outlined.Settings)
+}
+
 @Composable
-fun MainScreen(app: RingOpsApplication) {
-    val alerts by app.repository.alerts.collectAsStateWithLifecycle()
-    val settings by app.repository.settings.collectAsStateWithLifecycle()
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val unackedCount = alerts.count { !it.isAcknowledged }
+fun RingOpsApp(state: AppState) {
+    val onboardingDone by state.onboardingDone.collectAsStateWithLifecycle()
+    val presented by state.presentedIncidentId.collectAsStateWithLifecycle()
+    // The incident screen covers the rest without removing it, so onboarding keeps its step.
+    Box(Modifier.fillMaxSize()) {
+        if (onboardingDone) MainTabs(state) else OnboardingScreen(state)
+        presented?.let { IncidentScreen(state, it) }
+    }
+}
 
-    val titles = listOf("RingOps Alerts", "Endpoints", "Readiness", "Settings")
+@Composable
+private fun MainTabs(state: AppState) {
+    var tab by rememberSaveable { mutableStateOf(Tab.INCIDENTS) }
+    val alerts by state.alerts.collectAsStateWithLifecycle()
+    val openCount = alerts.count { !it.isAcknowledged && !it.isTest }
 
     Scaffold(
-        containerColor = ObsidianBg,
-        topBar = {
-            TopAppBar(
-                title = { Text(titles[selectedTab]) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ObsidianSurface)
-            )
-        },
+        contentWindowInsets = WindowInsets(0),
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = ObsidianSurface) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    label = { Text("Alerts") },
-                    icon = {
-                        BadgedBox(
-                            badge = {
-                                if (unackedCount > 0) {
-                                    Badge { Text("$unackedCount") }
-                                }
+            NavigationBar {
+                Tab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = tab == item,
+                        onClick = { tab = item },
+                        label = { Text(item.label) },
+                        icon = {
+                            if (item == Tab.INCIDENTS && openCount > 0) {
+                                BadgedBox(badge = { Badge { Text("$openCount") } }) { Icon(item.icon, contentDescription = null) }
+                            } else {
+                                Icon(item.icon, contentDescription = null)
                             }
-                        ) {
-                            Icon(Icons.Filled.Notifications, contentDescription = "Alerts")
                         }
-                    }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    label = { Text("Endpoints") },
-                    icon = { Icon(Icons.Filled.Link, contentDescription = "Endpoints") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    label = { Text("Readiness") },
-                    icon = { Icon(Icons.Filled.VerifiedUser, contentDescription = "Readiness") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    label = { Text("Settings") },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
-                )
+                    )
+                }
             }
         }
-    ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
-            when (selectedTab) {
-                0 -> AlertsScreen(app = app, alerts = alerts)
-                1 -> EndpointsScreen(app = app, settings = settings)
-                2 -> ReadinessScreen(app = app, settings = settings)
-                else -> SettingsScreen(app = app, settings = settings)
+    ) { padding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            when (tab) {
+                Tab.INCIDENTS -> IncidentsScreen(state)
+                Tab.INTEGRATE -> IntegrateScreen(state)
+                Tab.SETUP -> SetupScreen(state)
+                Tab.SETTINGS -> SettingsScreen(state)
             }
         }
     }

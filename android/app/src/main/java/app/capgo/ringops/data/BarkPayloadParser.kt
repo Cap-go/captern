@@ -1,9 +1,6 @@
 package app.capgo.ringops.data
 
 import org.json.JSONObject
-import java.net.URI
-import java.net.URLDecoder
-import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -14,6 +11,10 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+/**
+ * Turns the relay's FCM data map (Bark-compatible fields plus RingOps on-call fields)
+ * into a [RingOpsAlert]. Decrypts `ciphertext` first when the user set a key.
+ */
 object BarkPayloadParser {
 
     fun isTruthy(value: String?): Boolean {
@@ -53,7 +54,7 @@ object BarkPayloadParser {
             ?.removeSuffix(".wav")
             ?.removeSuffix(".mp3")
             ?.lowercase()
-        if (!cleaned.isNullOrBlank() && RingOpsSounds.availableSounds.contains(cleaned)) {
+        if (!cleaned.isNullOrBlank() && RingOpsSounds.available.contains(cleaned)) {
             return cleaned
         }
         return when (mode) {
@@ -158,8 +159,8 @@ object BarkPayloadParser {
         val mode = inferMode(merged["mode"], merged["call"], merged["level"])
         val level = normalizeLevel(merged["level"], mode)
         val title = merged["title"]?.takeIf { it.isNotBlank() } ?: when (mode) {
-            AlertMode.CALL -> "Incoming On-Call Page"
-            AlertMode.ALARM -> "RingOps Alarm"
+            AlertMode.CALL -> "Incoming page"
+            AlertMode.ALARM -> "Alarm page"
             AlertMode.NOTIFICATION -> "RingOps"
         }
         val id = merged["id"]?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
@@ -167,8 +168,6 @@ object BarkPayloadParser {
         val caller = merged["caller"]?.takeIf { it.isNotBlank() }
             ?: if (mode == AlertMode.CALL) title else null
 
-        val repeatSec = merged["repeat"]?.toIntOrNull()?.takeIf { it > 0 }
-            ?: if (mode == AlertMode.ALARM || mode == AlertMode.CALL) 60 else 0
         val snoozeSec = merged["snooze"]?.toIntOrNull()?.takeIf { it > 0 } ?: 300
 
         return RingOpsAlert(
@@ -182,12 +181,10 @@ object BarkPayloadParser {
             volume = normalizeVolume(merged["volume"]),
             sound = normalizeSound(merged["sound"], mode),
             caller = caller,
-            group = merged["group"]?.takeIf { it.isNotBlank() },
             url = merged["url"]?.takeIf { it.isNotBlank() },
             copyText = merged["copy"]?.takeIf { it.isNotBlank() },
             autoCopy = isTruthy(merged["autoCopy"]),
             ackUrl = merged["ack_url"]?.takeIf { it.isNotBlank() },
-            repeatSeconds = repeatSec,
             snoozeSeconds = snoozeSec,
             tts = merged["tts"]?.takeIf { it.isNotBlank() }
         )
@@ -208,92 +205,5 @@ object BarkPayloadParser {
             }
         }
         return parseMap(map, decryptionKey, algorithm)
-    }
-
-    fun parseBarkUrl(urlString: String): RingOpsAlert? {
-        val uri = runCatching { URI(urlString) }.getOrNull() ?: return null
-        val pathSegments = (uri.rawPath ?: "")
-            .split("/")
-            .filter { it.isNotBlank() }
-            .map { URLDecoder.decode(it, "UTF-8") }
-        if (pathSegments.isEmpty()) return null
-
-        val map = mutableMapOf<String, String>()
-        when (pathSegments.size) {
-            2 -> map["body"] = pathSegments[1]
-            3 -> {
-                map["title"] = pathSegments[1]
-                map["body"] = pathSegments[2]
-            }
-            else -> if (pathSegments.size >= 4) {
-                map["title"] = pathSegments[1]
-                map["subtitle"] = pathSegments[2]
-                map["body"] = pathSegments[3]
-            }
-        }
-
-        val rawQuery = uri.rawQuery
-        if (!rawQuery.isNullOrBlank()) {
-            for (pair in rawQuery.split("&")) {
-                val eq = pair.indexOf('=')
-                if (eq > 0) {
-                    val k = URLDecoder.decode(pair.substring(0, eq), "UTF-8")
-                    val v = URLDecoder.decode(pair.substring(eq + 1), "UTF-8")
-                    map[k] = v
-                }
-            }
-        }
-
-        return parseMap(map)
-    }
-
-    fun buildBarkV1Url(
-        serverUrl: String,
-        deviceKey: String,
-        title: String,
-        body: String,
-        mode: AlertMode,
-        sound: String
-    ): String {
-        val base = serverUrl.trimEnd('/')
-        val encTitle = URLEncoder.encode(title, "UTF-8").replace("+", "%20")
-        val encBody = URLEncoder.encode(body, "UTF-8").replace("+", "%20")
-        val query = mutableListOf<String>()
-        when (mode) {
-            AlertMode.ALARM -> {
-                query.add("mode=alarm")
-                query.add("level=critical")
-                query.add("volume=10")
-            }
-            AlertMode.CALL -> {
-                query.add("mode=call")
-                query.add("call=1")
-                query.add("level=critical")
-            }
-            AlertMode.NOTIFICATION -> Unit
-        }
-        query.add("sound=$sound")
-        return "$base/$deviceKey/$encTitle/$encBody?${query.joinToString("&")}"
-    }
-
-    fun buildCurlSnippet(
-        serverUrl: String,
-        deviceKey: String,
-        mode: AlertMode,
-        sound: String
-    ): String {
-        val base = serverUrl.trimEnd('/')
-        val json = JSONObject().apply {
-            put("device_key", deviceKey)
-            put("title", if (mode == AlertMode.CALL) "PagerDuty Escalation" else "SEV-1: Production API Down")
-            put("body", "Primary PostgreSQL cluster unreachable")
-            put("mode", mode.wireValue)
-            put("level", if (mode == AlertMode.NOTIFICATION) "timeSensitive" else "critical")
-            put("sound", sound)
-            put("volume", "10")
-            put("incident_id", "inc-demo-001")
-            put("tts", "1")
-        }
-        return "curl -X POST \"$base/push\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '${json.toString(2)}'"
     }
 }

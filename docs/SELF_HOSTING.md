@@ -67,10 +67,8 @@ curl http://localhost:8080/info
 2. Download `google-services.json` into `android/app/google-services.json` (gitignored) when building your own APK/AAB with FCM.
 3. Generate a Firebase Admin SDK Service Account JSON and store it in `FCM_SERVICE_ACCOUNT_JSON`.
 
-### De-Googled Android (Zero Firebase)
-1. Build `android/` cleanly without `google-services.json` — `com.google.gms.google-services` is applied conditionally.
-2. In the Android app **Settings**, toggle **Self-Hosted SSE Stream** ON and enter your server URL.
-3. `SelfHostedStreamService` opens a persistent `/stream/:device_key` SSE connection and wakes the lock screen directly on incoming alerts.
+### Android builds without Firebase
+`android/` builds cleanly without `google-services.json` (`com.google.gms.google-services` is applied conditionally), but such a build cannot receive pages: the Android app only receives pages through FCM. The relay's `/stream/:device_key` SSE endpoint is still available for your own clients.
 
 ---
 

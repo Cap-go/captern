@@ -6,52 +6,30 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.capgo.ringops.RingOpsApplication
-import app.capgo.ringops.data.BarkPayloadParser
-import app.capgo.ringops.notifications.AlertDispatcher
+import app.capgo.ringops.notifications.PageNotifier
 import app.capgo.ringops.ui.theme.RingOpsTheme
-import com.google.firebase.FirebaseApp
-import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val state get() = (applicationContext as RingOpsApplication).appState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        val app = applicationContext as RingOpsApplication
-        handleDeepLink(intent)
-        refreshFcmTokenSafely(app)
-
+        if (savedInstanceState == null) openIncidentFrom(intent)
+        state.registerIfNeeded()
         setContent {
-            RingOpsTheme {
-                MainScreen(app = app)
-            }
+            RingOpsTheme { RingOpsApp(state) }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleDeepLink(intent)
+        setIntent(intent)
+        openIncidentFrom(intent)
     }
 
-    private fun handleDeepLink(intent: Intent?) {
-        val dataString = intent?.dataString ?: return
-        val parsed = BarkPayloadParser.parseBarkUrl(dataString) ?: return
-        AlertDispatcher.dispatchAlert(this, parsed)
-    }
-
-    private fun refreshFcmTokenSafely(app: RingOpsApplication) {
-        // Only touch FirebaseMessaging when Firebase was initialized via google-services.json
-        if (FirebaseApp.getApps(this).isEmpty()) return
-        runCatching {
-            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-                if (!token.isNullOrBlank()) {
-                    val settings = app.repository.updateSettings { it.copy(fcmToken = token) }
-                    app.applicationScope.launch {
-                        app.apiClient.registerDevice(settings.serverUrl, settings.deviceKey, token)
-                    }
-                }
-            }
-        }
+    /** A tapped page notification opens its incident. */
+    private fun openIncidentFrom(intent: Intent?) {
+        intent?.getStringExtra(PageNotifier.EXTRA_INCIDENT_ID)?.takeIf { it.isNotBlank() }?.let(state::openIncident)
     }
 }

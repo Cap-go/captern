@@ -26,9 +26,9 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 | Feature | iOS (`app.capgo.ringops`) | Android (`app.capgo.ringops`) |
 | --- | --- | --- |
 | **Standard & Time-Sensitive Push** | `UNUserNotificationCenter` (`active`, `passive`, `timeSensitive`) | FCM High Priority + Notification Channels |
-| **Bypass Silent / DND (Alarms)** | iOS 26+ `AlarmKit` system alarm (no special entitlement) + Critical Alerts (`UNNotificationSound.criticalSoundNamed`) | `AudioAttributes.USAGE_ALARM` foreground service + `setBypassDnd(true)` channel |
-| **Incoming Call Experience** | 30s synthesized looping `.caf` in NSE + Full-Screen Call UI + TTS readout (opt-in PushKit/CallKit behind `#if ENABLE_VOIP_PUSH`) | `NotificationCompat.CallStyle.forIncomingCall` + Lock-screen `FullScreenIntent` Activity + TTS readout |
-| **De-Googled / Self-Hosted Stream** | APNs direct / custom Bark server URL | FCM HTTP v1 + optional foreground SSE listener (`SelfHostedStreamService`) |
+| **Bypass Silent / DND (Alarms)** | iOS 26+ `AlarmKit` system alarm (no special entitlement) + Critical Alerts (`UNNotificationSound.criticalSoundNamed`) Insistent alarm-category notification on a `USAGE_ALARM` channel (rings on silent; Do Not Disturb lets alarms through by default) |
+| **Incoming Call Experience** | 30s synthesized looping `.caf` in NSE + Full-Screen Call UI + TTS readout (opt-in PushKit/CallKit behind `#if ENABLE_VOIP_PUSH`) Lock-screen full-screen intent activity that plays the page sound until acknowledged or snoozed + TTS readout |
+| **De-Googled / Self-Hosted Stream** | APNs direct / custom Bark server URL FCM HTTP v1 (data-only, high priority) to your own relay URL |
 
 ## Quickstart (`curl`)
 

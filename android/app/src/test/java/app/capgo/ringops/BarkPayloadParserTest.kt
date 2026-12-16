@@ -6,7 +6,8 @@ import app.capgo.ringops.data.BarkPayloadParser
 import app.capgo.ringops.data.EncryptionAlgorithm
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BarkPayloadParserTest {
@@ -31,17 +32,61 @@ class BarkPayloadParserTest {
     }
 
     @Test
-    fun parsesBarkV1UrlAndRingOpsParams() {
-        val alert = BarkPayloadParser.parseBarkUrl(
-            "https://relay.example.com/devKey1/DB%20Down/Primary%20Postgres?mode=call&call=1&sound=ringtone_classic&incident_id=inc-500&tts=1"
+    fun parsesRelayFcmDataPayload() {
+        // Shape built by server/src/fcm.ts buildFcmPayload: every value is a string.
+        val alert = BarkPayloadParser.parseMap(
+            mapOf(
+                "id" to "test-abc123",
+                "incident_id" to "test-abc123",
+                "title" to "RingOps test call",
+                "body" to "Test page from your RingOps setup.",
+                "mode" to "call",
+                "level" to "critical",
+                "volume" to "10",
+                "sound" to "ringtone_classic",
+                "call" to "1",
+                "repeat" to "60",
+                "snooze" to "300",
+                "isArchive" to "1",
+                "autoCopy" to "0",
+                "delete" to "0",
+                "timestamp" to "1765000000",
+                "caller" to "RingOps test",
+                "ack_url" to "https://hooks.example.com/ack",
+                "url" to "https://runbooks.example.com/db",
+                "tts" to "This is a RingOps test call."
+            )
         )
-        assertNotNull(alert)
-        assertEquals("DB Down", alert?.title)
-        assertEquals("Primary Postgres", alert?.body)
-        assertEquals(AlertMode.CALL, alert?.mode)
-        assertEquals("ringtone_classic", alert?.sound)
-        assertEquals("inc-500", alert?.incidentId)
-        assertEquals("1", alert?.tts)
+        assertEquals("test-abc123", alert.incidentId)
+        assertEquals(AlertMode.CALL, alert.mode)
+        assertEquals(AlertLevel.CRITICAL, alert.level)
+        assertEquals(1.0f, alert.volume, 0.001f)
+        assertEquals("ringtone_classic", alert.sound)
+        assertEquals("RingOps test", alert.caller)
+        assertEquals("https://hooks.example.com/ack", alert.ackUrl)
+        assertEquals("https://runbooks.example.com/db", alert.url)
+        assertEquals(5, alert.snoozeMinutes)
+        assertEquals("This is a RingOps test call.", alert.spokenSummary)
+        assertTrue(alert.isTest)
+        assertFalse(alert.autoCopy)
+    }
+
+    @Test
+    fun fillsDefaultsForMinimalPayload() {
+        val alert = BarkPayloadParser.parseMap(mapOf("body" to "Disk 91% full", "level" to "critical"))
+        assertEquals(AlertMode.ALARM, alert.mode)
+        assertEquals("Alarm page", alert.title)
+        assertEquals("siren", alert.sound)
+        assertEquals(alert.id, alert.incidentId)
+        assertEquals(300, alert.snoozeSeconds)
+        assertFalse(alert.isTest)
+        assertEquals("Alarm page. Disk 91% full", alert.spokenSummary)
+    }
+
+    @Test
+    fun rejectsUnknownSoundNames() {
+        assertEquals("chime", BarkPayloadParser.normalizeSound("../../etc", AlertMode.NOTIFICATION))
+        assertEquals("pager_beep", BarkPayloadParser.normalizeSound("pager_beep.caf", AlertMode.ALARM))
     }
 
     @Test

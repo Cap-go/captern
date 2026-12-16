@@ -1,9 +1,12 @@
 package app.capgo.ringops.data
 
-enum class AlertMode(val wireValue: String, val displayName: String) {
-    NOTIFICATION("notification", "Notification"),
-    ALARM("alarm", "Alarm"),
-    CALL("call", "Incoming Call");
+enum class AlertMode(val wireValue: String, val displayName: String, val shortName: String) {
+    NOTIFICATION("notification", "Notification", "Notification"),
+    ALARM("alarm", "Alarm", "Alarm"),
+    CALL("call", "Incoming call", "Call");
+
+    val rings: Boolean
+        get() = this == ALARM || this == CALL
 
     companion object {
         fun fromWire(value: String?): AlertMode? =
@@ -11,23 +14,21 @@ enum class AlertMode(val wireValue: String, val displayName: String) {
     }
 }
 
-enum class AlertLevel(val wireValue: String, val displayName: String) {
-    CRITICAL("critical", "Critical"),
-    TIME_SENSITIVE("timeSensitive", "Time Sensitive"),
-    ACTIVE("active", "Active"),
-    PASSIVE("passive", "Passive");
+enum class AlertLevel(val wireValue: String) {
+    CRITICAL("critical"),
+    TIME_SENSITIVE("timeSensitive"),
+    ACTIVE("active"),
+    PASSIVE("passive");
 
     companion object {
-        fun fromWire(value: String?): AlertLevel? {
-            val clean = value?.trim()?.lowercase() ?: return null
-            return when (clean) {
+        fun fromWire(value: String?): AlertLevel? =
+            when (value?.trim()?.lowercase()) {
                 "critical" -> CRITICAL
                 "timesensitive", "time-sensitive" -> TIME_SENSITIVE
                 "active" -> ACTIVE
                 "passive" -> PASSIVE
                 else -> null
             }
-        }
     }
 }
 
@@ -47,19 +48,29 @@ data class RingOpsAlert(
     val volume: Float = 1.0f,
     val sound: String = "chime",
     val caller: String? = null,
-    val group: String? = null,
     val url: String? = null,
     val copyText: String? = null,
     val autoCopy: Boolean = false,
     val ackUrl: String? = null,
-    val repeatSeconds: Int = 60,
     val snoozeSeconds: Int = 300,
     val tts: String? = null,
     val createdAtMs: Long = System.currentTimeMillis(),
-    val acknowledgedAtMs: Long? = null
+    val acknowledgedAtMs: Long? = null,
+    val snoozedUntilMs: Long? = null
 ) {
     val isAcknowledged: Boolean
         get() = acknowledgedAtMs != null
+
+    /** Test pages sent by the relay's `/test` endpoint use `test-` incident IDs. */
+    val isTest: Boolean
+        get() = incidentId.startsWith("test-")
+
+    /** Snoozed and waiting to ring again. A snooze lost to a reboot no longer counts. */
+    val isSnoozed: Boolean
+        get() = !isAcknowledged && (snoozedUntilMs ?: 0L) > System.currentTimeMillis()
+
+    val snoozeMinutes: Int
+        get() = (snoozeSeconds / 60).coerceAtLeast(1)
 
     val spokenSummary: String
         get() {
@@ -75,19 +86,25 @@ data class RingOpsAlert(
 }
 
 data class RingOpsSettings(
-    val serverUrl: String = "https://api.ringops.link",
+    val serverUrl: String = DEFAULT_SERVER_URL,
     val deviceKey: String = "",
     val fcmToken: String = "",
-    val defaultSound: String = "siren",
-    val selfHostedStreamEnabled: Boolean = false,
     val encryptionEnabled: Boolean = false,
     val encryptionAlgorithm: EncryptionAlgorithm = EncryptionAlgorithm.AES_CBC,
     val encryptionKey: String = "",
-    val autoSpeakOnAnswer: Boolean = true
-)
+    val readAloudOnAcknowledge: Boolean = true
+) {
+    /** Server URL without trailing slashes or spaces. */
+    val baseUrl: String
+        get() = serverUrl.trim().trimEnd('/')
+
+    companion object {
+        const val DEFAULT_SERVER_URL = "https://api.ringops.link"
+    }
+}
 
 object RingOpsSounds {
-    val availableSounds = listOf(
+    val available = listOf(
         "siren",
         "alarm_urgent",
         "ringtone_classic",
@@ -95,4 +112,7 @@ object RingOpsSounds {
         "pager_beep",
         "chime"
     )
+
+    fun displayName(raw: String): String =
+        raw.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }

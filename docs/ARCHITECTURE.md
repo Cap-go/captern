@@ -35,7 +35,7 @@ The server and client payloads maintain full compatibility with [Bark](https://g
   - `GET /healthz` -> `ok`
   - `GET /info` -> server version, capabilities, device count (safe summary)
   - `POST /ack/:incident_id` -> records acknowledgement state & optionally triggers configured webhook
-  - `GET /stream/:device_key` -> SSE stream for self-hosted / de-Googled Android clients (`SelfHostedStreamService`)
+  - `GET /stream/:device_key` -> SSE stream for self-hosted clients
 
 ### Payload Parameters
 - **Bark standard fields**:
@@ -147,30 +147,20 @@ Verified directly against `/Applications/Xcode.app/.../AlarmKit.framework/.../ar
   This allows `./gradlew assembleDebug testDebugUnitTest lintDebug` to build cleanly in open-source clones without committing private Firebase config.
 
 ### Notification Channels
-- `ringops_standard`: Default importance.
-- `ringops_time_sensitive`: High importance.
-- `ringops_alarm`: `IMPORTANCE_HIGH`, `setBypassDnd(true)`, `enableVibration(true)`.
-- `ringops_call`: `IMPORTANCE_HIGH`, `setBypassDnd(true)`, `enableVibration(true)`.
+- `pages_alarm` / `pages_call`: `IMPORTANCE_HIGH`, sound `siren` / `ringtone_classic` with `AudioAttributes.USAGE_ALARM`, vibration, `setBypassDnd(true)` (honored only if the user grants Do Not Disturb access).
+- `pages_notification`: `IMPORTANCE_HIGH`, `chime` on the notification stream.
+- `pages_on_screen`: `IMPORTANCE_LOW`, silent. Used while the ringing screen is open.
 
-### Alarm & Incoming Call Bypass (`AlarmRingingService`)
-- `ForegroundService` (`foregroundServiceType="mediaPlayback"`):
-  1. Acquires `PowerManager.PARTIAL_WAKE_LOCK` with a safety timeout.
-  2. Plays looping audio via `MediaPlayer` / `AudioTrack` configured with `AudioAttributes.USAGE_ALARM` & `CONTENT_TYPE_SONIFICATION` (respects alarm stream, ringing even when media/ringer volume is muted or on vibrate).
-  3. Runs strong repeating `VibrationEffect` waveform pattern.
-  4. Posts high-priority `NotificationCompat` with `setFullScreenIntent(...)`, `setCategory(CATEGORY_ALARM or CATEGORY_CALL)`, and for `call` mode builds `NotificationCompat.CallStyle.forIncomingCall(callerPerson, declinePendingIntent, answerPendingIntent)`.
-  5. Starts `AlertFullScreenActivity` (for `alarm`) or `IncomingCallActivity` (for `call`) with `setShowWhenLocked(true)` and `setTurnScreenOn(true)` plus `FLAG_KEEP_SCREEN_ON`.
+### Ringing an alarm or call page (no foreground service)
+1. `push/RingOpsMessagingService` receives the relay's data-only, high-priority FCM message, stores the page, and calls `PageNotifier.show`.
+2. `PageNotifier` posts an ongoing `CATEGORY_ALARM` notification on the alarm or call channel with `FLAG_INSISTENT` (the sound loops on the alarm stream until the notification is cancelled), Acknowledge and Snooze actions, and a full-screen intent to `ring/RingingActivity`. Calls use the alarm category too, because Do Not Disturb lets alarms through by default and filters calls by contact.
+3. On a locked phone the full-screen intent opens `RingingActivity` (`setShowWhenLocked`, `setTurnScreenOn`, `FLAG_KEEP_SCREEN_ON`). While visible it replaces the loud notification with a silent one and plays the page's own sound with `MediaPlayer` (`USAGE_ALARM`) and vibration. If it goes away unanswered, the loud notification comes back.
+4. The service sends a delivery receipt (`POST /receipt/:incident_id`) saying whether the page could ring as an alarm (notifications on, channel sound on, alarm volume above zero, Do Not Disturb allowing alarms) and whether full-screen intents are allowed.
+5. Acknowledge (notification action, ringing screen, or app) posts to the sender's `ack_url` and the relay's `/ack/:incident_id`. Snooze uses `AlarmManager` (exact when `SCHEDULE_EXACT_ALARM` is granted, inexact otherwise).
 
-### Lock-Screen Activities & TTS
-- `IncomingCallActivity`: Pulsing avatar ring, caller/service name, severity badge, **Answer** (stops siren, triggers `POST ack_url`, optionally speaks title/body with `android.speech.tts.TextToSpeech`, opens incident detail/URL) and **Decline / Snooze** (stops siren, schedules snooze alarm via `AlarmManager` if snoozed).
-- `AlertFullScreenActivity`: High-contrast red on-call alarm card with Acknowledge, Snooze, Open URL, and TTS playback.
-
-### Readiness Checklist & Self-Hosted Stream
-- `ReadinessScreen`: Interactive diagnostics verifying and opening system settings for:
-  1. `POST_NOTIFICATIONS` (Android 13+)
-  2. `USE_FULL_SCREEN_INTENT` (`Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT` on Android 14+)
-  3. Do Not Disturb bypass (`NotificationManager.isNotificationPolicyAccessGranted` -> `ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`)
-  4. Battery optimization exemption (`PowerManager.isIgnoringBatteryOptimizations` -> `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`)
-- `SelfHostedStreamService`: Optional persistent foreground service connecting via SSE/WebSocket to `/stream/:device_key` for de-Googled / self-hosted Android setups without FCM.
+### App screens
+- First-run onboarding: welcome, notifications permission, full-screen alerts (Android 14+, opens `ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT`), ring test. Each permission can be skipped.
+- Tabs: Incidents, Integrate (push URL, GET and cURL examples), Setup (ring test through the relay's `/test/:device_key` page, permission checklist, relay status), Settings.
 
 ---
 
