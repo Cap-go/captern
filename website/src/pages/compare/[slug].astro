@@ -1,0 +1,53 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { comparisons } from "../../comparisons";
+
+export function getStaticPaths() {
+  return comparisons.map(guide => ({ params: { slug: guide.slug }, props: guide }));
+}
+const { slug, name, question, summary, rows, example, sources } = Astro.props;
+const title = `RingOps vs ${name}`;
+const setup = slug === "openstatus" ? "/integrations#openstatus" : slug === "bark" ? "/api" : "/integrations";
+---
+<BaseLayout title={`${title} — ${question}`} description={summary}>
+  <header class="page-head">
+    <div class="container">
+      <a href="/compare">← All comparisons</a>
+      <h1>{title}</h1>
+      <p>{summary}</p>
+    </div>
+  </header>
+  <div class="container guide">
+    <table class="modes" aria-label={title}>
+      <thead><tr><th scope="col">Feature</th><th scope="col">RingOps</th><th scope="col">{name}</th></tr></thead>
+      <tbody>
+        {rows.map(([feature, ours, theirs]) => (
+          <tr>
+            <th scope="row">{feature}</th>
+            <td data-label="RingOps">{ours}</td>
+            <td data-label={name}>{theirs}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="decision">
+      <h2>{question}</h2>
+      <p>{example}</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href={setup}>{slug === "openstatus" ? "Connect OpenStatus" : slug === "bark" ? "See API examples" : "Connect a monitor"}</a>
+        <a class="btn btn-secondary" href="/pricing">Free and Team pricing</a>
+      </div>
+    </div>
+    <p class="references">{name} sources {sources.map(([label, url]) => <a href={url}>{label}</a>)}</p>
+  </div>
+</BaseLayout>
+<style>
+  h1 { margin-top: 18px; }
+  .guide { padding-block: 36px 64px; }
+  table { table-layout: fixed; }
+  thead th:first-child { width: 18%; }
+  .decision { background: var(--surface); padding: clamp(20px, 4vw, 44px); border-radius: var(--radius); margin-top: 36px; }
+  h2 { line-height: 1.2; letter-spacing: -0.03em; }
+  .decision p { margin-block: 14px 24px; max-width: 76ch; }
+  .references { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 24px; font-size: 0.9rem; color: var(--muted); }
+</style>

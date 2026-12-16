@@ -13,11 +13,12 @@ const {
   description = "RingOps is an open-source on-call pager for iPhone and Android. Your monitoring calls a URL and your phone rings like an alarm or an incoming call.",
 } = Astro.props;
 
-const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 const nav = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/integrations", label: "Integrations" },
   { href: "/api", label: "API" },
+  { href: "/compare", label: "Compare" },
   { href: "/pricing", label: "Pricing" },
   { href: "/team", label: "Team" },
   { href: "/support", label: "Support" },
@@ -115,6 +116,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
           <p class="footer-heading">Product</p>
           <a href="/#how-it-works">How it works</a>
           <a href="/integrations">Integrations</a>
+          <a href="/compare">Comparisons</a>
           <a href="/pricing">Pricing</a>
           <a href="/team">Team workspace</a>
           <a href="/api">API reference</a>

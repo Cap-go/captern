@@ -1,0 +1,29 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { comparisons } from "../../comparisons";
+import Arrow from "heroicons/20/solid/arrow-right.svg";
+---
+<BaseLayout title="Compare RingOps with other on-call and push tools" description="Compare RingOps with PagerDuty, Better Stack, Pushover, ntfy, Bark and OpenStatus for overnight alarms, incident acknowledgement and team escalation.">
+  <header class="page-head">
+    <div class="container">
+      <h1>Compare RingOps</h1>
+      <p>Start with the decision that matters on your next shift. Who needs to hear the alert, and what happens if they sleep through it?</p>
+    </div>
+  </header>
+  <div class="container guides">
+    {comparisons.map(({ slug, name, question }) => (
+      <a href={`/compare/${slug}`}>
+        <span>RingOps vs {name} <Arrow aria-hidden="true" /></span>
+        <h2>{question}</h2>
+      </a>
+    ))}
+  </div>
+</BaseLayout>
+<style>
+  .guides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; padding-block: 48px 80px; }
+  .guides a { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; text-decoration: none; }
+  .guides a:hover { border-color: var(--accent); }
+  span { display: flex; justify-content: space-between; align-items: center; color: var(--accent-ink); font-weight: 600; }
+  svg { width: 20px; height: 20px; }
+  h2 { margin-top: 24px; font-size: 1.45rem; line-height: 1.25; letter-spacing: -0.035em; }
+</style>
