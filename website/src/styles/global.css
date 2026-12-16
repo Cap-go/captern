@@ -743,6 +743,56 @@ kbd {
 }
 .hero .btn-secondary:hover { background: #1c2a3e; }
 
+.project-band {
+  background: #080f1c;
+  border-top: 1px solid #ffffff21;
+  padding-block: 28px 36px;
+}
+
+.project-band h2 {
+  color: #a4bad9;
+  text-align: center;
+  font: 600 0.78rem/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.project-logos {
+  margin-top: 22px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+  font-size: clamp(1.125rem, 1.8vw, 1.45rem);
+}
+
+.project-logos a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  min-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  text-decoration: none;
+  color: white;
+  opacity: 0.87;
+}
+
+.project-logos a:is(:hover, :focus-visible) { opacity: 1; }
+.project-logos img { width: 1.4em; height: 1.4em; }
+.project-logos .wordmark { width: 5.2em; object-fit: contain; }
+.project-logos .tslap { filter: invert(1); width: 1.14em; height: 1.14em; }
+
+@media (max-width: 930px) {
+  .project-logos { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 560px) {
+  .project-logos { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .project-band h2 { font-size: 0.67rem; letter-spacing: 0.06em; }
+}
+
 .assurances {
   background: #080f1c;
   border-top: 1px solid #ffffff21;

@@ -60,13 +60,19 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
     </div>
   </section>
 
-  <div class="assurances">
+  <section class="project-band" aria-labelledby="projects-heading">
     <div class="container">
-      <a href="/privacy"><Shield aria-hidden="true" />No ad tracking</a>
-      <a href={GITHUB_URL}><Source aria-hidden="true" />MIT licensed</a>
-      <a href="#download"><Phone aria-hidden="true" />iOS and Android</a>
+      <h2 id="projects-heading">We use RingOps for our own projects</h2>
+      <ul class="project-logos">
+        <li><a href="https://capgo.app"><img class="wordmark" src="/images/projects/capgo.svg" alt="Capgo" /></a></li>
+        <li><a href="https://caprun.app"><img src="/images/projects/caprun.svg" alt="" />caprun</a></li>
+        <li><a href="https://capcast.app"><img src="/images/projects/capcast.svg" alt="" />capcast</a></li>
+        <li><a href="https://tslap.store"><img class="tslap" src="/images/projects/tslap.svg" alt="" />tslap.store</a></li>
+        <li><a href="https://nomad-magazine.com"><img class="wordmark" src="/images/projects/nomad-magazine.webp" alt="Nomad Magazine" /></a></li>
+        <li><a href="https://capve.app"><img src="/images/projects/capve.svg" alt="" />Capve</a></li>
+      </ul>
     </div>
-  </div>
+  </section>
 
   <section class="section" id="alarms" aria-labelledby="alarm-heading">
     <div class="container alarm-showcase">
@@ -272,6 +278,14 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
       <p class="table-note">Read the full <a href="/privacy">privacy policy</a>.</p>
     </div>
   </section>
+
+  <div class="assurances">
+    <div class="container">
+      <a href="/privacy"><Shield aria-hidden="true" />No ad tracking</a>
+      <a href={GITHUB_URL}><Source aria-hidden="true" />MIT licensed</a>
+      <a href="#download"><Phone aria-hidden="true" />iOS and Android</a>
+    </div>
+  </div>
 
   <section class="cta" id="download">
     <div class="container cta-inner">
