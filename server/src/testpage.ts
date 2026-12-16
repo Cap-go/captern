@@ -85,7 +85,7 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   <a class="btn" href="${escapeHtml(basePath)}?mode=${run.mode}" rel="nofollow">Send another</a>
 </div>
 
-<p class="note">On iOS 26 and later, allow Alarms in RingOps to ring through Silent mode and Focus. On earlier versions, Silent mode mutes the sound but the alert still appears. Help: <a href="https://ringops.link/support">ringops.link/support</a></p>
+<p class="note">On iOS 26 and later, allow Alarms in RingOps to ring through Silent mode and Focus. On earlier versions, Silent mode mutes the sound but the alert still appears. On Android, alarm and call pages play on the alarm volume, which Silent mode does not mute. Help: <a href="https://ringops.link/support">ringops.link/support</a></p>
 
 <script>
 (function(){
@@ -112,7 +112,10 @@ export function renderTestPage(run: TestRun, basePath: string): string {
       text = "Rang as a system alarm on your phone, so it sounds through Silent mode and Focus.";
     } else {
       var reason = receipts.map(function(r){ return r.alarm; }).filter(Boolean).join("; ");
-      text = "Delivered as a notification only. Silent mode mutes it. In RingOps, open Setup and allow Alarms" +
+      var android = receipts.some(function(r){ return /^Android/.test(r.os || ""); });
+      text = (android
+        ? "Delivered as a notification only. In RingOps, open Setup and fix the items marked there"
+        : "Delivered as a notification only. Silent mode mutes it. In RingOps, open Setup and allow Alarms") +
         (reason ? " (phone reported: " + reason + ")." : ".");
     }
     var firstSeen = receipts.map(function(r){ return r.phone_received_at || r.received_at; })
@@ -120,7 +123,9 @@ export function renderTestPage(run: TestRun, basePath: string): string {
     if (firstSeen && run.sent_at) {
       var lag = Math.round((firstSeen - run.sent_at) / 1000);
       if (lag >= 10) {
-        text += " It reached your phone " + lag + " seconds after RingOps sent it. The delay was between Apple's push service and your phone, before RingOps could run.";
+        text += " It reached your phone " + lag + " seconds after RingOps sent it. The delay was between " +
+          (receipts.some(function(r){ return /^Android/.test(r.os || ""); }) ? "Google's" : "Apple's") +
+          " push service and your phone, before RingOps could run.";
       }
     }
     delivery.textContent = text;
