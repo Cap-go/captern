@@ -93,6 +93,9 @@ The app does not use Critical Alerts, VoIP/PushKit or CallKit.
 
 ## Screenshots
 
-App Store screenshots must show the current app. The files in `store/screenshots/` are early mockups of a UI that no longer exists (Test Alarm buttons, the Endpoints and Readiness tabs), so do not upload them.
+Uploaded for 1.0.0, captured from the real app on the iOS simulator with sample incidents:
 
-Required for this universal app: 6.9" iPhone (1320 x 2868) and 13" iPad (2064 x 2752).
+- **6.9" iPhone (1320 x 2868)**: `store/screenshots/app-store/iphone-6.9/` (incidents, incident, Integrate, Setup, welcome)
+- **13" iPad (2064 x 2752)**: `store/screenshots/app-store/ipad-13/` (incidents, incident, Integrate)
+
+Apple rejects PNGs with an alpha channel, so these are JPEGs. The files directly in `store/screenshots/ios/` and `ios-ipad/` are early mockups of a UI that no longer exists; do not upload them.
