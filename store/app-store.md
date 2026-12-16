@@ -1,81 +1,98 @@
-# RingOps — Apple App Store Connect Metadata
+# RingOps: App Store Connect metadata
 
-## Metadata Fields
+This is what is live in App Store Connect for version 1.0.0 (app ID 6847705899). Update it here when you change it there.
+
+## App information
 
 - **Bundle ID**: `app.capgo.ringops`
-- **SKU**: `APP_CAPGO_RINGOPS`
-- **Primary Language**: `en-US`
-- **Category**: `Developer Tools` (Secondary: `Utilities`)
-- **Age Rating**: `4+`
-- **Copyright**: `© 2026 Digital Shift OÜ`
-- **Support URL**: `https://ringops.link/support`
-- **Marketing URL**: `https://ringops.link`
-- **Privacy Policy URL**: `https://ringops.link/privacy`
+- **Primary language**: English (U.S.)
+- **Category**: Developer Tools (secondary: Utilities)
+- **Age rating**: 4+ (every question answered "None" or "No")
+- **Content rights**: does not use third-party content
+- **Price**: Free, base territory United States
+- **Availability**: every territory except mainland China, which needs an ICP filing; new territories are added automatically
+- **Release**: automatically after approval
+- **Copyright**: `2026 Digital Shift OÜ`
+- **Support URL**: https://ringops.link/support
+- **Marketing URL**: https://ringops.link
+- **Privacy policy URL**: https://ringops.link/privacy
 
-### App Name (max 30 characters)
+## App privacy (published)
+
+Data collected, both used only for App Functionality, linked to the device, and not used for tracking:
+
+- **Identifiers: Device ID**: the random device key and the APNs push token, stored on the relay to deliver pages.
+- **Diagnostics: Other Diagnostic Data**: delivery receipts (arrival time, whether the page rang as an alarm, sound, alarm permission, iOS version), deleted after 7 days.
+
+## Name (30 characters max)
 ```
 RingOps: On-Call Alarm & Push
 ```
 
-### Subtitle (max 30 characters)
+## Subtitle (30 characters max)
 ```
-Bark-Compatible Pager Alerts
-```
-
-### Promotional Text (max 170 characters)
-```
-Free, open-source Bark-compatible webhook push notifications with iOS 26+ AlarmKit system alarms, full-screen incoming call pages, TTS readout, and self-hosted relays.
+On-call pager for engineers
 ```
 
-### Keywords (max 100 UTF-8 bytes)
+## Promotional text (170 characters max)
 ```
-oncall,pager,alarm,bark,push,webhook,sre,devops,incident,alert,server,monitoring,critical,uptime,ops
-```
-
-### Description
-```
-RingOps turns any webhook, monitoring alert, cron job, or curl command into an unmistakable on-call alarm or incoming-call page on your iPhone—built 100% open source (MIT) with zero accounts, zero tracking, and zero subscription fees.
-
-DESIGNED FOR ON-CALL ENGINEERS & OPERATORS
-When production goes down at 3:00 AM, silent banners aren't enough. RingOps combines drop-in Bark API v1 & v2 compatibility with native iOS escalation features:
-
-• 100% Bark API Compatible: Trigger alerts with simple HTTP GET URLs (/:key/:title/:body) or JSON POST /push payloads—including batch device_keys, icon/group/url fields, and end-to-end AES-CBC / AES-GCM ciphertext encryption.
-• iOS 26+ AlarmKit System Alarms: Automatically triggers system-level alarms on iOS 26+ when you receive mode=alarm or mode=call alerts, breaking through Silent switch and Focus modes without proprietary vendor lock-in.
-• Full-Screen Alarm & Incoming Call Overlays: Launches a high-contrast on-call screen with looping 30-second synthesized ringtones, caller/service identity, severity badge, one-tap Acknowledge (invoking your ack_url webhook), Snooze, and Text-to-Speech (TTS) incident readout.
-• 6 Custom Alert Sounds: Bundled crisp siren, urgent klaxon, classic & modern ringtones, pager beep, and chime—plus an interactive Readiness & Permission checklist.
-• Self-Hostable & Private: Use a self-hosted Cloudflare Workers or Bun/Docker relay. Your alerts stay yours with no analytics SDKs or third-party tracking.
-
-COMPATIBLE WITH YOUR STACK
-Drop your RingOps webhook URL into Prometheus Alertmanager, Grafana, PagerDuty, Uptime Kuma, Datadog, Sentry, GitHub Actions, Home Assistant, or any shell script.
+Get paged when production breaks. One HTTP request makes your iPhone ring like an alarm or an incoming call, even on Silent. Free, open source, no account.
 ```
 
-### What's New (v1.0.0)
-```
-Initial open-source release of RingOps featuring Bark v1/v2 push compatibility, iOS 26+ AlarmKit integration, 30s Notification Service Extension audio loops, AES payload decryption, and full-screen Alarm & Incoming Call screens.
-```
+## Keywords (100 bytes max)
 
-## App Review Notes
+Words already in the name and subtitle are left out, since Apple indexes those anyway.
 ```
-RingOps is a free, MIT open-source developer utility for receiving webhook-triggered operational push alerts (compatible with the open-source Bark protocol).
-
-How to test without a backend server:
-1. Open the app -> grant Notification permissions (and AlarmKit permission if testing on iOS 26+).
-2. On the "Alerts" tab, tap "Test Alarm" or "Test Call" in the Instant On-Call Simulator card to immediately preview the full-screen alarm/incoming-call experience, looping audio, TTS readout, Acknowledge, and Snooze flows.
-3. On the "Readiness" tab, preview all 6 bundled .caf ringtones and verify permission statuses.
-4. On the "Endpoints" tab, inspect your auto-generated device push key, QR code, and curl examples.
-
-No login or account is required. PushKit VoIP background mode is intentionally disabled in this App Store build (guarded behind #if ENABLE_VOIP_PUSH) in favor of standard APNs + Notification Service Extension + iOS 26+ AlarmKit.
+paging,incident,alert,sre,devops,webhook,uptime,monitoring,outage,escalation,oncall,siren,wake,on-duty
 ```
 
-## App Store Graphic & Screenshot Assets
+## Description
+```
+RingOps turns an alert from your monitoring into a page on your iPhone that you will not sleep through.
 
-- **App Icon (1024x1024 RGB, no alpha)**: `ios/RingOps/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
-- **iPhone 6.7"/6.9" Screenshots (1290x2796 RGB)**:
-  1. `store/screenshots/ios/01-alarm-bypass.png` — *Wake Up Through Silent & DND*
-  2. `store/screenshots/ios/02-incoming-call.png` — *Full-Screen Call Escalation*
-  3. `store/screenshots/ios/03-alerts-feed.png` — *Every Page In One Timeline*
-  4. `store/screenshots/ios/04-endpoints-bark.png` — *100% Bark API Compatible*
-  5. `store/screenshots/ios/05-readiness-alarmkit.png` — *Verified Delivery Readiness*
-- **iPad 13" Screenshots (2048x2732 RGB)**:
-  1. `store/screenshots/ios-ipad/01-ipad-alarm-overview.png` — *Immediate On-Call Escalation*
-  2. `store/screenshots/ios-ipad/02-ipad-endpoints-readiness.png` — *Bark API & iOS 26+ AlarmKit*
+Your iPhone gets a private push URL. Call it from Alertmanager, Grafana, Uptime Kuma, a cron job, a CI pipeline or curl, and choose how hard it should page you:
+
+• Notification: a Time Sensitive notification.
+• Alarm: rings as a system alarm on iOS 26 and later, even when the phone is on Silent or in a Focus.
+• Call: rings with a ringtone, like an incoming call, until you answer.
+
+Tap the alert to open the incident and acknowledge it. When the page includes an acknowledgement URL, RingOps calls it so your monitoring knows someone is on it.
+
+BUILT FOR ON-CALL
+• Every page lands in one incident list with its source, severity and status.
+• Send the same incident ID again to update an alert instead of creating a new one.
+• A ring test checks the whole path, from a URL to a ringing phone, with the app closed.
+• Optional end-to-end encryption (AES-GCM or AES-CBC): the relay only sees ciphertext.
+• Pages can link to a runbook or dashboard.
+
+OPEN SOURCE, NO ACCOUNT
+RingOps is free and MIT licensed. There is no sign-up, no ads and no analytics. Use the hosted relay or run your own on Cloudflare Workers or Docker. The push API is compatible with Bark, so existing Bark integrations keep working.
+
+Source code: github.com/Cap-go/ringops
+```
+
+## App Review notes
+```
+RingOps is a free, open-source (MIT) on-call pager for engineers. No account or login is needed. Source: https://github.com/Cap-go/ringops
+
+How to test:
+1. Open the app and follow the setup steps. It asks for notification permission and, on iOS 26 and later, for alarm permission (AlarmKit).
+2. On the Setup tab, run the ring test. It opens a test page in Safari that sends a page to this iPhone.
+3. Lock the phone and do not swipe RingOps away. After the countdown, the phone rings: as a system alarm for "alarm" and "call" pages on iOS 26+, as a Time Sensitive notification otherwise.
+4. Tap the alert. RingOps opens on the incident; tap Acknowledge.
+
+You can also page the phone from any browser or terminal with the push URL shown on the Integrate tab, for example:
+https://api.ringops.link/<device key>/Test/Hello?mode=alarm
+
+Why the app uses these features:
+- AlarmKit (iOS 26+): the user explicitly opts in, so urgent on-call pages ring through Silent mode and Focus. Alarms are only scheduled when a page arrives from the user's own monitoring.
+- Background remote notifications (remote-notification): used to schedule the AlarmKit alarm when an alarm or call page arrives while the app is in the background.
+- Time Sensitive notifications: used for plain notification pages.
+The app does not use Critical Alerts, VoIP/PushKit or CallKit.
+```
+
+## Screenshots
+
+App Store screenshots must show the current app. The files in `store/screenshots/` are early mockups of a UI that no longer exists (Test Alarm buttons, the Endpoints and Readiness tabs), so do not upload them.
+
+Required for this universal app: 6.9" iPhone (1320 x 2868) and 13" iPad (2064 x 2752).

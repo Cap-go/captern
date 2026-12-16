@@ -6,7 +6,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <header class="page-head">
     <div class="container">
       <h1>Privacy policy</h1>
-      <p class="meta">Last updated December 15, 2026</p>
+      <p class="meta">Last updated December 16, 2026</p>
     </div>
   </header>
 
@@ -29,6 +29,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <strong>Device key and push token.</strong> An anonymous, randomly generated <code>device_key</code> and the
           platform push token (APNs, FCM, or <code>sse-stream</code>) are stored on the relay server you choose, only to
           deliver pushes.
+        </li>
+        <li>
+          <strong>Incident status.</strong> For each page, the relay keeps the incident ID, its status (open or
+          acknowledged), and who acknowledged it, so your monitoring and the test page can see the result. It does not
+          keep the alert title or body.
+        </li>
+        <li>
+          <strong>Delivery receipts.</strong> When a page reaches your phone, the app reports to the relay how it was
+          delivered: the time it arrived, whether it rang as an alarm, the sound, the alarm permission
+          state, and the iOS version. This is used only to show you whether the phone rang, and receipts are deleted after
+          7 days.
         </li>
         <li>
           <strong>Alert payloads.</strong> Titles, bodies and incident metadata are stored locally on your device. You can
