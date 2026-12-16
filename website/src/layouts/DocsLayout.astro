@@ -16,6 +16,7 @@ const groups = [
   { name: "Getting started", icon: Book, links: [["/docs", "Quickstart"]] },
   { name: "Integrations", icon: Plug, links: [
     ["/docs/integrations", "Webhook overview"],
+    ["/docs/agents", "AI agent webhooks"],
     ...providers.map(p => [`/docs/integrations/${p.slug}`, p.name]),
   ] },
   { name: "API reference", icon: Terminal, links: [

@@ -1,3 +1,4 @@
+import { dispatchAgent, parseReport, validAgentUrl, type AgentTask } from "../src/agent";
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
@@ -215,4 +216,165 @@ test("an older OpenStatus event cannot reopen a recovered monitor", async () => 
   e.receive(workspace, config, policy, await event(), now);
   e.receive(workspace, config, policy, await event("recovered", 103), now + 1);
   expect(e.receive(workspace, config, policy, await event("error", 102), now + 2)).toBe("stale");
+});
+
+const agentPolicy = { ...policy, responseSeconds: 90, agentUrl: "https://bot.example.com/private" };
+const fixed = { status: "fixed", summary: "Rolled back and verified." } as const;
+async function withAgent(stopOnFix = false) {
+  const e = engine();
+  const now = Date.now();
+  const page = await event();
+  e.receive(workspace, config, { ...agentPolicy, stopOnFix }, page, now);
+  const tasks: AgentTask[] = [];
+  const background: Promise<void>[] = [];
+  const hooks = {
+    send: async (_: string, task: AgentTask) => {
+      tasks.push(task);
+      return true;
+    },
+    waitUntil: (work: Promise<void>) => {
+      background.push(work);
+    },
+  };
+  let attempt = "";
+  await e.tick(
+    now,
+    async (p) => {
+      attempt = p.incident_id!.split("_")[1];
+      return ok();
+    },
+    silent,
+    hooks,
+  );
+  await Promise.all(background);
+  const task = tasks[0];
+  const [team, id, token] = task.callback.token.split(".");
+  expect(team).toBe(workspace);
+  expect(id).toBe(task.incident_id);
+  expect(Date.parse(task.respond_by)).toBe(now + 90000);
+  expect(task.body).toBe(page.body);
+  expect(JSON.stringify(task)).not.toContain("device-a");
+  return { e, now, id, token, hooks, attempt, tasks };
+}
+test("optional agent only starts once and a report alone does not silence pages", async () => {
+  const { e, now, id, token, hooks, tasks } = await withAgent();
+  expect(e.report(id, token, { status: "working", summary: "Investigating" }, now)).toBeTrue();
+  expect(e.report(id, token, fixed, now)).toBeTrue();
+  expect(e.report(id, token, fixed, now)).toBeTrue();
+  expect(e.report(id, token, { status: "failed", summary: "oops" }, now)).toBeFalse();
+  expect(e.history(now)[0].agent?.reports).toHaveLength(2);
+  expect(JSON.stringify(e.history(now))).not.toContain(token);
+  expect(e.history(now)[0].agent?.delivery).toBe("accepted");
+  expect(await e.tick(now + 65000, ok, silent, hooks)).toBeTrue();
+  expect(tasks).toHaveLength(1);
+});
+test("trusted resolution stops further escalation, with no fabricated human ack", async () => {
+  const { e, now, id, token } = await withAgent(true);
+  expect(e.report(id, "bad", fixed, now)).toBeFalse();
+  expect(e.report(id, token, fixed, now + 86400000)).toBeFalse();
+  expect(e.report(id, token, fixed, now)).toBeTrue();
+  expect(await e.tick(now + 65000, ok, silent)).toBeFalse();
+  expect(e.history(now)[0].state).toBe("resolved");
+});
+test("app ack wins even if agent reports later", async () => {
+  const { e, now, id, token, attempt } = await withAgent(true);
+  expect(e.acknowledge(id, attempt, "device-a")).toBeTrue();
+  expect(e.report(id, token, fixed, now)).toBeTrue();
+  expect(e.history(now)[0].closedBy).toBe("A");
+  expect(e.history(now)[0].state).toBe("acknowledged");
+  expect(await e.tick(now + 65000, ok, silent)).toBeFalse();
+});
+test("disconnect invalidates replies and agent failures never block human paging", async () => {
+  const { e, now, id, token } = await withAgent(true);
+  e.revokeAgent(policy.token);
+  expect(e.report(id, token, fixed, now)).toBeFalse();
+  expect(await e.tick(now + 65000, ok, silent)).toBeTrue();
+  const other = engine();
+  other.receive(workspace, config, agentPolicy, await event(), now);
+  const work: Promise<void>[] = [];
+  await other.tick(now, ok, silent, {
+    send: async () => {
+      throw Error("offline");
+    },
+    waitUntil: (p) => work.push(p),
+  });
+  await Promise.all(work);
+  expect(other.history(now)[0].agent?.delivery).toBe("failed");
+  expect(await other.tick(now + 65000, ok, silent)).toBeTrue();
+});
+test("no task for unconfigured policies or informational alerts", async () => {
+  for (const [p, status] of [
+    [policy, "error"],
+    [agentPolicy, "degraded"],
+  ] as const) {
+    const e = engine(),
+      now = Date.now();
+    e.receive(workspace, config, p, await event(status), now);
+    await e.tick(now, ok, silent, {
+      send: async () => true,
+      waitUntil: () => {
+        throw Error("unexpected");
+      },
+    });
+    expect(e.history(now)[0].agent).toBeUndefined();
+  }
+});
+test("task envelope and callback validation", async () => {
+  for (const url of [
+    "http://example.org",
+    "https://127.0.0.1",
+    "https://[::1]",
+    "https://localhost",
+    "https://a:b@host.test",
+    "https://api.ringops.link/push",
+  ])
+    expect(validAgentUrl(url)).toBeFalse();
+  expect(parseReport({ status: "ok", summary: "done" })).toBeNull();
+  expect(parseReport({ ...fixed, summary: "x".repeat(501) })).toBeNull();
+  expect(validConfig({ ...config, policies: [{ ...agentPolicy, responseSeconds: 0 }] })).toBeFalse();
+  const { tasks } = await withAgent();
+  let called = false;
+  expect(
+    await dispatchAgent(agentPolicy.agentUrl, tasks[0], (async (_url, init) => {
+      called = true;
+      expect(init?.redirect).toBe("manual");
+      expect(new Headers(init?.headers).get("Idempotency-Key")).toBe(tasks[0].incident_id);
+      return new Response(null, { status: 202 });
+    }) as typeof fetch),
+  ).toBeTrue();
+  expect(called).toBeTrue();
+});
+
+test("rapid callback and HTTP completion cannot undo a concurrent phone acknowledgement", async () => {
+  const e = engine();
+  const now = Date.now();
+  e.receive(workspace, config, { ...agentPolicy, stopOnFix: true }, await event(), now);
+  let task!: AgentTask;
+  let finish!: (accepted: boolean) => void;
+  const delivery = new Promise<boolean>((resolve) => (finish = resolve));
+  const work: Promise<void>[] = [];
+  await e.tick(
+    now,
+    async (p) => {
+      const [, attempt, id] = p.incident_id!.split("_");
+      expect(e.acknowledge(id, attempt, "device-a")).toBeTrue();
+      expect(e.report(id, task.callback.token.split(".")[2], fixed, now)).toBeTrue();
+      finish(true);
+      return ok();
+    },
+    silent,
+    {
+      send: async (_, incoming) => {
+        task = incoming;
+        return delivery;
+      },
+      waitUntil: (p) => work.push(p),
+    },
+  );
+  await Promise.all(work);
+  expect(e.history(now)[0]).toMatchObject({
+    state: "acknowledged",
+    closedBy: "A",
+    agent: { delivery: "accepted", reports: [fixed] },
+  });
 });

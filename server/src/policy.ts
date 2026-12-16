@@ -1,3 +1,4 @@
+import { validAgentUrl } from "./agent";
 import type { Config, Policy } from "./team-types";
 import { parseHookEvent, resolveHookPlatform } from "./hooks";
 
@@ -27,6 +28,10 @@ export function validConfig(c: Config) {
       (p) =>
         label(p.name) &&
         /^[a-f0-9]{32}$/.test(p.token) &&
+        (p.responseSeconds === undefined ||
+          (Number.isInteger(p.responseSeconds) && p.responseSeconds >= 15 && p.responseSeconds <= 86400)) &&
+        (p.agentUrl === undefined || p.agentUrl === "" || validAgentUrl(p.agentUrl)) &&
+        (p.stopOnFix === undefined || (typeof p.stopOnFix === "boolean" && (!p.stopOnFix || !!p.agentUrl))) &&
         typeof p.weekly === "boolean" &&
         Array.isArray(p.steps) &&
         p.steps.length >= 1 &&

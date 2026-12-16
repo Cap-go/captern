@@ -13,21 +13,27 @@ RingOps contains **no advertising SDKs, no third-party analytics, no crash-repor
 RingOps processes only the minimal technical data required to deliver your push notifications and alerts:
 
 - **Device Key & Push Token**: A randomly generated `device_key` and platform push token (APNs device token on iOS or FCM token on Android, or `"sse-stream"` when using Self-Hosted Stream mode) are sent to the relay server URL configured in your app's Settings.
-- **Incident Status**: For each page, the relay keeps the incident ID, its status (open or acknowledged) and who acknowledged it, so your monitoring and the test page can see the result. It does not keep the alert title or body.
+- **Direct incident status**: For each free direct page, the relay keeps the incident ID, its status (open or acknowledged) and who acknowledged it, so your monitoring and the test page can see the result. It does not keep the alert title or body.
 - **Delivery Receipts**: When a page reaches your phone, the app reports to the relay how it was delivered: the arrival time, whether it rang as an alarm, the sound, the alarm permission state, and the iOS or Android version. This is used only to show you whether the phone rang. Receipts are deleted after 7 days.
-- **Alert Payloads**: Alert titles, bodies, and metadata sent to your relay server are routed directly to your device and stored **only locally** on your device (in the iOS App Group container or Android app preferences). You may clear your local history at any time inside the app.
+- **Direct alert payloads**: Alert titles, bodies, and metadata sent to your relay server are routed directly to your device and stored **only locally** on your device (in the iOS App Group container or Android app preferences). You may clear your local history at any time inside the app.
 - **End-to-End Encryption (Optional)**: When you configure an AES-CBC or AES-GCM key in Settings, payload contents (`ciphertext`) are decrypted strictly on-device; relay servers cannot read encrypted alert bodies.
 - **Acknowledgement Webhooks (`ack_url`)**: Only when you tap **Acknowledge** or **Answer** on an alert that includes an `ack_url`, your device sends a POST acknowledgement request to that configured URL and/or your relay server's `/ack/:incident_id` endpoint.
 
+### Optional RingOps Team
+
+Team stores policies, responder keys, names and configured webhook URLs. Team history retains incident titles, attempts, acknowledgements, response times and agent reports for 30 days. Alert bodies are removed when escalation ends. If enabled, agent webhooks receive the incident ID, title, body, policy name, timestamps and a reply token scoped to the incident. External services apply their own retention policies.
+
 ## 3. Delete Your Data
 
-RingOps has no accounts. Everything the relay keeps about your phone is tied to its anonymous device key.
+Free direct paging does not require an account. For optional Team workspaces, use Delete workspace data on the Team dashboard. Stripe billing is managed separately.
+
+For direct paging, follow these steps.
 
 1. Open RingOps, open Settings, and copy your device key.
 2. Email it to **support@capgo.app** with the subject "RingOps data deletion".
 3. Within 30 days we delete the device key, the push token, the incident status and the delivery receipts tied to it from the hosted relay at `api.ringops.link`, and confirm by email.
 
-Nothing is kept after deletion. Delivery receipts are deleted after 7 days even without a request. Alert history stays only on your phone: clear it in the app or uninstall RingOps to remove it. If you use your own relay, its data is on your server and you delete it there.
+Direct delivery receipts are deleted after 7 days even without a request. Alert history stays only on your phone: clear it in the app or uninstall RingOps to remove it. If you use your own relay, its data is on your server and you delete it there.
 
 ## 4. Self-Hosting
 

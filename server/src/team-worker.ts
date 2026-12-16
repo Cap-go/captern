@@ -1,3 +1,4 @@
+import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
 import { applyBilling, digest, paidThrough, validSignature } from "./billing";
 import { Escalations } from "./escalation";
@@ -26,7 +27,15 @@ const response = (data: unknown, status = 200) =>
   });
 const error = (message: string, status = 400) => response({ message }, status);
 const mask = (config: Config) => ({
-  ...config,
+  policies: config.policies.map(({ name, token, weekly, steps, responseSeconds, stopOnFix, agentUrl }) => ({
+    name,
+    token,
+    weekly,
+    steps,
+    responseSeconds,
+    stopOnFix,
+    agentUrl: agentUrl ? "unchanged" : "",
+  })),
   members: config.members.map((m) => ({ name: m.name, key: "" })),
   slack: "",
   hasSlack: !!config.slack,
@@ -61,8 +70,16 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
       if (!c || !Array.isArray(c.members) || !Array.isArray(c.policies)) return error("Missing settings");
       try {
         c.members = c.members.map((m, i) => ({ name: m.name, key: m.key || old.members[i]?.key }));
+        for (const p of c.policies) {
+          if (p.agentUrl === "unchanged") {
+            const saved = old.policies.find((prev) => prev.token === p.token);
+            if (!saved?.agentUrl) return error("Re-enter the agent URL after rotating the policy key.");
+            p.agentUrl = saved.agentUrl;
+          }
+        }
         if (c.slack === "unchanged") c.slack = old.slack;
-        if (!validConfig(c)) return error("Check names, distinct device keys, steps and Slack URL.");
+        if (!validConfig(c))
+          return error("Check names, distinct device keys, steps, response target and webhook URLs.");
       } catch {
         return error("Invalid settings");
       }
@@ -70,6 +87,14 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
       for (const m of c.members) {
         if (!(await store.getDevice(m.key)))
           return error("Unregistered phone. Check the device key for " + m.name);
+      }
+      for (const previous of old.policies) {
+        const updated = c.policies.find((p) => p.token === previous.token);
+        if (
+          previous.agentUrl &&
+          (updated?.agentUrl !== previous.agentUrl || (previous.stopOnFix && !updated?.stopOnFix))
+        )
+          this.runs.revokeAgent(previous.token);
       }
       this.sql.exec("INSERT OR REPLACE INTO settings VALUES (1,?)", JSON.stringify(c));
     }
@@ -90,6 +115,11 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
     await this.arm();
     return response({ code: 200, message });
   }
+  async agentReport(run: string, token: string, report: AgentReport) {
+    return this.runs.report(run, token, report, Date.now())
+      ? response({ recorded: true })
+      : error("Invalid, expired or closed task", 403);
+  }
   async receipt(run: string, attempt: string, key: string) {
     return this.runs.receipt(run, attempt, key)
       ? response({ code: 200, message: "recorded" })
@@ -105,7 +135,7 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
     if (url)
       await fetch(url, {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(4000),
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ blocks: [{ type: "section", text: { type: "plain_text", text: message } }] }),
@@ -127,7 +157,15 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
     });
     try {
       for (let i = 0; i < 8; i++) {
-        if (!(await this.runs.tick(Date.now(), pushViaHandler(handler, this.env), (msg) => this.notify(msg))))
+        if (
+          !(await this.runs.tick(Date.now(), pushViaHandler(handler, this.env), (msg) => this.notify(msg), {
+            waitUntil: (work) => this.ctx.waitUntil(work),
+            send: async (token, task) => {
+              const url = this.config().policies.find((p) => p.token === token)?.agentUrl;
+              return url ? dispatchAgent(url, task) : false;
+            },
+          }))
+        )
           break;
       }
     } finally {
@@ -142,6 +180,17 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
   const url = new URL(request.url);
   const path = url.pathname;
   const team = (id: string) => env.TEAMS.get(env.TEAMS.idFromName(id));
+  if (path === "/team/agent") {
+    if (request.method !== "POST") return error("Expected POST", 405);
+    const auth = request.headers
+      .get("authorization")
+      ?.match(/^Bearer ([a-f0-9]{64})\.([a-f0-9-]{36})\.([a-f0-9]{32})$/);
+    if (!auth) return error("Missing task token", 401);
+    const report = parseReport(await parseRequestBody(request));
+    if (!report) return error("Expected working, fixed or failed and a summary up to 500 characters.");
+    if ((await paidThrough(env.RINGOPS_DB, auth[1])) <= Date.now()) return error("Team inactive", 402);
+    return team(auth[1]).agentReport(auth[2], auth[3], report);
+  }
   if (path === "/team/stripe") {
     if (request.method !== "POST") return error("Expected POST", 405);
     const raw = await request.text();

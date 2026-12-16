@@ -7,6 +7,10 @@ interface HistoryEntry {
   created: number;
   policy: string;
   state: string;
+  informational?: boolean;
+  respondBy?: number;
+  nextAt?: number;
+  agent?: { delivery: string; reports: { status: string; summary: string; at: number }[] };
   closedBy?: string;
   closedAt?: number;
   attempts: { name: string; mode: string; at: number; status: string }[];
@@ -90,6 +94,7 @@ function select(label: string, options: string[], index: number, change: (i: num
   n.onchange = () => change(n.selectedIndex);
   return n;
 }
+const enabledAgents = new WeakSet<Policy>();
 const defaultPolicy = (): Policy => ({
   name: "Production",
   token: random(),
@@ -190,6 +195,64 @@ function policies() {
         );
       a.append(r);
     });
+    const target = input(
+      "Response target in seconds",
+      String(p.responseSeconds ?? 300),
+      (value) => (p.responseSeconds = Number(value)),
+      "number",
+    );
+    target.min = "15";
+    target.max = "86400";
+    a.append(
+      row(node("strong", "Response target"), target, node("span", "seconds")),
+      node(
+        "p",
+        "Measured from incident creation. The target flags overdue incidents in history. Step delays control when the next phone rings.",
+      ),
+    );
+    const agent = node("details");
+    agent.className = "agent-config";
+    agent.open = !!p.agentUrl || enabledAgents.has(p);
+    const enabled = node("input");
+    enabled.type = "checkbox";
+    enabled.checked = agent.open;
+    const enableLabel = node("label");
+    enableLabel.append(enabled, " Start an agent task alongside the first page");
+    const saved = p.agentUrl === "unchanged";
+    if (enabled.checked) enabledAgents.add(p);
+    const url = input(
+      saved ? "Connected · leave blank to keep" : "https://…",
+      saved ? "" : p.agentUrl || "",
+      (value) => (p.agentUrl = value.trim() || (saved ? "unchanged" : "")),
+      "password",
+    );
+    url.setAttribute("aria-label", "Private agent webhook URL");
+    const stop = node("input");
+    stop.type = "checkbox";
+    stop.checked = !!p.stopOnFix;
+    const stopLabel = node("label");
+    stopLabel.append(stop, " Trust a fixed report to stop future pages without human acknowledgement");
+    stop.onchange = () => (p.stopOnFix = stop.checked);
+    const fields = node("div");
+    fields.append(
+      node(
+        "p",
+        "Send the incident title, body, policy name, response deadline and a one-incident reply token to a trusted HTTPS webhook. Treat monitor text as untrusted input.",
+      ),
+      url,
+      stopLabel,
+      node("p", "Leave this off to keep paging people until a human acknowledges or the monitor recovers."),
+    );
+    fields.hidden = !enabled.checked;
+    enabled.onchange = () => {
+      if (enabled.checked) enabledAgents.add(p);
+      else enabledAgents.delete(p);
+      fields.hidden = !enabled.checked;
+      p.agentUrl = enabled.checked ? url.value.trim() || (saved ? "unchanged" : "") : "";
+      if (!enabled.checked) stop.checked = p.stopOnFix = false;
+    };
+    agent.append(node("summary", "AI agent webhook"), enableLabel, fields);
+    a.append(agent);
     const controls = row();
     if (p.steps.length < 10)
       controls.append(
@@ -246,7 +309,9 @@ function routes() {
         display,
         button("Copy", () => copy(display.value)),
         button("Send test", async () => {
-          if (!confirm("Start a real escalation for this policy? This may ring every phone in the policy."))
+          if (
+            !confirm("Start a real escalation? This may ring every phone and start any connected agent task.")
+          )
             return;
           const r = await fetch(RELAY_URL + "/push", {
             method: "POST",
@@ -265,9 +330,40 @@ function routes() {
     );
   }
 }
+let incidents: HistoryEntry[] = [];
+const duration = (ms: number) => {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
+};
 function drawHistory(entries: HistoryEntry[]) {
+  incidents = entries;
+  const now = Date.now();
+  const pending = (e: HistoryEntry) => !e.informational && (e.state === "open" || e.state === "exhausted");
+  const late = (e: HistoryEntry) => pending(e) && !!e.respondBy && e.respondBy < now;
+  const times = entries
+    .filter((e) => !e.informational && e.state === "acknowledged" && e.closedAt)
+    .map((e) => e.closedAt! - e.created)
+    .sort((a, b) => a - b);
+  const mid = Math.floor(times.length / 2);
+  el("pending-count").textContent = String(entries.filter(pending).length);
+  el("late-count").textContent = String(entries.filter(late).length);
+  el("median").textContent = times.length
+    ? duration((times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2)
+    : "—";
+  const filter = field("filter").value;
+  const search = field("search").value.trim().toLowerCase();
+  entries = entries.filter(
+    (e) =>
+      (e.title + " " + e.policy).toLowerCase().includes(search) &&
+      (filter === "all" ||
+        (filter === "pending" && pending(e)) ||
+        (filter === "late" && late(e)) ||
+        (filter === "agent" && !!e.agent) ||
+        e.state === filter),
+  );
   el("history").replaceChildren();
-  if (!entries.length) el("history").append(node("p", "No incidents yet."));
+  if (!entries.length)
+    el("history").append(node("p", incidents.length ? "No matching incidents." : "No incidents yet."));
   for (const e of entries) {
     const a = node("article");
     a.append(
@@ -283,9 +379,36 @@ function drawHistory(entries: HistoryEntry[]) {
           (e.closedAt ? " · " + date(e.closedAt) : ""),
       ),
     );
+    if (pending(e) && e.respondBy) {
+      const target = node(
+        "p",
+        (late(e) ? "Past target · " : "Respond by ") +
+          date(e.respondBy) +
+          (e.nextAt ? " · Next page " + date(e.nextAt) : ""),
+      );
+      if (late(e)) target.className = "late";
+      a.append(target);
+    }
+    if (e.state === "acknowledged" && e.closedAt)
+      a.append(
+        node(
+          "p",
+          "Acknowledged in " +
+            duration(e.closedAt - e.created) +
+            (e.respondBy ? (e.closedAt <= e.respondBy ? " · On target" : " · Late") : ""),
+        ),
+      );
+    if (e.agent) {
+      const task = node("div");
+      task.className = "report";
+      task.append(node("p", "Agent webhook · " + e.agent.delivery));
+      for (const report of e.agent.reports)
+        task.append(node("p", date(report.at) + " · " + report.status + " · " + report.summary));
+      a.append(task);
+    }
     for (const t of e.attempts)
       a.append(node("p", date(t.at) + " · " + t.name + " · " + t.mode + " · " + t.status));
-    if (!admin.startsWith("view_") && (e.state === "open" || e.state === "exhausted"))
+    if (!admin.startsWith("view_") && pending(e))
       a.append(
         button("Cancel incident", async () => {
           if (confirm("Stop future steps for this incident?"))
@@ -298,7 +421,16 @@ function drawHistory(entries: HistoryEntry[]) {
 async function history() {
   drawHistory((await request<Dashboard>("read")).history);
 }
-el("history").before(button("Refresh history", history));
+handle(el("refresh-history"), history);
+field("search").oninput = () => drawHistory(incidents);
+field("filter").onchange = () => drawHistory(incidents);
+field("admin").onkeydown = (event) => {
+  if (event.key === "Enter") el("open").click();
+};
+window.setInterval(() => {
+  if (!el("activity").hidden && !document.hidden && !el("history").contains(document.activeElement))
+    history().catch(() => status("Could not refresh incident history. Check your connection and sign-in."));
+}, 30000);
 function render(d: Dashboard) {
   hasSlack = d.config.hasSlack;
   config = { members: d.config.members, policies: d.config.policies, slack: "" };
@@ -395,6 +527,8 @@ handle(el("add-policy"), () => {
   policies();
 });
 handle(el("save"), async () => {
+  if (config.policies.some((p) => enabledAgents.has(p) && !p.agentUrl))
+    return status("Enter an HTTPS webhook URL or disconnect the agent.");
   config.slack = field("remove-slack").checked
     ? ""
     : field("slack").value.trim() || (hasSlack ? "unchanged" : "");

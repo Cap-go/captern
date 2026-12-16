@@ -4,17 +4,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 <BaseLayout title="Team workspace · RingOps" description="Configure on-call routing, escalation steps and billing for RingOps Team.">
   <div class="container workspace">
     <header>
-      <div><p class="kicker">RINGOPS / TEAM BETA</p><h1>On-call workspace</h1></div>
+      <div><p class="kicker">RINGOPS / TEAM BETA</p><h1>Incident dashboard</h1></div>
       <a href="/pricing">Compare plans</a>
     </header>
     <noscript>Enable JavaScript to manage your team.</noscript>
     <p id="status" role="status"></p>
     <section id="access">
-      <h2>Connect your team</h2>
-      <p>Use a private workspace key instead of a password. Save it in your password manager before checkout. Anyone with this key can change who gets paged.</p>
+      <h2>Sign in to RingOps Team</h2>
+      <p>Free alerts work without an account. Sign in with a private workspace key to manage a paid team, connect an agent or view incidents. Save it in your password manager before checkout. Anyone with the admin key can change who gets paged.</p>
       <div class="row">
         <input id="admin" type="password" aria-label="Workspace key" placeholder="Paste an admin or viewer key" autocomplete="off" />
-        <button id="open">Open workspace</button>
+        <button id="open">Sign in</button>
         <button id="generate" class="strong">Create new key</button>
       </div>
     </section>
@@ -26,6 +26,34 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <div class="row"><button id="month" class="strong" disabled>$9 monthly</button><button id="year" disabled>$90 annually</button><button id="check">Check payment</button></div>
       <p>One subscription per team. Renews automatically until cancelled. Tax is calculated at checkout. Already paid? Check payment instead of subscribing again.</p>
     </section>
+    <div id="activity" hidden>
+      <section>
+        <h2>Incident history</h2>
+        <p>Latest 100 incidents from the past 30 days. Sent means the push provider accepted the request. Only an acknowledgement confirms someone responded.</p>
+        <div class="metrics">
+          <div>Awaiting response<strong id="pending-count">0</strong></div>
+          <div>Past target<strong id="late-count">0</strong></div>
+          <div>Median time to ack<strong id="median">—</strong></div>
+        </div>
+        <div class="row"><input id="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
+          <select id="filter" aria-label="Filter incidents">
+            <option value="all">All incidents</option>
+            <option value="pending">Awaiting response</option>
+            <option value="late">Past target</option>
+            <option value="agent">With agent tasks</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <button id="refresh-history">Refresh</button>
+        </div>
+        <div id="history"></div>
+        <details id="sharing"><summary>Share read-only history</summary>
+          <button id="viewer">Create viewer key</button>
+          <p>Share read-only history with your team. Creating a new viewer key revokes the previous one.</p>
+          <div class="row" id="viewer-row" hidden><input readonly type="password" id="viewer-key" aria-label="Read-only key"/><button id="copy-viewer">Copy viewer key</button></div>
+        </details>
+      </section>
+    </div>
     <div id="dashboard" hidden>
       <section>
         <h2>Responders</h2>
@@ -35,7 +63,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </section>
       <section>
         <h2>Escalation policies</h2>
-        <p>Each delay starts after the previous attempt. A failed push advances immediately. After the last step, no further attempts are sent.</p>
+        <p>Each policy can also start a task on an <a href="/docs/agents">AI agent webhook</a>. Agent tasks are optional and off by default.</p>
+        <p>Choose how long to wait for an acknowledgement before each next step. Acknowledge in the app to stop future pages. A failed push advances immediately. After the last step, no further attempts are sent.</p>
         <div id="policies"></div>
         <button id="add-policy">Add policy</button>
       </section>
@@ -46,29 +75,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <label><input type="checkbox" id="remove-slack"/> Disconnect Slack</label>
       </section>
       <div class="row"><button id="save" class="strong">Save changes</button><button id="refresh">Reload workspace</button></div>
-      <p>Edits apply to new incidents. Cancel existing runs in History if necessary.</p>
+      <p>Edits apply to new incidents. Removing or replacing an agent invalidates its outstanding reply tokens. Cancel existing runs in History if necessary.</p>
       <section>
         <h2>Connect your monitor</h2>
         <p>Keep these URLs private. Copy the saved policy URL into your monitoring tool, or run the curl command to start a real page. Switching a policy’s steps keeps its URL.</p>
         <div id="routes"></div>
       </section>
     </div>
-    <div id="activity" hidden>
-      <section>
-        <h2>Incident history</h2>
-        <p>Latest 100 incidents from the past 30 days. Sent means the push provider accepted the request. Only an acknowledgement confirms someone responded.</p>
-        <div id="sharing">
-          <button id="viewer">Create viewer key</button>
-          <p>Share read-only history with your team. Creating a new viewer key revokes the previous one.</p>
-          <div class="row" id="viewer-row" hidden><input readonly type="password" id="viewer-key" aria-label="Read-only key"/><button id="copy-viewer">Copy viewer key</button></div>
-        </div>
-        <div id="history"></div>
-      </section>
-    </div>
     <section id="billing">
       <h2>Billing and access</h2>
       <p>Sign in with the checkout email to see invoices, change payment details or cancel at period end. If you lose your key, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your billing address.</p>
-      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="forget" hidden>Forget key on this tab</button><button id="clear" hidden>Delete workspace data</button></div>
+      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="forget" hidden>Sign out</button><button id="clear" hidden>Delete workspace data</button></div>
     </section>
     <p><a href="/privacy">Privacy policy</a> · <a href="/docs/integrations">Integration guides</a></p>
   </div>
@@ -98,4 +115,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 .workspace code {word-break:break-all;white-space:pre-wrap}
 .workspace select{flex:1 1 132px}
 .workspace [hidden]{display:none}
+.workspace .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-block:20px}
+.workspace .metrics div{background:#f1f5ff;color:#34466f;padding:16px;border-radius:10px;font-size:.86rem}
+.workspace .metrics strong{display:block;color:#112958;font-size:1.75rem;letter-spacing:-.04em}
+.workspace .agent-config{background:#f5f7fc;padding:16px;border-radius:12px;margin:16px 0}
+.workspace summary{font-weight:600;cursor:pointer;padding:8px 0}
+.workspace #history article{overflow-wrap:anywhere}
+.workspace #history p{margin-block:5px;font-size:.925rem}
+.workspace #history .late{color:var(--accent-ink);font-weight:600}
+.workspace .report{border-left:3px solid #4964c0;padding-left:12px}
+.workspace #history{max-height:60vh;overflow:auto}
+.workspace #history button{margin-top:10px}
+.workspace #sharing{margin-top:20px}
 </style>

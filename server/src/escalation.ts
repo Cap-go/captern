@@ -1,3 +1,4 @@
+import type { AgentReport, AgentTask } from "./agent";
 import type { Config, Policy } from "./team-types";
 import { plan, type Page } from "./policy";
 import type { PushExecutor } from "./testrun";
@@ -13,6 +14,14 @@ interface Run {
   attempts: { id: string; name: string; mode: string; at: number; status: string; delivered?: boolean }[];
   state: "open" | "exhausted" | "acknowledged" | "resolved" | "cancelled";
   created: number;
+  respondBy?: number;
+  agent?: {
+    token: string;
+    policyToken: string;
+    stopOnFix: boolean;
+    delivery: "queued" | "sending" | "accepted" | "failed";
+    reports: (AgentReport & { at: number })[];
+  };
   closedBy?: string;
   closedAt?: number;
 }
@@ -101,6 +110,17 @@ export class Escalations {
       attempts: [],
       state: "open",
       created: now,
+      respondBy: page.info ? undefined : now + (policy.responseSeconds ?? 300) * 1000,
+      agent:
+        policy.agentUrl && !page.info
+          ? {
+              token: crypto.randomUUID().replaceAll("-", ""),
+              policyToken: policy.token,
+              stopOnFix: policy.stopOnFix === true,
+              delivery: "queued",
+              reports: [],
+            }
+          : undefined,
     };
     this.query(
       "INSERT INTO runs VALUES (?,?,?,?,?,?)",
@@ -112,6 +132,64 @@ export class Escalations {
       JSON.stringify(run),
     );
     return "queued";
+  }
+  // Launch alongside the first human page. A callback can arrive before HTTP returns.
+  private async startAgent(run: Run, send: (policy: string, task: AgentTask) => Promise<boolean>) {
+    const agent = run.agent!;
+    const accepted = await send(agent.policyToken, {
+      event: "incident.opened",
+      incident_id: run.id,
+      title: run.page.title,
+      body: run.page.body,
+      policy: run.policy,
+      created_at: new Date(run.created).toISOString(),
+      respond_by: new Date(run.respondBy!).toISOString(),
+      callback: {
+        url: "https://api.ringops.link/team/agent",
+        token: [run.workspace, run.id, agent.token].join("."),
+        expires_at: new Date(run.created + 86400000).toISOString(),
+      },
+    }).catch(() => false);
+    const fresh = this.read("SELECT data FROM runs WHERE id=?", run.id);
+    if (!fresh?.agent) return;
+    fresh.agent.delivery = accepted ? "accepted" : "failed";
+    this.query("UPDATE runs SET data=? WHERE id=?", JSON.stringify(fresh), fresh.id);
+  }
+  report(id: string, token: string, report: AgentReport, now: number) {
+    const run = this.read("SELECT data FROM runs WHERE id=?", id);
+    const agent = run?.agent;
+    if (
+      !run ||
+      !agent ||
+      !token ||
+      agent.token !== token ||
+      now >= run.created + 86400000 ||
+      agent.delivery === "queued" ||
+      run.state === "cancelled"
+    )
+      return false;
+    const previous = agent.reports.at(-1);
+    if (report.summary.includes(token)) return false;
+    if (previous?.status === report.status && previous.summary === report.summary) return true;
+    if (previous && previous.status !== "working") return false;
+    if (agent.reports.length >= 10 && report.status === "working") return false;
+    agent.reports.push({ ...report, at: now });
+    if (report.status === "fixed" && agent.stopOnFix && ["open", "exhausted"].includes(run.state)) {
+      this.stop(run, "resolved", "Agent");
+    } else {
+      this.query("UPDATE runs SET data=? WHERE id=?", JSON.stringify(run), run.id);
+    }
+    return true;
+  }
+  revokeAgent(policyToken: string) {
+    this.query(
+      `UPDATE runs SET data=json_set(data,'$.agent.token','', '$.agent.delivery',
+         CASE WHEN json_extract(data,'$.agent.delivery')='queued' THEN 'failed'
+              ELSE json_extract(data,'$.agent.delivery') END)
+       WHERE created>? AND json_extract(data,'$.agent.policyToken')=?`,
+      Date.now() - 86400000,
+      policyToken,
+    );
   }
   receipt(runId: string, attemptId: string, key: string) {
     const run = this.read("SELECT data FROM runs WHERE id=?", runId);
@@ -136,13 +214,23 @@ export class Escalations {
   }
   history(now: number) {
     return this.query(
-      "SELECT data FROM runs WHERE created>? ORDER BY created DESC LIMIT 100",
+      "SELECT data,due FROM runs WHERE created>? ORDER BY created DESC LIMIT 100",
       now - retention,
     ).map((row) => {
       const r: Run = JSON.parse(String(row.data));
       return {
         id: r.id,
         title: r.page.title,
+        informational: r.page.info,
+        respondBy: r.respondBy,
+        nextAt: r.attempts.at(-1)?.status === "sending" ? null : row.due,
+        agent: r.agent && {
+          delivery:
+            r.agent.delivery === "sending" && now - (r.attempts[0]?.at ?? now) > 60000
+              ? "unconfirmed"
+              : r.agent.delivery,
+          reports: r.agent.reports,
+        },
         policy: r.policy,
         state: r.state,
         created: r.created,
@@ -165,7 +253,15 @@ export class Escalations {
       retention,
     )[0].t as number | null;
   }
-  async tick(now: number, send: PushExecutor, notify: (message: string) => Promise<void>) {
+  async tick(
+    now: number,
+    send: PushExecutor,
+    notify: (message: string) => Promise<void>,
+    agent?: {
+      send: (policy: string, task: AgentTask) => Promise<boolean>;
+      waitUntil: (work: Promise<void>) => void;
+    },
+  ) {
     const run = this.read("SELECT data FROM runs WHERE due<=? ORDER BY due LIMIT 1", now);
     if (!run) return false;
     const last = run.attempts.at(-1);
@@ -174,7 +270,11 @@ export class Escalations {
     const step = run.steps[index];
     const id = retry ? last.id : crypto.randomUUID();
     if (!retry) run.attempts.push({ id, name: step.name, mode: step.mode, at: now, status: "sending" });
+    const launch = agent && run.agent?.delivery === "queued";
+    if (launch) run.agent!.delivery = "sending";
+
     this.update(run, now + 60000);
+    if (launch) agent.waitUntil(this.startAgent(run, agent.send));
     // APNs only uses the first 64 characters as the collapse identifier.
     const incident_id = "rt_" + id + "_" + run.id + "_" + run.workspace;
     const result = await send({

@@ -11,6 +11,9 @@ export interface Policy {
   name: string;
   token: string;
   weekly: boolean;
+  responseSeconds?: number;
+  agentUrl?: string;
+  stopOnFix?: boolean;
   steps: Step[];
 }
 export interface Config {

@@ -1,0 +1,55 @@
+---
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Code from "../../components/Code.astro";
+const task = JSON.stringify({
+  event: "incident.opened",
+  incident_id: "b93031d2-8d70-4e50-bcea-88cfb17670da",
+  policy: "Production",
+  title: "Checkout unavailable",
+  body: "POST /checkout returned HTTP 503",
+  created_at: "2026-12-16T03:00:00.000Z",
+  respond_by: "2026-12-16T03:05:00.000Z",
+  callback: {
+    url: "https://api.ringops.link/team/agent",
+    token: "<incident-scoped token>",
+    expires_at: "2026-12-17T03:00:00.000Z",
+  },
+}, null, 2);
+const reply = `curl https://api.ringops.link/team/agent \\
+  -H "Authorization: Bearer $RINGOPS_TASK_TOKEN" \\
+  -H 'Content-Type: application/json' \\
+  -d '{
+    "status": "fixed",
+    "summary": "Rolled back checkout. Three consecutive checks passed."
+  }'`;
+---
+<DocsLayout title="AI agent webhooks" intro="Start an investigation when a Team policy pages the first responder. The agent can post progress and a final result to the incident dashboard.">
+  <div class="callout">Agent delivery is off by default. Free phone alerts need no account, webhook receiver or AI service.</div>
+  <h2>Connect a task receiver</h2>
+  <ol>
+    <li>Sign in to the <a href="/team">Team dashboard</a> with your admin key. Choose a policy and expand <strong>AI agent webhook</strong>.</li>
+    <li>Enable agent tasks and paste a private, public-facing HTTPS webhook URL on the standard port. Redirects are rejected. Anyone who controls this destination receives incident details.</li>
+    <li>Set the response target in seconds. A five-minute target marks unanswered incidents late after five minutes. Set step delays separately to decide when each backup gets paged.</li>
+    <li>Save changes. Use <strong>Send test</strong> on a test policy first. It sends a real page and a real task to the configured destination.</li>
+  </ol>
+  <h2>Start the task</h2>
+  <p>RingOps sends one JSON POST alongside the first page. Informational events, recoveries and later escalation steps do not start new tasks. Use <code>incident_id</code> as the task identifier. The same value is in the <code>Idempotency-Key</code> header.</p>
+  <Code code={task} lang="json" label="Incoming task · application/json" />
+  <p>For T3, Grokbot or another agent, use a workflow that accepts this JSON. If the platform requires a different request format or authentication header, put an adapter in front of it. Map the title and body to the issue description and store the incident ID with the platform’s task ID. RingOps does not install a native connector.</p>
+  <p>Have the receiver queue the task and return a 2xx response within six seconds. An accepted webhook only confirms receipt. There is no automatic delivery retry. Failed delivery leaves the human escalation policy running.</p>
+  <div class="callout"><strong>Keep control of the task.</strong> Treat alert text as untrusted data. Keep credentials and the reply token out of prompts and logs. Use a fixed project and limited permissions. Require a human decision before allowing production changes.</div>
+  <h2>Report the outcome</h2>
+  <p>Keep <code>callback.token</code> in the receiver and use it as <code>RINGOPS_TASK_TOKEN</code> below. It only permits reports on that incident and expires after 24 hours. Send replies to the fixed RingOps address shown here.</p>
+  <Code code={reply} lang="bash" label="Report a verified fix" />
+  <table class="params">
+    <thead><tr><th>Status</th><th>Effect on paging</th></tr></thead>
+    <tbody>
+      <tr><td><code>working</code></td><td>Records progress. Up to ten updates per incident. Paging continues.</td></tr>
+      <tr><td><code>failed</code></td><td>Ends the agent task and leaves paging unchanged.</td></tr>
+      <tr><td><code>fixed</code></td><td>Records the reported fix. Only policies that explicitly trust fixes stop future pages.</td></tr>
+    </tbody>
+  </table>
+  <p>Include a summary of 1–500 characters. A final result cannot be changed. Use the dashboard to check the report and the monitor to verify recovery. Switching off a webhook or replacing it invalidates its outstanding tokens.</p>
+  <h2>Human acknowledgement</h2>
+  <p>Tap <strong>Acknowledge</strong> in the app to stop future escalation once the relay receives it. Snoozing or silencing the phone does not acknowledge the incident. A late agent report stays in history without overwriting the responder’s acknowledgement. Stopping escalation cannot recall pages already sent or cancel a running external task.</p>
+</DocsLayout>

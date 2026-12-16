@@ -27,6 +27,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>Up to 10 responders and 3 escalation policies</li>
         <li>Timed retries and weekly on-call rotations</li>
         <li>Shared incident history for 30 days</li>
+        <li>Response targets and acknowledgement times</li>
+        <li><a href="/docs/agents">AI agent tasks and fix reports</a></li>
         <li>Optional Slack notifications</li>
       </ul>
       <a class="btn btn-primary" href="/team">Set up Team</a>
@@ -35,7 +37,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="container prose note">
     <p><a href="/compare">Compare RingOps with other on-call and push tools</a></p>
     <h2>What happens when nobody answers?</h2>
-    <p>For example, notify the primary engineer immediately, ring their alarm after one minute, then send a call-style alert to the backup two minutes later. You choose the order and delays. Acknowledgement or a matching recovery stops future steps. Alerts already on a phone still need to be dismissed.</p>
+    <p>For example, notify the primary engineer immediately, ring their alarm after one minute, then send a call-style alert to the backup two minutes later. You choose the order and delays. Acknowledgement or a matching recovery stops future steps. You can also choose to stop on a trusted agent’s fix report. Alerts already on a phone still need to be dismissed.</p>
     <p>Both plans use the RingOps app. Call-style alerts use push notifications. Neither plan includes telephone calls or SMS. Check your phone permissions and run a test before relying on a policy.</p>
     <p>Team renews automatically. <a href="/team#billing">Manage or cancel your subscription</a> before renewal. Team endpoints stop at the end of the paid period. Direct device URLs stay free.</p>
   </div>
