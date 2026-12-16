@@ -18,6 +18,7 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 - **100% Bark API Compatible**: Drop-in replacement for Bark v1 GET/POST URL endpoints (`/:key/:title/:body`) and v2 JSON (`POST /push`), plus encrypted push (`ciphertext` via AES-CBC / AES-GCM).
 - **On-Call Alarm Mode (`mode=alarm`)**: Breaks through Silent mode and Do Not Disturb using platform-native alarm pathways so critical pages are never missed.
 - **Incoming Call Mode (`mode=call` / `call=1`)**: Renders an urgent full-screen incoming-call screen with looping ringtone, caller/service identity, severity badge, one-tap Acknowledge (`ack_url` callback), Snooze, and optional text-to-speech incident readout (`tts=1`).
+- **Native Monitoring Webhooks**: Paste `https://api.ringops.link/hook/<device_key>/<platform>` into OpenStatus, Grafana, Prometheus Alertmanager, Uptime Kuma or Datadog. RingOps reads each tool's own payload. Setup: [ringops.link/integrations](https://ringops.link/integrations).
 - **Self-Hostable Relay**: Run on Cloudflare Workers (KV + D1) or self-host via Bun / Docker with SQLite.
 - **Zero Accounts, Zero Tracking**: No sign-up wall, no ads, no analytics SDKs. Just install, copy your device push URL, and start alerting.
 

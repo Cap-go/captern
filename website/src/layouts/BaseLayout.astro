@@ -15,6 +15,7 @@ const {
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const nav = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/integrations", label: "Integrations" },
   { href: "/api", label: "API" },
   { href: "/self-host", label: "Self-host" },
   { href: "/support", label: "Support" },
@@ -104,6 +105,7 @@ const year = 2026;
         <nav class="footer-links" aria-label="Product">
           <p class="footer-heading">Product</p>
           <a href="/#how-it-works">How it works</a>
+          <a href="/integrations">Integrations</a>
           <a href="/api">API reference</a>
           <a href="/self-host">Self-hosting</a>
         </nav>

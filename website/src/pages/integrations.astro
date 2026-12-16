@@ -1,0 +1,287 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Code from "../components/Code.astro";
+import Toc from "../components/Toc.astro";
+import { GITHUB_URL } from "../config";
+
+const toc = [
+  { href: "#how", label: "How webhooks work" },
+  { href: "#options", label: "Options" },
+  { href: "#openstatus", label: "OpenStatus" },
+  { href: "#grafana", label: "Grafana" },
+  { href: "#alertmanager", label: "Prometheus Alertmanager" },
+  { href: "#uptime-kuma", label: "Uptime Kuma" },
+  { href: "#datadog", label: "Datadog" },
+  { href: "#healthchecks", label: "Healthchecks.io" },
+  { href: "#other", label: "Other tools" },
+];
+
+const hookUrl = `https://api.ringops.link/hook/<device_key>/<platform>`;
+
+const openstatusTest = `curl -X POST "https://api.ringops.link/hook/<device_key>/openstatus" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "monitor": { "id": 1, "name": "API", "url": "https://api.example.com/health" },
+    "cronTimestamp": 1765900800000,
+    "status": "error",
+    "statusCode": 503,
+    "errorMessage": "Service Unavailable"
+  }'`;
+
+const alertmanagerYaml = `receivers:
+  - name: ringops
+    webhook_configs:
+      - url: https://api.ringops.link/hook/<device_key>/alertmanager
+        send_resolved: true
+
+route:
+  receiver: ringops
+  group_by: [alertname]
+  repeat_interval: 1h`;
+
+const alertmanagerLabel = `- alert: CheckoutDown
+  expr: probe_success{job="checkout"} == 0
+  for: 2m
+  labels:
+    ringops_mode: call
+  annotations:
+    summary: Checkout is unreachable`;
+
+const datadogPayload = `{
+  "transition": "$ALERT_TRANSITION",
+  "title": "$EVENT_TITLE",
+  "body": "$TEXT_ONLY_MSG",
+  "cycle_key": "$ALERT_CYCLE_KEY",
+  "alert_id": "$ALERT_ID",
+  "priority": "$ALERT_PRIORITY",
+  "link": "$LINK"
+}`;
+
+const healthchecksDown = `{
+  "device_key": "<device_key>",
+  "title": $NAME_JSON,
+  "subtitle": "Healthchecks.io",
+  "body": "The check is down.",
+  "mode": "alarm"
+}`;
+
+const healthchecksUp = `{
+  "device_key": "<device_key>",
+  "title": $NAME_JSON,
+  "subtitle": "Healthchecks.io",
+  "body": "The check is up again.",
+  "mode": "notification"
+}`;
+
+const genericPush = `curl -X POST "https://api.ringops.link/push" \\
+  -H "Content-Type: application/json" \\
+  -d '{"device_key":"<device_key>","title":"Nightly backup failed","body":"Exit code 2","mode":"alarm"}'`;
+
+const options: [string, string, string][] = [
+  ["mode", "notification, alarm, call", "How firing alerts ring. Defaults to alarm. Recoveries are always plain notifications."],
+  ["resolved", "notify, ignore", "Set to ignore to drop recovery events. Defaults to notify."],
+  ["degraded", "notification, alarm, call", "OpenStatus only: how a degraded monitor rings. Defaults to notification."],
+  ["warn", "notification, alarm, call", "Datadog only: how Warn transitions ring. Defaults to notification."],
+  ["sound", "siren, alarm_urgent, ringtone_classic, ringtone_modern, pager_beep, chime", "Sound for pages."],
+  ["volume", "0 to 10", "Page volume."],
+  ["repeat", "seconds", "How long a page rings. Defaults to 60."],
+  ["snooze", "seconds", "Snooze interval. Defaults to 300."],
+  ["caller", "string", "Caller name shown in call mode."],
+  ["ack_url", "URL", "Webhook that receives a POST when you acknowledge the page."],
+  ["tts", "\"1\"", "Reads the page aloud when you answer it."],
+  ["token", "string", "Self-hosted relays with AUTH_TOKEN only, for tools that cannot send an Authorization header."],
+];
+
+const platforms: [string, string][] = [
+  ["openstatus", "OpenStatus webhook notification channel"],
+  ["grafana", "Grafana Alerting webhook contact point"],
+  ["alertmanager", "Prometheus Alertmanager webhook_config (alias: prometheus)"],
+  ["uptime-kuma", "Uptime Kuma webhook notification (alias: kuma)"],
+  ["datadog", "Datadog Webhooks integration"],
+];
+---
+
+<BaseLayout
+  title="Monitoring integrations: RingOps"
+  description="Webhook URLs for OpenStatus, Grafana, Prometheus Alertmanager, Uptime Kuma and Datadog that ring your phone like an alarm or an incoming call."
+>
+  <header class="page-head">
+    <div class="container">
+      <h1>Monitoring integrations</h1>
+      <p>
+        Paste one URL into your monitoring tool. RingOps reads the tool's own webhook format, so there is no
+        payload to write and no glue service to run.
+      </p>
+    </div>
+  </header>
+
+  <div class="container doc-layout">
+    <Toc items={toc} />
+
+    <article class="prose">
+      <h2 id="how">How webhooks work</h2>
+      <p>Each tool gets its own webhook URL:</p>
+      <Code code={hookUrl} label="Webhook URL" />
+      <p>
+        Copy your device key from the RingOps app (Integrate tab) and use one of these platform names:
+      </p>
+      <table class="params">
+        <thead>
+          <tr><th scope="col">Platform</th><th scope="col">Source</th></tr>
+        </thead>
+        <tbody>
+          {platforms.map(([name, desc]) => (
+            <tr>
+              <td><code>{name}</code></td>
+              <td class="desc">{desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul>
+        <li>
+          <strong>Firing alerts ring.</strong> They ring as an alarm unless you set <code>mode</code>.
+          Each outage gets its own incident ID, and you acknowledge it from the phone.
+        </li>
+        <li>
+          <strong>Recoveries notify quietly.</strong> A recovery sends a plain notification titled
+          "Resolved: …". It does not stop a page that is still ringing, so an outage that recovered on its own
+          still needs someone to acknowledge it.
+        </li>
+        <li>
+          <strong>Repeats stay quiet after you acknowledge.</strong> If the tool resends an alert you already
+          acknowledged (for example, an Alertmanager repeat), the phone does not ring again.
+          A new outage always rings.
+        </li>
+        <li>
+          <strong>Several phones:</strong> put several device keys in the URL, separated by commas:
+          <code>/hook/key1,key2/openstatus</code>.
+        </li>
+      </ul>
+      <p>
+        The relay answers <code>200</code> when the page was delivered, or when it deliberately ignored the event
+        (a pending or maintenance state, for example). It answers <code>400</code> when no device key is registered
+        and <code>502</code> when Apple or Google refused the push, so tools that retry failed webhooks will retry.
+      </p>
+
+      <h2 id="options">Options</h2>
+      <p>Add options to the webhook URL as query parameters, for example <code>?mode=call&amp;sound=ringtone_classic</code>.</p>
+      <table class="params">
+        <thead>
+          <tr><th scope="col">Option</th><th scope="col">Values</th><th scope="col">Description</th></tr>
+        </thead>
+        <tbody>
+          {options.map(([name, type, desc]) => (
+            <tr>
+              <td><code>{name}</code></td>
+              <td class="type">{type}</td>
+              <td class="desc">{desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2 id="openstatus">OpenStatus</h2>
+      <ol>
+        <li>In the OpenStatus dashboard, open <strong>Notifications</strong> and click <strong>Create Notification Channel</strong>.</li>
+        <li>Choose <strong>Webhook</strong>, name it <code>RingOps</code>, and set the URL to <code>https://api.ringops.link/hook/&lt;device_key&gt;/openstatus</code>.</li>
+        <li>Save, then attach the channel to your monitors in each monitor's <strong>Notifications</strong> settings.</li>
+      </ol>
+      <table class="params">
+        <thead>
+          <tr><th scope="col">OpenStatus status</th><th scope="col">What the phone does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>error</code></td><td class="desc">Rings with <code>mode</code> (alarm by default). Title "Down: &lt;monitor&gt;", body with the error, HTTP status, latency and URL.</td></tr>
+          <tr><td><code>degraded</code></td><td class="desc">Notification by default. Add <code>?degraded=alarm</code> to ring for slow responses too.</td></tr>
+          <tr><td><code>recovered</code></td><td class="desc">Notification "Resolved: &lt;monitor&gt;".</td></tr>
+        </tbody>
+      </table>
+      <p>
+        To check the whole path without breaking anything, send a sample OpenStatus payload yourself. You can also
+        point a monitor at <code>https://openstat.us/500</code>, which always fails.
+      </p>
+      <Code code={openstatusTest} label="Test with a sample payload" />
+
+      <h2 id="grafana">Grafana</h2>
+      <ol>
+        <li>Open <strong>Alerting</strong> › <strong>Contact points</strong> and click <strong>Add contact point</strong>.</li>
+        <li>Choose the <strong>Webhook</strong> integration and set the URL to <code>https://api.ringops.link/hook/&lt;device_key&gt;/grafana</code>. Keep the method as POST.</li>
+        <li>Click <strong>Test</strong>: your phone rings with a test alert. Save, then route alerts to the contact point in a notification policy.</li>
+      </ol>
+      <p>
+        Grafana groups alerts, and RingOps sends one page per group. The title comes from the
+        <code>summary</code> annotation or the alert name. The body lists up to six firing alerts. Tapping the page
+        opens the panel, dashboard or alert rule.
+      </p>
+      <p>
+        To ring one alert rule differently from the rest, add the label <code>ringops_mode</code> with
+        <code>notification</code>, <code>alarm</code> or <code>call</code>. When a group has several modes, the
+        strongest one rings.
+      </p>
+
+      <h2 id="alertmanager">Prometheus Alertmanager</h2>
+      <p>Add a webhook receiver. Alertmanager sends recoveries by default (<code>send_resolved: true</code>).</p>
+      <Code code={alertmanagerYaml} label="alertmanager.yml" />
+      <p>
+        Like Grafana, RingOps sends one page per alert group and reads the <code>ringops_mode</code> label from each
+        alert:
+      </p>
+      <Code code={alertmanagerLabel} label="Alerting rule that rings as a call" />
+      <p>
+        <code>repeat_interval</code> resends alerts that are still firing. RingOps rings again for each resend
+        until someone acknowledges the page, then stays quiet. If a new alert joins the group, the phone rings again.
+      </p>
+
+      <h2 id="uptime-kuma">Uptime Kuma</h2>
+      <ol>
+        <li>Open <strong>Settings</strong> › <strong>Notifications</strong> and click <strong>Setup Notification</strong>.</li>
+        <li>Set <strong>Notification Type</strong> to <strong>Webhook</strong> and <strong>Post URL</strong> to <code>https://api.ringops.link/hook/&lt;device_key&gt;/uptime-kuma</code>.</li>
+        <li>Set <strong>Request Body</strong> to <strong>application/json</strong>. RingOps does not read the form-data option.</li>
+        <li>Click <strong>Test</strong> to get a test notification on your phone, then enable the notification on your monitors.</li>
+      </ol>
+      <p>
+        A monitor going down rings with <code>mode</code>. Coming back up sends "Resolved: &lt;monitor&gt;".
+        Pending and maintenance states are ignored. Certificate expiry warnings arrive as plain notifications.
+      </p>
+
+      <h2 id="datadog">Datadog</h2>
+      <ol>
+        <li>Open <strong>Integrations</strong>, install <strong>Webhooks</strong>, and click <strong>New</strong>.</li>
+        <li>Name it <code>ringops</code> and set the URL to <code>https://api.ringops.link/hook/&lt;device_key&gt;/datadog</code>.</li>
+        <li>Turn on <strong>custom payload</strong> and paste the payload below.</li>
+        <li>Mention <code>@webhook-ringops</code> in the message of each monitor that should page you.</li>
+      </ol>
+      <Code code={datadogPayload} label="Custom payload" />
+      <p>
+        Triggered, Re-Triggered, No Data and Renotify ring with <code>mode</code>. Warn rings as a notification
+        unless you add <code>?warn=alarm</code>. Recovered sends "Resolved: …". Every trigger in one alert cycle
+        shares one incident ID (<code>$ALERT_CYCLE_KEY</code>). Datadog's default payload also works: RingOps then
+        reads the transition from the <code>[Triggered]</code> prefix of the title.
+      </p>
+
+      <h2 id="healthchecks">Healthchecks.io</h2>
+      <p>
+        Healthchecks.io lets you write the request body yourself, so use the standard
+        <a href="/api#v2"><code>POST /push</code></a> endpoint. Add a <strong>Webhook</strong> integration, set
+        both URLs to <code>https://api.ringops.link/push</code> with method POST, add the header
+        <code>Content-Type: application/json</code>, and use these request bodies:
+      </p>
+      <Code code={healthchecksDown} label="Request body when a check goes down" />
+      <Code code={healthchecksUp} label="Request body when a check goes up" />
+
+      <h2 id="other">Other tools</h2>
+      <p>
+        Any tool that can send an HTTP request can page you with <a href="/api"><code>POST /push</code> or a GET URL</a>.
+        This includes UptimeRobot, Better Stack, cron jobs, CI pipelines and shell scripts. Set <code>mode</code> to
+        <code>alarm</code> or <code>call</code> to ring. To make repeats of the same outage count as one incident,
+        set <code>incident_id</code>.
+      </p>
+      <Code code={genericPush} label="From a script" />
+      <div class="callout">
+        <strong>Missing a tool?</strong> <a href={`${GITHUB_URL}/issues`} rel="noopener noreferrer">Open an issue on GitHub</a>
+        with a sample webhook payload, and we will add a native adapter.
+      </div>
+    </article>
+  </div>
+</BaseLayout>

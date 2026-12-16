@@ -91,6 +91,36 @@ When `mode` is omitted:
 
 ---
 
+## 3a. Monitoring platform webhooks (`POST /hook/:device_key/:platform`)
+
+Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://ringops.link/integrations>.
+
+| `platform` | Source | Pages on | Resolves on | Incident ID |
+| --- | --- | --- | --- | --- |
+| `openstatus` | OpenStatus webhook notification channel | `error` (and `degraded`, as a notification by default) | `recovered` | `openstatus-<monitor.id>-<status>-<cronTimestamp>` |
+| `grafana` | Grafana Alerting webhook contact point | any firing alert in the group | group `status: resolved` | hash of `groupKey` + firing fingerprints |
+| `alertmanager` (alias `prometheus`) | Alertmanager `webhook_configs` | any firing alert in the group | group `status: resolved` | hash of `groupKey` + firing fingerprints |
+| `uptime-kuma` (alias `kuma`) | Uptime Kuma webhook, `application/json` body | `heartbeat.status` 0 (DOWN) | `heartbeat.status` 1 (UP) | `kuma-<monitor.id>-<heartbeat.time>` |
+| `datadog` | Datadog Webhooks integration | Triggered, Re-Triggered, No Data, Renotify (Warn as a notification) | Recovered | `datadog-<$ALERT_CYCLE_KEY>` |
+
+Recommended Datadog custom payload:
+
+```json
+{"transition":"$ALERT_TRANSITION","title":"$EVENT_TITLE","body":"$TEXT_ONLY_MSG","cycle_key":"$ALERT_CYCLE_KEY","alert_id":"$ALERT_ID","priority":"$ALERT_PRIORITY","link":"$LINK"}
+```
+
+Behaviour:
+
+- Firing events ring with `mode` (default `alarm`). Alertmanager and Grafana alerts can set the mode per alert with the label `ringops_mode`. The strongest mode in a group rings.
+- Recovery events send a separate plain notification titled `Resolved: <name>`, with its own ID, so a page that is still ringing keeps ringing until it is acknowledged. `?resolved=ignore` drops recovery events.
+- A repeat of an incident that was already acknowledged (an Alertmanager `repeat_interval` resend, a retried delivery) returns `200` with `message: "already acknowledged"` and does not ring.
+- Ignored events (Uptime Kuma pending or maintenance, payloads without firing alerts) return `200` with `message: "ignored"`.
+- Query options: `mode`, `resolved`, `degraded` (OpenStatus), `warn` (Datadog), and `sound`, `volume`, `level`, `repeat`, `snooze`, `caller`, `ack_url`, `tts`, `icon`, `group`, which are passed on to pages.
+- Several devices: comma-separate the keys in the path (`/hook/key1,key2/openstatus`).
+- With `AUTH_TOKEN` set, send `Authorization: Bearer <token>`, or add `?token=<token>` for tools that cannot set headers.
+
+---
+
 ## 4. Device, Stream, Diagnostics & Ack Endpoints
 
 - `POST /register` / `GET /register` — Register or update a device (`device_key`/`key`, `device_token`/`devicetoken`, `device_type`: `ios` \| `android`).
@@ -100,7 +130,7 @@ When `mode` is omitted:
 - `GET /ack/:incident_id` — Fetch current incident acknowledgement state.
 - `GET /ping` — `{ "code": 200, "message": "pong", "timestamp": ... }`
 - `GET /healthz` — `200 OK` (`ok`)
-- `GET /info` — Server version, device count, SSE client count, and capabilities.
+- `GET /info` — Server version, device count, SSE client count, and capabilities (including `webhook_platforms`).
 
 ---
 

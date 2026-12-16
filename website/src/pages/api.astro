@@ -92,6 +92,7 @@ const ringopsFields: [string, string, string][] = [
       <p>
         Send alerts to the hosted relay at <code>https://api.ringops.link</code> or to your own relay.
         The relay accepts every Bark v1 and v2 request, plus extra fields for alarms, calls and acknowledgement.
+        To connect a monitoring tool with no code, see <a href="/integrations">Integrations</a>.
       </p>
     </div>
   </header>
@@ -164,6 +165,10 @@ const ringopsFields: [string, string, string][] = [
           <tr><th scope="col">Endpoint</th><th scope="col">Description</th></tr>
         </thead>
         <tbody>
+          <tr>
+            <td><code>POST /hook/:device_key/:platform</code></td>
+            <td class="desc">Takes a monitoring tool's own webhook payload (<code>openstatus</code>, <code>grafana</code>, <code>alertmanager</code>, <code>uptime-kuma</code>, <code>datadog</code>). See <a href="/integrations">Integrations</a>.</td>
+          </tr>
           <tr>
             <td><code>POST /register</code><br /><code>GET /register</code></td>
             <td class="desc">Registers or updates a device. Takes <code>device_key</code> (or <code>key</code>), <code>device_token</code> (or <code>devicetoken</code>) and <code>device_type</code> set to <code>ios</code> or <code>android</code>.</td>

@@ -1,5 +1,6 @@
 import { sendApnsPush } from "./apns";
 import { resolveFcmCredentials, sendFcmPush } from "./fcm";
+import { HOOK_PLATFORMS, hookEventToPush, parseHookEvent, resolveHookPlatform } from "./hooks";
 import { normalizePushPayload, parseV1Path, safeDecodeSegment } from "./normalize";
 import { StreamHub } from "./stream";
 import { renderTestError, renderTestPage } from "./testpage";
@@ -254,6 +255,48 @@ export function createAppHandler(options: AppRouterOptions) {
 
   let testScheduler: TestScheduler;
 
+  async function handleHookRoute(request: Request, url: URL, pathname: string): Promise<Response> {
+    const parts = pathname.slice("/hook/".length).split("/").map(safeDecodeSegment);
+    const platform = parts.length === 2 ? resolveHookPlatform(parts[1]) : null;
+    if (!parts[0] || !platform) {
+      return jsonResponse(
+        { code: 404, message: `use /hook/:device_key/:platform with a platform of ${HOOK_PLATFORMS.join(", ")}` },
+        404,
+      );
+    }
+    if (request.method !== "POST" && request.method !== "PUT") {
+      return jsonResponse({ code: 405, message: "method not allowed, send the webhook with POST" }, 405);
+    }
+    // Platforms that cannot set an Authorization header can pass ?token= instead.
+    const token = url.searchParams.get("token");
+    const authorized =
+      checkAuth(request, env, false) ||
+      (token !== null && checkAuth(new Request(url, { headers: { authorization: `Bearer ${token}` } }), env, false));
+    if (!authorized) {
+      return jsonResponse({ code: 401, message: "unauthorized" }, 401);
+    }
+
+    const query = queryParamsToRecord(url);
+    const body = await parseRequestBody(request);
+    const event = await parseHookEvent(platform, body, query);
+    if (event.kind === "ignore") {
+      return jsonResponse({ code: 200, message: "ignored", data: { platform, reason: event.reason } });
+    }
+    if (event.kind === "page") {
+      // A repeat of an incident someone already acknowledged (an Alertmanager repeat_interval
+      // resend, a retried delivery) must not ring again.
+      const existing = await store.getIncident(event.incident_id);
+      if (existing?.status === "acknowledged") {
+        return jsonResponse({
+          code: 200,
+          message: "already acknowledged",
+          data: { platform, incident_id: event.incident_id, acked_by: existing.acked_by, acked_at: existing.acked_at },
+        });
+      }
+    }
+    return dispatchPush(hookEventToPush(event, platform, parts[0], query));
+  }
+
   async function handleTestRoute(request: Request, url: URL, pathname: string): Promise<Response> {
     const parts = pathname.slice("/test/".length).split("/").map(safeDecodeSegment);
     const deviceKey = parts[0];
@@ -367,6 +410,7 @@ export function createAppHandler(options: AppRouterOptions) {
           batch_push: true,
           oncall_modes: ["notification", "alarm", "call"],
           sse_stream: true,
+          webhook_platforms: HOOK_PLATFORMS,
           apns_configured: Boolean(env.APNS_KEY_ID && env.APNS_TEAM_ID && env.APNS_P8_KEY),
           fcm_configured: Boolean(resolveFcmCredentials(env)),
         },
@@ -552,6 +596,11 @@ export function createAppHandler(options: AppRouterOptions) {
           },
         });
       }
+    }
+
+    // Monitoring platform webhooks: POST /hook/:device_key/:platform
+    if (pathname.startsWith("/hook/")) {
+      return handleHookRoute(request, url, pathname);
     }
 
     // Auth check for push endpoints
