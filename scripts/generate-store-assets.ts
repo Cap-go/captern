@@ -352,18 +352,18 @@ function generateFeatureGraphic(masterUri: string): void {
 function generateSocialPreview(): void {
   const images = join(ROOT, "website/public/images");
   const landscape = runOrThrow([
-    "magick", join(images, "beacon.webp"), "-resize", "x640", "png:-",
+    "magick", join(images, "lighthouse.webp"), "-resize", "x640", "png:-",
   ]).toString("base64");
-  const mark = readFileSync(join(images, "mark.svg")).toString("base64");
+  const mark = readFileSync(join(images, "lighthouse-mark.svg")).toString("base64");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
       width="1280" height="640" font-family="Helvetica Neue, Arial, sans-serif" fill="#fff">
     <image width="1280" height="640" preserveAspectRatio="xMaxYMid slice"
       xlink:href="data:image/png;base64,${landscape}" />
     <defs>
       <linearGradient id="shade">
-        <stop offset="0" stop-color="#01040d" stop-opacity=".45" />
-        <stop offset=".48" stop-color="#01040d" stop-opacity=".62" />
-        <stop offset=".7" stop-color="#01040d" stop-opacity="0" />
+        <stop offset="0" stop-color="#071e5d" stop-opacity=".45" />
+        <stop offset=".48" stop-color="#071e5d" stop-opacity=".62" />
+        <stop offset=".7" stop-color="#071e5d" stop-opacity="0" />
       </linearGradient>
     </defs>
     <rect width="1280" height="640" fill="url(#shade)" />
@@ -373,12 +373,12 @@ function generateSocialPreview(): void {
       <text x="74" y="307">On-call alerts that</text>
       <text x="74" y="405">wake you up<tspan fill="#ff484f">.</tspan></text>
     </g>
-    <text x="80" y="518" fill="#c5d0e1" font-size="32" letter-spacing="-0.6">Open-source pager for iPhone and Android</text>
+    <text x="80" y="485" fill="#ffffff" font-size="32" letter-spacing="-0.6">Open-source pager for iPhone and Android</text>
   </svg>`;
 
   const preview = "store/assets/github-social-preview.png";
   renderSvgToPng(svg, 1280, 640, preview);
-  copyFileSync(join(ROOT, preview), join(images, "ringops-beacon.png"));
+  copyFileSync(join(ROOT, preview), join(images, "ringops-lighthouse.png"));
 }
 
 // ============================================================================

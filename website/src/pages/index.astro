@@ -13,7 +13,13 @@ import Shield from "heroicons/24/outline/shield-check.svg";
 import Source from "heroicons/24/outline/code-bracket.svg";
 import Phone from "heroicons/24/outline/device-phone-mobile.svg";
 import Arrow from "heroicons/20/solid/arrow-right.svg";
-import Signal from "heroicons/24/outline/signal.svg";
+import Copy from "heroicons/24/outline/square-2-stack.svg";
+
+const examples = [
+  { label: "OpenStatus", value: "https://api.ringops.link/hook/<device_key>/openstatus", guide: "/docs/integrations/openstatus" },
+  { label: "Grafana", value: "https://api.ringops.link/hook/<device_key>/grafana", guide: "/docs/integrations/grafana" },
+  { label: "cURL", value: 'curl "https://api.ringops.link/<device_key>/Outage?mode=alarm"', guide: "/docs/api#v1" },
+];
 
 const fullCurl = `curl -X POST "https://api.ringops.link/push" \\
   -H "Content-Type: application/json" \\
@@ -48,17 +54,40 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
 
 <BaseLayout title="RingOps: on-call alarms for iPhone and Android">
   <section class="hero">
-    <img class="landscape" src="/images/beacon.webp" alt="" fetchpriority="high" />
+    <img class="landscape" src="/images/lighthouse.webp" alt="" fetchpriority="high" />
     <div class="container hero-copy">
-      <p class="eyebrow"><Signal aria-hidden="true" /> Open-source on-call pager</p>
-      <h1>On-call alerts that<br />wake you up<span>.</span></h1>
-      <p class="hero-lead">Turn a webhook into a lock-screen alarm on iPhone or Android. Keep chat muted and let critical incidents ring through.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary" href="#download">Get RingOps <Arrow aria-hidden="true" /></a>
-        <a class="btn btn-secondary" href="/docs/integrations">Explore integrations</a>
+      <h1>On-call alerts that<br />wake you up.</h1>
+      <p class="hero-lead">Turn a webhook into a ringing alarm on iPhone or Android. Page your own phone for free or escalate to your team.</p>
+      <div class="hero-example">
+        <div class="example-choices" role="group" aria-label="Webhook examples">
+          {examples.map(({ label, value, guide }, index) => (
+            <button type="button" aria-pressed={index === 0 ? "true" : "false"} data-example={value} data-guide={guide}>{label}</button>
+          ))}
+        </div>
+        <div class="example-line">
+          <code aria-live="polite">{examples[0].value}</code>
+          <button type="button" class="copy-btn" data-copy={examples[0].value} aria-label="Copy example"><Copy aria-hidden="true" /><span>Copy</span></button>
+        </div>
+        <div class="example-links">
+          <a href={examples[0].guide}>Setup guide <Arrow aria-hidden="true" /></a>
+          <a href="/docs/integrations">All integrations</a>
+        </div>
       </div>
     </div>
   </section>
+  <script>
+    const example = document.querySelector<HTMLElement>(".hero-example")!;
+    const choices = example.querySelectorAll<HTMLButtonElement>("[data-example]");
+    const copy = example.querySelector<HTMLButtonElement>(".copy-btn")!;
+    choices.forEach(button => button.addEventListener("click", () => {
+      choices.forEach(option => option.setAttribute("aria-pressed", String(option === button)));
+      example.querySelector("code")!.textContent = button.dataset.example!;
+      example.querySelector("a")!.href = button.dataset.guide!;
+      copy.dataset.copy = button.dataset.example!;
+      copy.classList.remove("is-copied");
+      copy.querySelector("span")!.textContent = "Copy";
+    }));
+  </script>
 
   <section class="project-band" aria-labelledby="projects-heading">
     <div class="container">
