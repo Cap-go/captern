@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.NotificationsOff
+import app.capgo.ringops.ui.components.BeaconBanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import app.capgo.ringops.ui.components.PrimaryButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,11 +98,11 @@ fun IncidentsScreen(state: AppState) {
             }
         ) {
             if (open.isNotEmpty()) {
-                item { SectionHeader("Open") }
+                item { SectionHeader("Open (${open.size})") }
                 items(open, key = { it.id }) { alert -> SwipeRow(state, alert) }
             }
             if (history.isNotEmpty()) {
-                item { SectionHeader("Acknowledged") }
+                item { SectionHeader("Acknowledged (${history.size})") }
                 items(history, key = { it.id }) { alert -> SwipeRow(state, alert) }
             }
         }
@@ -141,27 +140,17 @@ fun IncidentsScreen(state: AppState) {
 @Composable
 private fun EmptyState(onTest: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 96.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Icon(
-            Icons.Outlined.NotificationsOff,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp)
-        )
-        Text("No incidents", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        BeaconBanner()
+        Text("No incidents yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(
-            "Pages sent to your push URL show up here. Copy the URL from Integrate, or send a test page to check that this phone rings.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            "Connect a monitor in Integrate, or send a test page to check that this phone rings.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(4.dp))
-        OutlinedButton(onClick = onTest) { Text("Send a test page") }
+        PrimaryButton("Send a test page", onClick = onTest)
     }
 }
 
@@ -245,11 +234,12 @@ private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
                 modifier = Modifier.size(22.dp)
             )
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        alert.title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        if (alert.isTest) "Ring test" else alert.mode.shortName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (alert.isAcknowledged) MaterialTheme.colorScheme.onSurfaceVariant else alarmColor(),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -263,6 +253,8 @@ private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
                         maxLines = 1
                     )
                 }
+                Text(alert.title, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (alert.body.isNotBlank()) {
                     Text(
                         alert.body,
@@ -271,9 +263,6 @@ private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-                if (alert.isTest) {
-                    Text("Ring test", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

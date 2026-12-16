@@ -4,6 +4,7 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -71,6 +72,19 @@ fun okColor(): Color = RingOpsColors.ok(isDark())
 
 @Composable
 fun warningColor(): Color = RingOpsColors.warning(isDark())
+
+@Composable
+fun BeaconBanner() {
+    Box(Modifier.fillMaxWidth().aspectRatio(2.5f).clip(RoundedCornerShape(20.dp))) {
+        Image(painterResource(R.drawable.beacon), contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize())
+        Row(Modifier.align(Alignment.BottomStart).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BrandMark(32.dp)
+            Text("RingOps", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+    }
+}
 
 @Composable
 fun BrandMark(size: Dp = 56.dp) {

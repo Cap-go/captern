@@ -56,7 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.capgo.ringops.AppState
 import app.capgo.ringops.AppState.NotificationPermission
 import app.capgo.ringops.receivedTestAlert
-import app.capgo.ringops.ui.components.BrandMark
+import app.capgo.ringops.ui.components.BeaconBanner
 import app.capgo.ringops.ui.components.Fact
 import app.capgo.ringops.ui.components.PrimaryButton
 import app.capgo.ringops.ui.components.SecondaryButton
@@ -127,7 +127,7 @@ fun OnboardingScreen(state: AppState) {
                     .verticalScroll(rememberScrollState())
                     .then(if (step == Step.WELCOME) Modifier.statusBarsPadding() else Modifier)
                     .padding(horizontal = 24.dp)
-                    .padding(top = if (step == Step.WELCOME) 64.dp else 28.dp, bottom = 24.dp)
+                    .padding(top = if (step == Step.WELCOME) 16.dp else 28.dp, bottom = 24.dp)
                     .widthIn(max = 560.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -155,19 +155,19 @@ fun OnboardingScreen(state: AppState) {
 
 @Composable
 private fun Welcome() {
-    BrandMark(size = 72.dp)
-    Text("Get paged when production breaks.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+    BeaconBanner()
+    Text("On call, even when your screen is off.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
     Text(
-        "RingOps gives this phone a private push URL. When your monitoring calls it, the phone rings like an alarm or an incoming call, even when it is locked and RingOps is closed.",
+        "Your monitoring can ring this phone with an alarm or a call-style alert. No account needed.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 8.dp)) {
         Fact(Icons.Outlined.NotificationsActive, "Allow notifications and full-screen alerts. We explain each one before Android asks.")
         Fact(Icons.Outlined.Lock, "Send a test page and check that it rings with the app closed.")
-        Fact(Icons.Outlined.Link, "Copy your push URL into Grafana, Alertmanager, Uptime Kuma or any webhook.")
+        Fact(Icons.Outlined.Link, "Connect OpenStatus, Grafana or another monitor in Integrate.")
     }
-    Text("Setup takes about two minutes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Keep your push URL private. Anyone with it can page you.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

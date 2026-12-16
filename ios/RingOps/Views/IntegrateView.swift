@@ -5,6 +5,17 @@ struct IntegrateView: View {
     @EnvironmentObject private var appState: AppState
     @State private var copied: String?
 
+    @State private var showKey = false
+
+    @ViewBuilder
+    private func preview(_ value: String) -> some View {
+        if showKey {
+            Text(value).textSelection(.enabled)
+        } else {
+            Text(value.replacingOccurrences(of: appState.settings.deviceKey, with: "••••••••"))
+        }
+    }
+
     private var quickURL: String {
         "\(appState.pushURL)/Database%20down/Primary%20is%20not%20responding?mode=alarm"
     }
@@ -27,10 +38,17 @@ struct IntegrateView: View {
         NavigationStack {
             List {
                 Section {
-                    Text(appState.pushURL)
+                    preview(appState.pushURL)
                         .font(.callout.monospaced())
-                        .textSelection(.enabled)
+                        .privacySensitive()
                         .padding(.vertical, 4)
+                    Button {
+                        showKey.toggle()
+                    } label: {
+                        Label(showKey ? "Hide device key" : "Show device key", systemImage: showKey ? "eye.slash" : "eye")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.borderless)
                     HStack(spacing: 12) {
                         Button {
                             copy(appState.pushURL, label: "push URL")
@@ -46,9 +64,9 @@ struct IntegrateView: View {
                         }
                     }
                 } header: {
-                    Text("Your push URL")
+                    Label("Private push URL", systemImage: "lock")
                 } footer: {
-                    Text("Anyone with this URL can page this iPhone. Keep it in your monitoring tool's secrets. If it leaks, rotate the device key in Settings.")
+                    Text("Copy and Share include the full key. Anyone with this URL can page this iPhone. Keep it in your monitoring tool's secrets. If it leaks, rotate the device key in Settings.")
                 }
 
                 Section {
@@ -74,6 +92,9 @@ struct IntegrateView: View {
                     FieldRow(name: "ack_url", detail: "Called with a POST when someone acknowledges")
                     FieldRow(name: "caller", detail: "Name shown for call pages")
                     FieldRow(name: "url", detail: "Runbook or dashboard link on the incident screen")
+                    Link(destination: URL(string: "https://ringops.link/integrations")!) {
+                        Label("Monitoring integrations", systemImage: "link")
+                    }
                     Link(destination: URL(string: "https://ringops.link/api")!) {
                         Label("Full API reference", systemImage: "book")
                     }
@@ -81,15 +102,16 @@ struct IntegrateView: View {
             }
             .listStyle(.insetGrouped)
             .navigationTitle("Integrate")
+            .onDisappear { showKey = false }
         }
     }
 
     private func snippet(_ text: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(text)
+                preview(text)
                     .font(.footnote.monospaced())
-                    .textSelection(.enabled)
+                    .privacySensitive()
                     .fixedSize()
                     .padding(.vertical, 4)
             }

@@ -3,14 +3,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Code from "../components/Code.astro";
 import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL } from "../config";
 
-const heroCurl = `curl https://api.ringops.link/push \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "device_key": "<your-device-key>",
-    "title": "SEV-1: Production API down",
-    "body": "HTTP 503 for 2 minutes on api.example.com",
-    "mode": "alarm"
-  }'`;
+import Shield from "heroicons/24/outline/shield-check.svg";
+import Source from "heroicons/24/outline/code-bracket.svg";
+import Server from "heroicons/24/outline/server-stack.svg";
+import Arrow from "heroicons/20/solid/arrow-right.svg";
+import Signal from "heroicons/24/outline/signal.svg";
 
 const fullCurl = `curl -X POST "https://api.ringops.link/push" \\
   -H "Content-Type: application/json" \\
@@ -50,81 +47,50 @@ curl http://localhost:8080/healthz`;
 
 <BaseLayout title="RingOps: on-call alarms for iPhone and Android">
   <section class="hero">
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <h1>Your phone rings when production breaks.</h1>
-        <p class="hero-lead">
-          RingOps is an on-call pager app for iPhone and Android. Your monitoring sends one HTTP request
-          and the phone rings like an alarm or an incoming call, even with the app closed, the screen locked,
-          or Silent and Focus turned on.
-        </p>
-        <div class="btn-row">
-          <a class="btn btn-primary" href={IOS_URL}>{IOS_LABEL}</a>
-          <a class="btn btn-secondary" href={GITHUB_URL} rel="noopener noreferrer">View source on GitHub</a>
-        </div>
-        <ul class="hero-facts">
-          <li>
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Free and MIT licensed
-          </li>
-          <li>
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            No account or sign-up
-          </li>
-          <li>
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Works with Bark URLs
-          </li>
-        </ul>
-      </div>
-
-      <div class="demo" aria-label="Example: one request from your monitoring rings the phone">
-        <Code code={heroCurl} label="Your monitoring sends" />
-        <div class="demo-out">
-          <p class="demo-label">Your phone shows</p>
-          <div class="alarm" role="img" aria-label="Alarm on the phone: SEV-1 Production API down, with Acknowledge and Snooze buttons">
-            <div class="alarm-meta">
-              <img src="/images/mark.svg" alt="" width="20" height="20" />
-              <strong>RingOps</strong>
-              <span class="alarm-tag"><span class="alarm-dot"></span>Alarm</span>
-              <time>now</time>
-            </div>
-            <p class="alarm-title">SEV-1: Production API down</p>
-            <p class="alarm-body">HTTP 503 for 2 minutes on api.example.com</p>
-            <div class="alarm-actions" aria-hidden="true">
-              <span class="ack">Acknowledge</span>
-              <span class="snooze">Snooze 5 min</span>
-            </div>
-          </div>
-        </div>
+    <img class="landscape" src="/images/beacon.webp" alt="" fetchpriority="high" />
+    <div class="container hero-copy">
+      <p class="eyebrow"><Signal aria-hidden="true" /> Open-source on-call pager</p>
+      <h1>On-call alerts that<br />wake you up<span>.</span></h1>
+      <p class="hero-lead">Turn a webhook into a ringing alarm or call-style alert on your iPhone or Android, even when the screen is locked.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="#download">Get RingOps <Arrow aria-hidden="true" /></a>
+        <a class="btn btn-secondary" href="/integrations">Explore integrations</a>
       </div>
     </div>
   </section>
+
+  <div class="assurances">
+    <div class="container">
+      <a href="/privacy"><Shield aria-hidden="true" />No account or tracking</a>
+      <a href={GITHUB_URL}><Source aria-hidden="true" />MIT licensed</a>
+      <a href="/self-host"><Server aria-hidden="true" />Self-hostable</a>
+    </div>
+  </div>
 
   <section class="section" id="how-it-works">
     <div class="container">
       <div class="section-head">
         <h2>How it works</h2>
-        <p>Setup takes three steps. There is no server to run unless you want your own.</p>
+        <p>Connect a monitor in three steps using the hosted relay or your own server.</p>
       </div>
 
       <ol class="steps">
         <li class="step">
-          <h3>Install the app and allow alarms</h3>
+          <h3>Enable alerts</h3>
           <p>
             Open RingOps on your phone and grant the permissions it asks for. On iPhone that means
-            notifications and alarms. On Android it means notifications, full-screen alerts and Do Not Disturb access.
+            notifications and alarms. On Android, allow notifications and full-screen alerts.
           </p>
         </li>
         <li class="step">
-          <h3>Copy your push URL</h3>
-          <p>The app gives your phone a random device key. Your push URL looks like this:</p>
+          <h3>Find your device key</h3>
+          <p>In Integrate, tap Show device key and copy the key from your push URL. Keep it private.</p>
           <span class="url">https://api.ringops.link/<b>&lt;device_key&gt;</b></span>
         </li>
         <li class="step">
-          <h3>Call it from your monitoring</h3>
+          <h3>Connect your monitor</h3>
           <p>
-            Add it as a webhook in <a href="/integrations">OpenStatus, Grafana, Alertmanager, Uptime Kuma
+            Follow the webhook guide for <a href="/integrations">OpenStatus, Grafana, Alertmanager, Uptime Kuma
             or Datadog</a>, or call it from a cron job or shell script with <code>curl</code>.
           </p>
         </li>
@@ -177,7 +143,7 @@ curl http://localhost:8080/healthz`;
             <th scope="row">Alarm <code>mode=alarm</code></th>
             <td>The phone rings until you acknowledge or snooze it, or until it times out.</td>
             <td data-label="iPhone">A system alarm through AlarmKit on iOS 26 and later, which rings through Silent and Focus.</td>
-            <td data-label="Android">Plays on the alarm audio stream, bypasses Do Not Disturb, and opens full screen on the lock screen.</td>
+            <td data-label="Android">Uses alarm volume and can open full screen when locked. Do Not Disturb settings may silence alarms.</td>
           </tr>
           <tr>
             <th scope="row">Call <code>mode=call</code></th>
@@ -226,7 +192,6 @@ curl http://localhost:8080/healthz`;
         <ul class="checks">
           <li><strong>Cloudflare Workers</strong> with KV and D1, or <strong>Docker and Bun</strong> with SQLite.</li>
           <li><strong>Bark compatible.</strong> Existing Bark v1 URLs and v2 JSON requests work without changes.</li>
-          <li><strong>No Google Play Services needed.</strong> Android can receive alerts over a direct stream from your relay.</li>
           <li><strong>Optional auth.</strong> Protect push routes on your relay with a token.</li>
         </ul>
         <div class="btn-row">
@@ -256,7 +221,7 @@ curl http://localhost:8080/healthz`;
           <dd>Titles, bodies and incident details live on your device, and you can clear them at any time.</dd>
         </div>
         <div>
-          <dt>Optional end-to-end encryption</dt>
+          <dt>Optional encryption on iPhone</dt>
           <dd>Send an AES-CBC or AES-GCM encrypted payload and only the phone with the key can read it.</dd>
         </div>
         <div>
@@ -268,7 +233,7 @@ curl http://localhost:8080/healthz`;
     </div>
   </section>
 
-  <section class="cta">
+  <section class="cta" id="download">
     <div class="container cta-inner">
       <div>
         <h2>Test it on your phone</h2>
@@ -278,7 +243,7 @@ curl http://localhost:8080/healthz`;
         </p>
       </div>
       <div class="btn-row">
-        <a class="btn btn-primary" href={IOS_URL}>{IOS_LABEL}</a>
+        <a class="btn btn-secondary" href={IOS_URL}>{IOS_LABEL}</a>
         <a class="btn btn-secondary" href={ANDROID_URL} rel="noopener noreferrer">Build for Android</a>
       </div>
     </div>

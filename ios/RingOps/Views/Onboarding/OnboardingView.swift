@@ -26,7 +26,7 @@ struct OnboardingView: View {
             ScrollView {
                 content
                     .padding(.horizontal, 24)
-                    .padding(.top, step == .welcome ? 72 : 32)
+                    .padding(.top, step == .welcome ? 16 : 32)
                     .padding(.bottom, 24)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
@@ -82,20 +82,20 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 20) {
-            BrandMark(size: 72)
-            Text("Get paged when production breaks.")
+            BeaconBanner()
+            Text("On call, even when your screen is off.")
                 .font(.largeTitle.weight(.bold))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("RingOps gives this iPhone a private push URL. When your monitoring calls it, the phone rings like an alarm or an incoming call, even when it is locked and RingOps is closed.")
+            Text("Your monitoring can ring this iPhone with an alarm or a call-style alert. No account needed.")
                 .font(.body)
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 14) {
                 Fact(symbol: "bell.badge", text: "Allow notifications and alarms. We explain each one before iOS asks.")
                 Fact(symbol: "lock.iphone", text: "Send a test page and check that it rings with the app closed.")
-                Fact(symbol: "link", text: "Copy your push URL into Grafana, Alertmanager, Uptime Kuma or any webhook.")
+                Fact(symbol: "link", text: "Connect OpenStatus, Grafana or another monitor in Integrate.")
             }
             .padding(.top, 8)
-            Text("Setup takes about two minutes.")
+            Text("Keep your push URL private. Anyone with it can page you.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

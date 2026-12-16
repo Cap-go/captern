@@ -71,25 +71,29 @@ struct IncidentsView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No incidents", systemImage: "bell.slash")
-        } description: {
-            Text("Pages sent to your push URL show up here. Copy the URL from Integrate, or send a test page to check that this iPhone rings.")
-        } actions: {
-            Button("Send a test page") { showingTest = true }
-                .buttonStyle(.bordered)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                BeaconBanner()
+                Text("No incidents yet").font(.title2.weight(.semibold))
+                Text("Connect a monitor in Integrate, or send a test page to check that this iPhone rings.")
+                    .foregroundStyle(.secondary)
+                Button("Send a test page") { showingTest = true }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+            .padding(20)
+            .frame(maxWidth: 560)
         }
     }
 
     private var list: some View {
         List {
             if !open.isEmpty {
-                Section("Open") {
+                Section("Open (\(open.count))") {
                     ForEach(open) { row($0) }
                 }
             }
             if !history.isEmpty {
-                Section("Acknowledged") {
+                Section("Acknowledged (\(history.count))") {
                     ForEach(history) { row($0) }
                 }
             }
@@ -135,31 +139,28 @@ private struct IncidentRow: View {
                 .font(.body)
                 .foregroundStyle(alert.isAcknowledged ? Color.secondary : Theme.alarm)
                 .frame(width: 24, height: 24)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(alert.title)
-                        .font(.body.weight(.semibold))
-                        .lineLimit(1)
+                    Text(alert.isTest ? "Ring test" : alert.mode.shortName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(alert.isAcknowledged ? Color.secondary : Theme.alarm)
                     Spacer(minLength: 8)
                     Text(alert.createdAt, format: .relative(presentation: .named))
-                        .font(.footnote)
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
+                Text(alert.title)
+                    .font(.headline)
+                    .lineLimit(2)
                 if !alert.body.isEmpty {
                     Text(alert.body)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                if alert.isTest {
-                    Text("Ring test")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(alert.isAcknowledged ? "Acknowledged" : "Open incident")

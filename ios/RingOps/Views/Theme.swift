@@ -8,13 +8,13 @@ enum Theme {
     static let ink = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1)
-            : UIColor(red: 0.07, green: 0.09, blue: 0.14, alpha: 1)
+            : UIColor(red: 0.045, green: 0.105, blue: 0.19, alpha: 1)
     })
 
     /// Text on top of an `ink` fill.
     static let onInk = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.07, green: 0.09, blue: 0.14, alpha: 1)
+            ? UIColor(red: 0.045, green: 0.105, blue: 0.19, alpha: 1)
             : .white
     })
 
@@ -27,6 +27,24 @@ enum Theme {
 
     static let ok = Color(UIColor.systemGreen)
     static let warning = Color(UIColor.systemOrange)
+}
+
+struct BeaconBanner: View {
+    var body: some View {
+        Color.black
+            .aspectRatio(2.5, contentMode: .fit)
+            .overlay {
+                Image("Beacon").resizable().scaledToFill()
+            }
+            .overlay(alignment: .bottomLeading) {
+                HStack(spacing: 8) {
+                    BrandMark(size: 32)
+                    Text("RingOps").font(.headline).foregroundStyle(.white)
+                }
+                .padding(16)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
 }
 
 struct BrandMark: View {
@@ -48,10 +66,10 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(Theme.onInk)
             .background(Theme.ink.opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 }
 
@@ -59,10 +77,10 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(Theme.ink)
             .background(Color(UIColor.secondarySystemFill).opacity(configuration.isPressed ? 0.6 : 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 }
 

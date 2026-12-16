@@ -15,6 +15,8 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ fun IntegrateScreen(state: AppState) {
     val context = LocalContext.current
     val settings by state.settings.collectAsStateWithLifecycle()
     val pushUrl = RelayUrls.pushUrl(settings.baseUrl, settings.deviceKey)
+    var showKey by remember(settings.deviceKey) { mutableStateOf(false) }
     var copied by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(copied) {
         if (copied != null) {
@@ -62,14 +65,17 @@ fun IntegrateScreen(state: AppState) {
 
     TabPage(title = "Integrate") {
         item {
-            SectionHeader("Your push URL")
+            SectionHeader("Private push URL")
             SectionCard {
-                SelectionContainer {
-                    Text(
-                        pushUrl,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
+                KeyPreview(
+                    pushUrl, settings.deviceKey, showKey,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                TextButton(onClick = { showKey = !showKey }) {
+                    Icon(if (showKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (showKey) "Hide device key" else "Show device key")
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                     OutlinedButton(onClick = { copy("push URL", pushUrl) }) {
@@ -89,7 +95,7 @@ fun IntegrateScreen(state: AppState) {
                 }
             }
             SectionFooter(
-                "Anyone with this URL can page this phone. Keep it in your monitoring tool's secrets. If it leaks, rotate the device key in Settings."
+                "Copy and Share include the full key. Anyone with this URL can page this phone. Keep it in your monitoring tool's secrets. If it leaks, rotate the device key in Settings."
             )
         }
         item {
@@ -98,6 +104,8 @@ fun IntegrateScreen(state: AppState) {
                 text = RelayUrls.quickTestUrl(settings.baseUrl, settings.deviceKey),
                 label = "GET URL",
                 copied = copied == "GET URL",
+                deviceKey = settings.deviceKey,
+                showKey = showKey,
                 onCopy = ::copy
             )
             SectionFooter("Path segments are the title and body. Add ?mode=alarm or ?mode=call to ring instead of a plain notification.")
@@ -108,6 +116,8 @@ fun IntegrateScreen(state: AppState) {
                 text = RelayUrls.curlCommand(settings.baseUrl, settings.deviceKey),
                 label = "cURL",
                 copied = copied == "cURL",
+                deviceKey = settings.deviceKey,
+                showKey = showKey,
                 onCopy = ::copy
             )
             SectionFooter("Compatible with Bark clients. Send the same incident_id again to update an alert instead of creating a new one.")
@@ -134,6 +144,9 @@ fun IntegrateScreen(state: AppState) {
                     }
                     HorizontalDivider()
                 }
+                TextButton(onClick = { SystemIntents.openUrl(context, "https://ringops.link/integrations") }) {
+                    Text("Monitoring integrations")
+                }
                 TextButton(
                     onClick = { SystemIntents.openUrl(context, "https://ringops.link/api") },
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -148,18 +161,37 @@ fun IntegrateScreen(state: AppState) {
 }
 
 @Composable
-private fun Snippet(text: String, label: String, copied: Boolean, onCopy: (String, String) -> Unit) {
+private fun KeyPreview(
+    text: String,
+    deviceKey: String,
+    showKey: Boolean,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier,
+    softWrap: Boolean = true
+) {
+    if (showKey) {
+        SelectionContainer { Text(text, style = style, softWrap = softWrap, modifier = modifier) }
+    } else {
+        Text(text.replace(deviceKey, "••••••••"), style = style, softWrap = softWrap, modifier = modifier)
+    }
+}
+
+@Composable
+private fun Snippet(
+    text: String,
+    label: String,
+    copied: Boolean,
+    deviceKey: String,
+    showKey: Boolean,
+    onCopy: (String, String) -> Unit
+) {
     SectionCard {
-        SelectionContainer {
-            Text(
-                text,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                softWrap = false,
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 12.dp)
-            )
-        }
+        KeyPreview(
+            text, deviceKey, showKey,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            softWrap = false,
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 12.dp)
+        )
         TextButton(onClick = { onCopy(label, text) }, modifier = Modifier.padding(bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))

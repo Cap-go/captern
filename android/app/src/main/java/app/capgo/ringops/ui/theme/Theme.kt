@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
  * for open incidents and the alarm state. Mirrors the iOS app's Theme.swift.
  */
 object RingOpsColors {
-    val InkLight = Color(0xFF121724)
+    val InkLight = Color(0xFF0B1B30)
     val InkDark = Color(0xFFF0F2F7)
     private val AlarmLight = Color(0xFFC4302B)
     private val AlarmDark = Color(0xFFF05C54)
@@ -29,21 +29,21 @@ object RingOpsColors {
 private val LightColors = lightColorScheme(
     primary = RingOpsColors.InkLight,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE6E8EE),
+    primaryContainer = Color(0xFFDFE8F4),
     onPrimaryContainer = RingOpsColors.InkLight,
     secondary = Color(0xFF4A5060),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE6E8EE),
+    secondaryContainer = Color(0xFFDFE8F4),
     onSecondaryContainer = RingOpsColors.InkLight,
     tertiary = Color(0xFF4A5060),
     error = RingOpsColors.alarm(false),
     onError = Color.White,
-    background = Color(0xFFF6F7F9),
+    background = Color(0xFFF3F6FA),
     onBackground = RingOpsColors.InkLight,
-    surface = Color(0xFFF6F7F9),
+    surface = Color(0xFFF3F6FA),
     onSurface = RingOpsColors.InkLight,
-    surfaceVariant = Color(0xFFE6E8EE),
-    onSurfaceVariant = Color(0xFF5A6070),
+    surfaceVariant = Color(0xFFDFE8F4),
+    onSurfaceVariant = Color(0xFF46566D),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color(0xFFEEF0F3),
@@ -65,15 +65,15 @@ private val DarkColors = darkColorScheme(
     tertiary = Color(0xFFB8BDC9),
     error = RingOpsColors.alarm(true),
     onError = RingOpsColors.InkLight,
-    background = Color(0xFF0B0E14),
+    background = Color(0xFF080F1C),
     onBackground = RingOpsColors.InkDark,
-    surface = Color(0xFF0B0E14),
+    surface = Color(0xFF080F1C),
     onSurface = RingOpsColors.InkDark,
     surfaceVariant = Color(0xFF232733),
-    onSurfaceVariant = Color(0xFFA3A9B7),
+    onSurfaceVariant = Color(0xFFAFBED3),
     surfaceContainerLowest = Color(0xFF07090D),
-    surfaceContainerLow = Color(0xFF151922),
-    surfaceContainer = Color(0xFF191D26),
+    surfaceContainerLow = Color(0xFF121E30),
+    surfaceContainer = Color(0xFF172438),
     surfaceContainerHigh = Color(0xFF20242E),
     surfaceContainerHighest = Color(0xFF282C37),
     outline = Color(0xFF6B7180),
