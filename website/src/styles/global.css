@@ -566,6 +566,76 @@ kbd {
   max-width: 62ch;
 }
 
+.alarm-showcase {
+  display: grid;
+  align-content: center;
+  gap: 32px clamp(32px, 5vw, 72px);
+}
+
+.alarm-features {
+  display: grid;
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+}
+
+.alarm-features li {
+  display: flex;
+  gap: 14px;
+}
+
+.alarm-features svg {
+  color: var(--accent);
+  flex: 0 0 24px;
+  height: 24px;
+}
+
+.alarm-features h3 {
+  font-size: 1.06rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.alarm-features p {
+  margin-top: 5px;
+  color: var(--ink-2);
+  font-size: 0.96rem;
+}
+
+.app-screens {
+  width: min(100%, 550px);
+  place-self: center;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: end;
+  gap: 5%;
+}
+
+.app-screens img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: clamp(4px, 0.5vw, 7px) solid #10141d;
+  border-radius: 12% / 6%;
+  box-shadow: 0 1px 0 1px #636977, 0 16px 30px -12px #071a3845;
+}
+
+.app-screens figcaption {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (min-width: 930px) {
+  .alarm-showcase { grid-template-columns: 1fr 1fr; }
+  .alarm-showcase .split-copy { align-self: end; }
+  .alarm-features { align-self: start; }
+  .app-screens { grid-area: 1 / 2 / 3 / 3; }
+}
+
 /* Home */
 .site-header .brand {
   font-size: 1.3rem;

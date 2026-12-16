@@ -1,4 +1,10 @@
 ---
+import { Image } from "astro:assets";
+import alarmScreen from "../../../store/screenshots/play/2-alarm-ringing.jpg";
+import incidentScreen from "../../../store/screenshots/app-store/iphone-6.9/2-incident.jpg";
+import Moon from "heroicons/24/outline/moon.svg";
+import Bell from "heroicons/24/outline/bell-alert.svg";
+import Clock from "heroicons/24/outline/clock.svg";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Code from "../components/Code.astro";
 import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL } from "../config";
@@ -46,7 +52,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
     <div class="container hero-copy">
       <p class="eyebrow"><Signal aria-hidden="true" /> Open-source on-call pager</p>
       <h1>On-call alerts that<br />wake you up<span>.</span></h1>
-      <p class="hero-lead">Turn a webhook into a ringing alarm or call-style alert on your iPhone or Android, even when the screen is locked.</p>
+      <p class="hero-lead">Turn a webhook into a lock-screen alarm on iPhone or Android. Keep chat muted and let critical incidents ring through.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#download">Get RingOps <Arrow aria-hidden="true" /></a>
         <a class="btn btn-secondary" href="/integrations">Explore integrations</a>
@@ -61,6 +67,48 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
       <a href="#download"><Phone aria-hidden="true" />iOS and Android</a>
     </div>
   </div>
+
+  <section class="section" id="alarms" aria-labelledby="alarm-heading">
+    <div class="container alarm-showcase">
+      <div class="split-copy">
+        <h2 id="alarm-heading">Sleep through the noise. Wake up for the outage.</h2>
+        <p>A disk warning can wait until morning. A database outage can’t. Choose which alerts get a quiet notification and which ones ring your phone.</p>
+      </div>
+      <ul class="alarm-features">
+        <li>
+          <Moon aria-hidden="true" />
+          <div>
+            <h3>Ring through Silent and Focus on iPhone</h3>
+            <p>Allow alarms on iOS 26 or later and RingOps can trigger a system alarm, even during Sleep Focus. On older iPhones, Silent mode can mute the alert.</p>
+          </div>
+        </li>
+        <li>
+          <Bell aria-hidden="true" />
+          <div>
+            <h3>Keep ringing on Android</h3>
+            <p>RingOps uses alarm volume, so you can mute notifications separately. Press Home during an alarm and it keeps ringing. Allow alarms in Do Not Disturb to hear them overnight.</p>
+          </div>
+        </li>
+        <li>
+          <Clock aria-hidden="true" />
+          <div>
+            <h3>Test it before your shift</h3>
+            <p>In Setup, tap <strong>Ring me in 20 seconds</strong>, lock your phone and listen. Try it with your usual nighttime settings.</p>
+          </div>
+        </li>
+      </ul>
+      <div class="app-screens">
+        <figure>
+          <Image src={alarmScreen} width={600} alt="Android alarm for an unreachable primary database with Acknowledge and Snooze buttons" />
+          <figcaption>Android alarm</figcaption>
+        </figure>
+        <figure>
+          <Image src={incidentScreen} width={600} alt="iPhone incident details with a runbook link and actions to acknowledge, snooze or read aloud" />
+          <figcaption>iPhone incident</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
 
   <section class="section" id="how-it-works">
     <div class="container">
@@ -136,8 +184,8 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
           </tr>
           <tr class="mode-alarm">
             <th scope="row">Alarm <code>mode=alarm</code></th>
-            <td>The phone rings until you acknowledge or snooze it, or until it times out.</td>
-            <td data-label="iPhone">A system alarm through AlarmKit on iOS 26 and later, which rings through Silent and Focus.</td>
+            <td>A repeating alarm. You can stop the sound without acknowledging the incident.</td>
+            <td data-label="iPhone">With alarm permission on iOS 26 or later, AlarmKit can ring through Silent and Focus.</td>
             <td data-label="Android">Uses alarm volume and can open full screen when locked. Do Not Disturb settings may silence alarms.</td>
           </tr>
           <tr>
@@ -158,7 +206,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
   <section class="section" id="acknowledge">
     <div class="container split">
       <div class="split-copy">
-        <h2>Answering the page tells your system</h2>
+        <h2>Acknowledge an incident from your phone</h2>
         <p>
           Add an <code>incident_id</code> and an <code>ack_url</code> to the request. When the on-call engineer
           taps Acknowledge, RingOps stops ringing and sends a POST to your URL.
@@ -179,8 +227,8 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
   <section class="section" id="team">
     <div class="container split">
       <div class="split-copy">
-        <h2>What if the first person misses the page?</h2>
-        <p>One webhook can reach your whole rotation. RingOps Team tries the next person until someone acknowledges or your policy ends.</p>
+        <h2>Silencing the alarm doesn’t stop escalation</h2>
+        <p>If you stop the alarm half asleep, the incident stays open. RingOps Team can ring you again or page your backup. Escalation continues until someone taps Acknowledge or the last step runs.</p>
         <div class="btn-row"><a href="/pricing" class="btn btn-secondary">Compare Free and Team</a></div>
       </div>
       <div class="split-side">
