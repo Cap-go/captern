@@ -66,7 +66,7 @@ export async function parsePage(platform: string, body: Record<string, unknown>)
     return {
       group: "push:" + id,
       event: id,
-      title: string(body.title).slice(0, 160) || "RingOps",
+      title: string(body.title).slice(0, 160) || "Captern",
       body: string(body.body).slice(0, 800),
       resolved: body.status === "resolved",
       info: false,

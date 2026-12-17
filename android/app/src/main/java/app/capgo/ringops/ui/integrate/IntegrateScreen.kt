@@ -144,11 +144,11 @@ fun IntegrateScreen(state: AppState) {
                     }
                     HorizontalDivider()
                 }
-                TextButton(onClick = { SystemIntents.openUrl(context, "https://ringops.link/integrations") }) {
+                TextButton(onClick = { SystemIntents.openUrl(context, "https://captern.app/integrations") }) {
                     Text("Monitoring integrations")
                 }
                 TextButton(
-                    onClick = { SystemIntents.openUrl(context, "https://ringops.link/api") },
+                    onClick = { SystemIntents.openUrl(context, "https://captern.app/api") },
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))

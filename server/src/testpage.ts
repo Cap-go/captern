@@ -45,7 +45,7 @@ ol strong{color:var(--ink);font-weight:600}
 `;
 
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLES}</style></head><body><main><header>${MARK}RingOps <span>Ring test</span></header>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLES}</style></head><body><main><header>${MARK}Captern <span>Ring test</span></header>${body}</main></body></html>`;
 }
 
 const MODE_NOUN: Record<TestRun["mode"], string> = {
@@ -60,7 +60,7 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   const otherMode = run.mode === "call" ? "alarm" : "call";
   const body = `
 <h1>Lock your phone now.</h1>
-<p class="lede">RingOps will send a test ${noun} to this device in a few seconds. Leave the app closed so you hear exactly what a real page sounds like.</p>
+<p class="lede">Captern will send a test ${noun} to this device in a few seconds. Leave the app closed so you hear exactly what a real page sounds like.</p>
 
 <section class="status" id="status" aria-live="polite">
   <div id="waiting">
@@ -75,8 +75,8 @@ export function renderTestPage(run: TestRun, basePath: string): string {
 </section>
 
 <ol>
-  <li><strong>Press the side button</strong> to lock the screen. Do not swipe RingOps away from the app switcher: iOS will not wake an app you force-quit.</li>
-  <li>When it rings, <strong>tap the alert</strong>. RingOps opens on the incident.</li>
+  <li><strong>Press the side button</strong> to lock the screen. Do not swipe Captern away from the app switcher: iOS will not wake an app you force-quit.</li>
+  <li>When it rings, <strong>tap the alert</strong>. Captern opens on the incident.</li>
   <li><strong>Tap Acknowledge.</strong> This page confirms it.</li>
 </ol>
 
@@ -85,7 +85,7 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   <a class="btn" href="${escapeHtml(basePath)}?mode=${run.mode}" rel="nofollow">Send another</a>
 </div>
 
-<p class="note">On iOS 26 and later, allow Alarms in RingOps to ring through Silent mode and Focus. On earlier versions, Silent mode mutes the sound but the alert still appears. On Android, alarm and call pages play on the alarm volume, which Silent mode does not mute. Help: <a href="https://ringops.link/support">ringops.link/support</a></p>
+<p class="note">On iOS 26 and later, allow Alarms in Captern to ring through Silent mode and Focus. On earlier versions, Silent mode mutes the sound but the alert still appears. On Android, alarm and call pages play on the alarm volume, which Silent mode does not mute. Help: <a href="https://captern.app/support">captern.app/support</a></p>
 
 <script>
 (function(){
@@ -114,8 +114,8 @@ export function renderTestPage(run: TestRun, basePath: string): string {
       var reason = receipts.map(function(r){ return r.alarm; }).filter(Boolean).join("; ");
       var android = receipts.some(function(r){ return /^Android/.test(r.os || ""); });
       text = (android
-        ? "Delivered as a notification only. In RingOps, open Setup and fix the items marked there"
-        : "Delivered as a notification only. Silent mode mutes it. In RingOps, open Setup and allow Alarms") +
+        ? "Delivered as a notification only. In Captern, open Setup and fix the items marked there"
+        : "Delivered as a notification only. Silent mode mutes it. In Captern, open Setup and allow Alarms") +
         (reason ? " (phone reported: " + reason + ")." : ".");
     }
     var firstSeen = receipts.map(function(r){ return r.phone_received_at || r.received_at; })
@@ -123,9 +123,9 @@ export function renderTestPage(run: TestRun, basePath: string): string {
     if (firstSeen && run.sent_at) {
       var lag = Math.round((firstSeen - run.sent_at) / 1000);
       if (lag >= 10) {
-        text += " It reached your phone " + lag + " seconds after RingOps sent it. The delay was between " +
+        text += " It reached your phone " + lag + " seconds after Captern sent it. The delay was between " +
           (receipts.some(function(r){ return /^Android/.test(r.os || ""); }) ? "Google's" : "Apple's") +
-          " push service and your phone, before RingOps could run.";
+          " push service and your phone, before Captern could run.";
       }
     }
     delivery.textContent = text;
@@ -141,8 +141,8 @@ export function renderTestPage(run: TestRun, basePath: string): string {
       var run = d && d.data; if (!run) return;
       showDelivery(run);
       if (run.acknowledged) { done = true; show("is-ok", "Acknowledged from your phone", "The full path works: relay, push service, phone, and acknowledgement. You are ready to go on call."); return; }
-      if (run.status === "failed") { done = true; show("is-failed", "The push was not delivered", run.error || "The push service rejected it. Open RingOps and check Setup."); return; }
-      if (run.status === "sent") { show("is-sent", "Sent. Your phone should be ringing.", "Waiting for you to acknowledge the " + noun + " in RingOps."); }
+      if (run.status === "failed") { done = true; show("is-failed", "The push was not delivered", run.error || "The push service rejected it. Open Captern and check Setup."); return; }
+      if (run.status === "sent") { show("is-sent", "Sent. Your phone should be ringing.", "Waiting for you to acknowledge the " + noun + " in Captern."); }
     }).catch(function(){});
   }
   tick(); poll();
@@ -151,12 +151,12 @@ export function renderTestPage(run: TestRun, basePath: string): string {
   document.addEventListener("visibilitychange", poll);
 })();
 </script>`;
-  return layout("RingOps ring test", body);
+  return layout("Captern ring test", body);
 }
 
 export function renderTestError(title: string, detail: string): string {
   return layout(
-    "RingOps ring test",
-    `<h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(detail)}</p><p class="note">Help: <a href="https://ringops.link/support">ringops.link/support</a></p>`,
+    "Captern ring test",
+    `<h1>${escapeHtml(title)}</h1><p class="lede">${escapeHtml(detail)}</p><p class="note">Help: <a href="https://captern.app/support">captern.app/support</a></p>`,
   );
 }

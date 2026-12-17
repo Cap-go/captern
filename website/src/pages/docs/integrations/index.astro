@@ -3,7 +3,7 @@ import DocsLayout from "../../../layouts/DocsLayout.astro";
 import Code from "../../../components/Code.astro";
 import { providers } from "../../../docs";
 
-const hookUrl = `https://api.ringops.link/hook/<device_key>/<platform>`;
+const hookUrl = `https://api.captern.app/hook/<device_key>/<platform>`;
 const options: [string, string, string][] = [
   ["mode", "notification, alarm, call", "How firing alerts ring. Defaults to alarm. Recoveries are always plain notifications."],
   ["resolved", "notify, ignore", "Set to ignore to drop recovery events. Defaults to notify."],
@@ -35,12 +35,12 @@ const platforms: [string, string][] = [
   </div>
   <p>Want to start a task when your monitor fires? <a href="/docs/agents">Connect an AI agent to a Team policy</a>.</p>
   <h2 id="how">How webhooks work</h2>
-  <p>For <a href="/team">RingOps Team</a>, save a policy, select your provider under Connect your monitor and copy its private URL. Replace the direct URL once. You can then change responders and delays without editing your monitor. The policy controls the alert mode. A matching recovery cancels pending steps, but cannot recall a page already sent.</p>
+  <p>For <a href="/team">Captern Team</a>, save a policy, select your provider under Connect your monitor and copy its private URL. Replace the direct URL once. You can then change responders and delays without editing your monitor. The policy controls the alert mode. A matching recovery cancels pending steps, but cannot recall a page already sent.</p>
   <h3>Free direct paging</h3>
   <p>Each tool gets its own webhook URL:</p>
   <Code code={hookUrl} label="Webhook URL" />
   <p>
-    Copy your device key from the RingOps app (Integrate tab) and use one of these platform names:
+    Copy your device key from the Captern app (Integrate tab) and use one of these platform names:
   </p>
   <table class="params">
     <thead>

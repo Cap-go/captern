@@ -326,7 +326,7 @@ test("task envelope and callback validation", async () => {
     "https://[::1]",
     "https://localhost",
     "https://a:b@host.test",
-    "https://api.ringops.link/push",
+    "https://api.captern.app/push",
   ])
     expect(validAgentUrl(url)).toBeFalse();
   expect(parseReport({ status: "ok", summary: "done" })).toBeNull();

@@ -334,12 +334,12 @@ export function createAppHandler(options: AppRouterOptions) {
     const wantsJson = request.method === "POST" || url.searchParams.get("format") === "json";
 
     if (request.method === "GET" && isPrefetch(request)) {
-      return htmlResponse(renderTestError("Open this link to start the test", "RingOps sends the test when you open this page in your browser."));
+      return htmlResponse(renderTestError("Open this link to start the test", "Captern sends the test when you open this page in your browser."));
     }
 
     const device = await store.getDevice(deviceKey);
     if (!device) {
-      const message = "This device key is not registered. Open RingOps on your phone and finish setup, then use the test link it gives you.";
+      const message = "This device key is not registered. Open Captern on your phone and finish setup, then use the test link it gives you.";
       return wantsJson
         ? jsonResponse({ code: 404, message }, 404)
         : htmlResponse(renderTestError("Device not found", message), 404);

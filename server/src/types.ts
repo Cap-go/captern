@@ -47,7 +47,7 @@ export interface PushPayloadInput {
   iv?: string;
   id?: string;
   delete?: string | number | boolean;
-  // RingOps on-call extensions
+  // Captern on-call extensions
   mode?: string;
   caller?: string;
   repeat?: string | number;

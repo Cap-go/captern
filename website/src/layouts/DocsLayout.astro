@@ -25,7 +25,7 @@ const groups = [
   ] },
 ];
 ---
-<BaseLayout title={`${title} · RingOps Docs`} description={intro}>
+<BaseLayout title={`${title} · Captern Docs`} description={intro}>
   <div class="container docs-shell">
     <aside class="docs-sidebar">
       <details open>
@@ -55,7 +55,7 @@ const groups = [
       <article class="prose">
         {provider && !["healthchecks", "other"].includes(provider.slug) && (
           <section class="docs-hook">
-            <Code label="Webhook URL · POST" code={`https://api.ringops.link/hook/<device_key>/${provider.slug}`} />
+            <Code label="Webhook URL · POST" code={`https://api.captern.app/hook/<device_key>/${provider.slug}`} />
             <p>Replace <code>&lt;device_key&gt;</code> with the key from <strong>Integrate</strong> in the app. For <a href="/team">Team</a>, copy the provider URL from your policy instead.</p>
           </section>
         )}

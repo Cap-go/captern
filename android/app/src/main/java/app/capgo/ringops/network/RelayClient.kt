@@ -13,7 +13,7 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /**
- * Calls to the RingOps relay. All functions block: call them from a background thread
+ * Calls to the Captern relay. All functions block: call them from a background thread
  * (the FCM service thread, or a coroutine on Dispatchers.IO).
  */
 class RelayClient {

@@ -4,7 +4,7 @@ import type { AlertMode, PushPayloadInput } from "./types";
  * Native webhook adapters for monitoring platforms.
  *
  * `POST /hook/:device_key/:platform` takes the payload a platform sends as-is and turns it
- * into one RingOps page. Each adapter is a pure function of the JSON body and the query
+ * into one Captern page. Each adapter is a pure function of the JSON body and the query
  * string, so it can be tested without a network.
  *
  * Firing events ring with the `mode` query option (default `alarm`). Recovery events send a
@@ -270,7 +270,7 @@ function uptimeKuma(body: Record<string, unknown>, query: HookQuery): HookEvent 
 }
 
 // Datadog Webhooks integration. Works with the default payload (transition read from the
-// "[Triggered] ..." title prefix) and with the recommended RingOps payload:
+// "[Triggered] ..." title prefix) and with the recommended Captern payload:
 // { "transition": "$ALERT_TRANSITION", "title": "$EVENT_TITLE", "body": "$TEXT_ONLY_MSG",
 //   "cycle_key": "$ALERT_CYCLE_KEY", "alert_id": "$ALERT_ID", "priority": "$ALERT_PRIORITY",
 //   "link": "$LINK" }

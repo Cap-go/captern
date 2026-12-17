@@ -56,7 +56,7 @@ data class DeliveryReceipt(
     /** Why an alarm or call page did not ring, with the fix. Null when it rang. */
     val problem: String?
         get() = when (alarm) {
-            SKIPPED_NOTIFICATIONS_OFF -> "Notifications are off for RingOps. Turn them on in Setup, then test again."
+            SKIPPED_NOTIFICATIONS_OFF -> "Notifications are off for Captern. Turn them on in Setup, then test again."
             SKIPPED_CHANNEL_OFF -> "The ${if (mode == AlertMode.CALL) "Call pages" else "Alarm pages"} notification category is off or silent. Turn it on in Setup, then test again."
             SKIPPED_VOLUME_ZERO -> "The alarm volume is at zero. Turn it up in Setup, then test again."
             SKIPPED_DND -> "Do Not Disturb blocks alarms. Allow alarms in Do Not Disturb, then test again."

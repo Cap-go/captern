@@ -10,13 +10,13 @@ const task = JSON.stringify({
   created_at: "2026-12-16T03:00:00.000Z",
   respond_by: "2026-12-16T03:05:00.000Z",
   callback: {
-    url: "https://api.ringops.link/team/agent",
+    url: "https://api.captern.app/team/agent",
     token: "<incident-scoped token>",
     expires_at: "2026-12-17T03:00:00.000Z",
   },
 }, null, 2);
-const reply = `curl https://api.ringops.link/team/agent \\
-  -H "Authorization: Bearer $RINGOPS_TASK_TOKEN" \\
+const reply = `curl https://api.captern.app/team/agent \\
+  -H "Authorization: Bearer $CAPTERN_TASK_TOKEN" \\
   -H 'Content-Type: application/json' \\
   -d '{
     "status": "fixed",
@@ -33,13 +33,13 @@ const reply = `curl https://api.ringops.link/team/agent \\
     <li>Save changes. Use <strong>Send test</strong> on a test policy first. It sends a real page and a real task to the configured destination.</li>
   </ol>
   <h2>Start the task</h2>
-  <p>RingOps sends one JSON POST alongside the first page. Informational events, recoveries and later escalation steps do not start new tasks. Use <code>incident_id</code> as the task identifier. The same value is in the <code>Idempotency-Key</code> header.</p>
+  <p>Captern sends one JSON POST alongside the first page. Informational events, recoveries and later escalation steps do not start new tasks. Use <code>incident_id</code> as the task identifier. The same value is in the <code>Idempotency-Key</code> header.</p>
   <Code code={task} lang="json" label="Incoming task · application/json" />
-  <p>For T3, Grokbot or another agent, use a workflow that accepts this JSON. If the platform requires a different request format or authentication header, put an adapter in front of it. Map the title and body to the issue description and store the incident ID with the platform’s task ID. RingOps does not install a native connector.</p>
+  <p>For T3, Grokbot or another agent, use a workflow that accepts this JSON. If the platform requires a different request format or authentication header, put an adapter in front of it. Map the title and body to the issue description and store the incident ID with the platform’s task ID. Captern does not install a native connector.</p>
   <p>Have the receiver queue the task and return a 2xx response within six seconds. An accepted webhook only confirms receipt. There is no automatic delivery retry. Failed delivery leaves the human escalation policy running.</p>
   <div class="callout"><strong>Keep control of the task.</strong> Treat alert text as untrusted data. Keep credentials and the reply token out of prompts and logs. Use a fixed project and limited permissions. Require a human decision before allowing production changes.</div>
   <h2>Report the outcome</h2>
-  <p>Keep <code>callback.token</code> in the receiver and use it as <code>RINGOPS_TASK_TOKEN</code> below. It only permits reports on that incident and expires after 24 hours. Send replies to the fixed RingOps address shown here.</p>
+  <p>Keep <code>callback.token</code> in the receiver and use it as <code>CAPTERN_TASK_TOKEN</code> below. It only permits reports on that incident and expires after 24 hours. Send replies to the fixed Captern address shown here.</p>
   <Code code={reply} lang="bash" label="Report a verified fix" />
   <table class="params">
     <thead><tr><th>Status</th><th>Effect on paging</th></tr></thead>

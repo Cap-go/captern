@@ -24,7 +24,7 @@ public struct RingOpsAlarmMetadata: AlarmMetadata {
 
 @available(iOS 26.0, *)
 public struct StopRingOpsAlarmIntent: LiveActivityIntent {
-    public static var title: LocalizedStringResource = "Stop RingOps Alarm"
+    public static var title: LocalizedStringResource = "Stop Captern Alarm"
     public static var isDiscoverable: Bool = false
 
     @Parameter(title: "Alarm ID")
@@ -46,7 +46,7 @@ public struct StopRingOpsAlarmIntent: LiveActivityIntent {
     }
 }
 
-/// "Open" on the system alarm: stops the alarm and launches RingOps on the incident,
+/// "Open" on the system alarm: stops the alarm and launches Captern on the incident,
 /// so the person sees what is wrong before acknowledging.
 @available(iOS 26.0, *)
 public struct OpenRingOpsIncidentIntent: LiveActivityIntent {

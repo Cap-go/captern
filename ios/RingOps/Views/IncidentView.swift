@@ -42,7 +42,7 @@ struct IncidentView: View {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         BrandMark(size: 22)
-                        Text("RingOps").font(.headline)
+                        Text("Captern").font(.headline)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

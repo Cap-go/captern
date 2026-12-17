@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// RingOps visual language: system surfaces and type, an ink-colored control tint,
+/// Captern visual language: system surfaces and type, an ink-colored control tint,
 /// and red reserved for live incidents and the alarm state.
 enum Theme {
     /// Interactive tint. Ocean blue by day, lantern gold at night.
@@ -39,7 +39,7 @@ struct BeaconBanner: View {
             .overlay(alignment: .bottomLeading) {
                 HStack(spacing: 8) {
                     BrandMark(size: 42)
-                    Text("RingOps").font(.headline).foregroundStyle(.white)
+                    Text("Captern").font(.headline).foregroundStyle(.white)
                 }
                 .padding(12)
             }

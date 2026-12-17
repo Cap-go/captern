@@ -39,8 +39,8 @@ const row = (...children: HTMLElement[]) => {
 const date = (t: number) => new Date(t).toLocaleString();
 const random = () => crypto.randomUUID().replaceAll("-", "");
 // Checkout returns to the apex domain. Use the same origin for passkey verification.
-if (location.hostname === "www.ringops.link")
-  location.replace("https://ringops.link/team" + location.search + location.hash);
+if (location.hostname === "www.captern.app")
+  location.replace("https://captern.app/team" + location.search + location.hash);
 const sessionKey = "ringops.team";
 const oldKey = sessionStorage.getItem(sessionKey) || "";
 let admin = oldKey.startsWith("view_") ? oldKey : "";
@@ -327,7 +327,7 @@ function routes() {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               device_key: key,
-              title: "RingOps Team test",
+              title: "Captern Team test",
               body: "Acknowledge this test to stop escalation.",
             }),
           });

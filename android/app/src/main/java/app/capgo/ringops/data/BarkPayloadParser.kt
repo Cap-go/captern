@@ -12,7 +12,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Turns the relay's FCM data map (Bark-compatible fields plus RingOps on-call fields)
+ * Turns the relay's FCM data map (Bark-compatible fields plus Captern on-call fields)
  * into a [RingOpsAlert]. Decrypts `ciphertext` first when the user set a key.
  */
 object BarkPayloadParser {
@@ -161,7 +161,7 @@ object BarkPayloadParser {
         val title = merged["title"]?.takeIf { it.isNotBlank() } ?: when (mode) {
             AlertMode.CALL -> "Incoming page"
             AlertMode.ALARM -> "Alarm page"
-            AlertMode.NOTIFICATION -> "RingOps"
+            AlertMode.NOTIFICATION -> "Captern"
         }
         val id = merged["id"]?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
         val incidentId = merged["incident_id"]?.takeIf { it.isNotBlank() } ?: id

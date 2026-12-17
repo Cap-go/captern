@@ -100,7 +100,7 @@ describe("Normalization & Bark v1/v2 Parsing", () => {
     expect(parseDeviceKeys("k1", ["k2", "k1, k3"])).toEqual(["k1", "k2", "k3"]);
   });
 
-  test("normalizes RingOps extensions with defaults", () => {
+  test("normalizes Captern extensions with defaults", () => {
     const push = normalizePushPayload({
       device_key: "dk1",
       title: "Postgres Primary Down",

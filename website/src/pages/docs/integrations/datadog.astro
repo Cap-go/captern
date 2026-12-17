@@ -17,15 +17,15 @@ const datadogPayload = `{
   <h2>Configure the webhook</h2>
   <ol>
     <li>Open <strong>Integrations</strong>, install <strong>Webhooks</strong>, and click <strong>New</strong>.</li>
-    <li>Name it <code>ringops</code> and set the URL to the webhook URL above.</li>
+    <li>Name it <code>captern</code> and set the URL to the webhook URL above.</li>
     <li>Turn on <strong>custom payload</strong> and paste the payload below.</li>
-    <li>Mention <code>@webhook-ringops</code> in the message of each monitor that should page you.</li>
+    <li>Mention <code>@webhook-captern</code> in the message of each monitor that should page you.</li>
   </ol>
   <Code lang="json" code={datadogPayload} label="Custom payload" />
   <p>
     Triggered, Re-Triggered, No Data and Renotify ring with <code>mode</code>. Warn rings as a notification
     unless you add <code>?warn=alarm</code>. Recovered sends "Resolved: …". Every trigger in one alert cycle
-    shares one incident ID (<code>$ALERT_CYCLE_KEY</code>). Datadog's default payload also works: RingOps then
+    shares one incident ID (<code>$ALERT_CYCLE_KEY</code>). Datadog's default payload also works: Captern then
     reads the transition from the <code>[Triggered]</code> prefix of the title.
   </p>
 </DocsLayout>

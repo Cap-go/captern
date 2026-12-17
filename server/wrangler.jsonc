@@ -8,6 +8,11 @@
   },
   "routes": [
     {
+      "pattern": "api.captern.app",
+      "custom_domain": true
+    },
+    // Installed apps and existing monitor webhooks still call the old host.
+    {
       "pattern": "api.ringops.link",
       "custom_domain": true
     }

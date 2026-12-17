@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Procedural Asset Generator for RingOps (zero external dependencies).
+ * Procedural Asset Generator for Captern (zero external dependencies).
  *
  * Generates:
  *  - iOS AppIcon 1024x1024 (RGB, no alpha) + Asset Catalog JSON
@@ -148,7 +148,7 @@ function generateMarks() {
   const paths = blocks.map(([color, x, y, w, h]) => ({ color, d: `M${x} ${y}h${w}v${h}h-${w}Z` }));
   const art = paths.map(({ color, d }) => `<path fill="${color}" d="${d}"/>`).join("\n");
   const mark = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32">${art}</svg>\n`;
-  const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" width="460" height="128"><rect width="460" height="128" rx="20" fill="#061a42"/><g transform="translate(16 8) scale(3.5)">${art}</g><text x="146" y="90" font-family="Helvetica Neue,Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="-3" fill="white">RingOps</text></svg>\n`;
+  const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" width="460" height="128"><rect width="460" height="128" rx="20" fill="#061a42"/><g transform="translate(16 8) scale(3.5)">${art}</g><text x="146" y="90" font-family="Helvetica Neue,Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="-3" fill="white">Captern</text></svg>\n`;
   for (const dir of ["website/public/images", "store/assets"]) {
     writeFileEnsureDir(dir + "/logo.svg", mark);
     writeFileEnsureDir(dir + "/logo-wordmark.svg", wordmark);
@@ -582,10 +582,10 @@ function generateAudioAssets(): void {
   }
 }
 
-console.log("Generating RingOps procedural icons and audio assets...");
+console.log("Generating Captern procedural icons and audio assets...");
 generateMarks();
 generateIosIcons();
 generateAndroidIcons();
 generateStoreGraphics();
 if (!process.argv.includes("--icons-only")) generateAudioAssets();
-console.log("Done generating all RingOps assets.");
+console.log("Done generating all Captern assets.");

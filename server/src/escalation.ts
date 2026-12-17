@@ -145,7 +145,7 @@ export class Escalations {
       created_at: new Date(run.created).toISOString(),
       respond_by: new Date(run.respondBy!).toISOString(),
       callback: {
-        url: "https://api.ringops.link/team/agent",
+        url: "https://api.captern.app/team/agent",
         token: [run.workspace, run.id, agent.token].join("."),
         expires_at: new Date(run.created + 86400000).toISOString(),
       },

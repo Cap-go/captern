@@ -81,7 +81,7 @@ fun BeaconBanner() {
         Row(Modifier.align(Alignment.BottomStart).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BrandMark(42.dp)
-            Text("RingOps", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text("Captern", style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
     }
 }

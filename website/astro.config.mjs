@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: "https://ringops.link",
+  site: "https://captern.app",
   output: "static",
   trailingSlash: "never",
   build: {

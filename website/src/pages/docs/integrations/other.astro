@@ -4,7 +4,7 @@ import { providers } from "../../../docs";
 import Code from "../../../components/Code.astro";
 import { GITHUB_URL } from "../../../config";
 const provider = providers.find(p => p.slug === "other")!;
-const genericPush = `curl -X POST "https://api.ringops.link/push" \\
+const genericPush = `curl -X POST "https://api.captern.app/push" \\
   -H "Content-Type: application/json" \\
   -d '{"device_key":"<device_key>","title":"Nightly backup failed","body":"Exit code 2","mode":"alarm"}'`;
 ---

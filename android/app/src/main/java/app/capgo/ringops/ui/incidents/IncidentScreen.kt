@@ -75,7 +75,7 @@ fun IncidentScreen(state: AppState, idOrIncidentId: String) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BrandMark(size = 24.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("RingOps", style = MaterialTheme.typography.titleMedium)
+                        Text("Captern", style = MaterialTheme.typography.titleMedium)
                     }
                 },
                 actions = { TextButton(onClick = { state.closeIncident() }) { Text("Close") } },

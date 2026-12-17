@@ -1,16 +1,16 @@
-# RingOps: Google Play listing
+# Captern: Google Play listing
 
 This is the listing configured in Play Console (app id 4975058749083670062, developer account Digital Shift OU). Keep it in sync when you change the store.
 
 ## App
 
 - **Package**: `app.capgo.ringops`
-- **App name**: RingOps: On-Call Alarm & Push
+- **App name**: Captern: On-Call Alarm & Push
 - **Category**: Tools
 - **Price**: Free. No ads, no in-app purchases.
 - **Contact email**: support@capgo.app
-- **Website**: https://ringops.link
-- **Privacy policy**: https://ringops.link/privacy
+- **Website**: https://captern.app
+- **Privacy policy**: https://captern.app/privacy
 
 ## Graphics
 
@@ -27,7 +27,7 @@ Turn monitoring webhooks into on-call alarms and call-style alerts.
 ## Full description
 
 ```
-RingOps turns monitoring webhooks into alerts on your Android phone. Connect OpenStatus, Grafana, Alertmanager, Uptime Kuma, Datadog, a cron job or a script.
+Captern turns monitoring webhooks into alerts on your Android phone. Connect OpenStatus, Grafana, Alertmanager, Uptime Kuma, Datadog, a cron job or a script.
 
 CHOOSE HOW YOUR PHONE ALERTS YOU
 • Notification delivers a regular push alert.
@@ -43,14 +43,14 @@ BUILT FOR ON-CALL
 • Keep your private push URL masked until you choose to reveal it.
 • Use optional AES-GCM or AES-CBC encryption for direct alerts.
 
-Direct paging is free. The app has no sign-up, ads or analytics. If your organization uses RingOps Team, you can receive escalated pages and acknowledge them from the same app.
+Direct paging is free. The app has no sign-up, ads or analytics. If your organization uses Captern Team, you can receive escalated pages and acknowledge them from the same app.
 
 Source code: github.com/Cap-go/ringops
 ```
 
 ## App content declarations
 
-- **Privacy policy**: https://ringops.link/privacy
+- **Privacy policy**: https://captern.app/privacy
 - **Ads**: none.
 - **App access**: no restricted parts, no sign-in.
 - **Advertising ID**: not used.
@@ -62,7 +62,7 @@ Source code: github.com/Cap-go/ringops
 - **Data safety**:
   - Collects data: yes. Shares data with third parties: no.
   - Encrypted in transit: yes.
-  - Accounts: none. Data deletion: on request, steps at https://ringops.link/privacy#delete-your-data
+  - Accounts: none. Data deletion: on request, steps at https://captern.app/privacy#delete-your-data
   - Device or other IDs (device key, FCM token): collected, required, not ephemeral, for app functionality.
   - App info and performance, Diagnostics (delivery receipts): collected, required, not ephemeral, for app functionality.
 

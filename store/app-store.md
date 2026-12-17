@@ -1,4 +1,4 @@
-# RingOps: App Store Connect metadata
+# Captern: App Store Connect metadata
 
 This is what is live in App Store Connect for version 1.0.0 (app ID 6847705899). Update it here when you change it there.
 
@@ -13,9 +13,9 @@ This is what is live in App Store Connect for version 1.0.0 (app ID 6847705899).
 - **Availability**: every territory except mainland China, which needs an ICP filing; new territories are added automatically
 - **Release**: automatically after approval
 - **Copyright**: `2026 Digital Shift OÜ`
-- **Support URL**: https://ringops.link/support
-- **Marketing URL**: https://ringops.link
-- **Privacy policy URL**: https://ringops.link/privacy
+- **Support URL**: https://captern.app/support
+- **Marketing URL**: https://captern.app
+- **Privacy policy URL**: https://captern.app/privacy
 
 ## App privacy (published)
 
@@ -26,7 +26,7 @@ Data collected, both used only for App Functionality, linked to the device, and 
 
 ## Name (30 characters max)
 ```
-RingOps: On-Call Alarm & Push
+Captern: On-Call Alarm & Push
 ```
 
 ## Subtitle (30 characters max)
@@ -48,7 +48,7 @@ paging,incident,alert,sre,devops,webhook,uptime,monitoring,outage,escalation,onc
 
 ## Description
 ```
-RingOps turns an alert from your monitoring into a page on your iPhone that you will not sleep through.
+Captern turns an alert from your monitoring into a page on your iPhone that you will not sleep through.
 
 Your iPhone gets a private push URL. Call it from Alertmanager, Grafana, Uptime Kuma, a cron job, a CI pipeline or curl, and choose how hard it should page you:
 
@@ -56,7 +56,7 @@ Your iPhone gets a private push URL. Call it from Alertmanager, Grafana, Uptime 
 • Alarm: rings as a system alarm on iOS 26 and later, even when the phone is on Silent or in a Focus.
 • Call: rings with a ringtone, like an incoming call, until you answer.
 
-Tap the alert to open the incident and acknowledge it. When the page includes an acknowledgement URL, RingOps calls it so your monitoring knows someone is on it.
+Tap the alert to open the incident and acknowledge it. When the page includes an acknowledgement URL, Captern calls it so your monitoring knows someone is on it.
 
 BUILT FOR ON-CALL
 • Every page lands in one incident list with its source, severity and status.
@@ -66,23 +66,23 @@ BUILT FOR ON-CALL
 • Pages can link to a runbook or dashboard.
 
 OPEN SOURCE, NO ACCOUNT
-RingOps is free and MIT licensed. There is no sign-up, no ads and no analytics. Use the hosted relay or run your own on Cloudflare Workers or Docker. The push API is compatible with Bark, so existing Bark integrations keep working.
+Captern is free and MIT licensed. There is no sign-up, no ads and no analytics. Use the hosted relay or run your own on Cloudflare Workers or Docker. The push API is compatible with Bark, so existing Bark integrations keep working.
 
 Source code: github.com/Cap-go/ringops
 ```
 
 ## App Review notes
 ```
-RingOps is a free, open-source (MIT) on-call pager for engineers. No account or login is needed. Source: https://github.com/Cap-go/ringops
+Captern is a free, open-source (MIT) on-call pager for engineers. No account or login is needed. Source: https://github.com/Cap-go/ringops
 
 How to test:
 1. Open the app and follow the setup steps. It asks for notification permission and, on iOS 26 and later, for alarm permission (AlarmKit).
 2. On the Setup tab, run the ring test. It opens a test page in Safari that sends a page to this iPhone.
-3. Lock the phone and do not swipe RingOps away. After the countdown, the phone rings: as a system alarm for "alarm" and "call" pages on iOS 26+, as a Time Sensitive notification otherwise.
-4. Tap the alert. RingOps opens on the incident; tap Acknowledge.
+3. Lock the phone and do not swipe Captern away. After the countdown, the phone rings: as a system alarm for "alarm" and "call" pages on iOS 26+, as a Time Sensitive notification otherwise.
+4. Tap the alert. Captern opens on the incident; tap Acknowledge.
 
 You can also page the phone from any browser or terminal with the push URL shown on the Integrate tab, for example:
-https://api.ringops.link/<device key>/Test/Hello?mode=alarm
+https://api.captern.app/<device key>/Test/Hello?mode=alarm
 
 Why the app uses these features:
 - AlarmKit (iOS 26+): the user explicitly opts in, so urgent on-call pages ring through Silent mode and Focus. Alarms are only scheduled when a page arrives from the user's own monitoring.

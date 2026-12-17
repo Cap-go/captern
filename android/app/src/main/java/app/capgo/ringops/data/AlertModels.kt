@@ -99,7 +99,7 @@ data class RingOpsSettings(
         get() = serverUrl.trim().trimEnd('/')
 
     companion object {
-        const val DEFAULT_SERVER_URL = "https://api.ringops.link"
+        const val DEFAULT_SERVER_URL = "https://api.captern.app"
     }
 }
 

@@ -14,7 +14,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://api.ringops.link", text: $serverDraft)
+                    TextField("https://api.captern.app", text: $serverDraft)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -37,7 +37,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Relay server")
                 } footer: {
-                    Text("Self-hosting guide: ringops.link/self-host")
+                    Text("Self-hosting guide: captern.app/self-host")
                 }
 
                 Section {
@@ -91,7 +91,7 @@ struct SettingsView: View {
 
                 Section("About") {
                     Button("Show setup again") { appState.hasCompletedOnboarding = false }
-                    Link("Privacy policy", destination: URL(string: "https://ringops.link/privacy")!)
+                    Link("Privacy policy", destination: URL(string: "https://captern.app/privacy")!)
                     Link("Source code on GitHub", destination: URL(string: "https://github.com/Cap-go/ringops")!)
                     LabeledContent("Version", value: Self.versionString)
                 }

@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Privacy policy: RingOps" description="RingOps privacy policy. No ads, no analytics, no tracking, MIT open source.">
+<BaseLayout title="Privacy policy: Captern" description="Captern privacy policy. No ads, no analytics, no tracking, MIT open source.">
   <header class="page-head">
     <div class="container">
       <h1>Privacy policy</h1>
@@ -13,14 +13,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <div class="container doc-layout">
     <article class="prose">
       <p>
-        <strong>RingOps</strong> (<code>app.capgo.ringops</code>) is an MIT open-source application with free direct paging and an optional Team subscription maintained by
+        <strong>Captern</strong> (<code>app.capgo.ringops</code>) is an MIT open-source application with free direct paging and an optional Team subscription maintained by
         <strong>Digital Shift OÜ (Capgo)</strong>. The source code is at
         <a href="https://github.com/Cap-go/ringops">github.com/Cap-go/ringops</a>.
       </p>
 
       <h2>No analytics, no ads, no tracking</h2>
       <p>
-        RingOps includes no advertising SDKs, no third-party analytics, no crash-reporting trackers, and no sign-up for direct paging.
+        Captern includes no advertising SDKs, no third-party analytics, no crash-reporting trackers, and no sign-up for direct paging.
       </p>
 
       <h2>The technical data we process</h2>
@@ -55,29 +55,29 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
       </ul>
 
-      <h2>RingOps Team</h2>
-      <p>Team stores responder names and device keys, policies and any Slack webhook you configure. RingOps processes alert content to send each step. The shared history retains titles, timestamps, delivery outcomes and responder names for 30 days. Alert bodies are removed when the sequence ends. People with a viewer key can see history. Admins sign in with a passkey. For older accounts, linking a passkey retires the original admin key.</p>
-      <p>Optional agent webhooks send the incident ID, title, body, policy name, timestamps and a single-incident reply token to the HTTPS destination configured by the administrator. RingOps stores the webhook URL with the policy and keeps agent summaries in shared history for 30 days. The receiver’s own retention rules apply to its copies. Disable the webhook to revoke outstanding reply tokens.</p>
-      <p>If you enable Slack, titles, responder names and delivery updates are sent to that channel. Stripe handles checkout, payment details, taxes and billing email. RingOps links your subscription ID and paid period to a workspace identifier. RingOps stores the passkey identifier, public key and signature counter. Your private key and biometric data stay with your authenticator. A secure, HTTP-only cookie keeps you signed in for up to 14 days or until sign-out. Viewer keys stay in session storage until sign-out or tab closure.</p>
+      <h2>Captern Team</h2>
+      <p>Team stores responder names and device keys, policies and any Slack webhook you configure. Captern processes alert content to send each step. The shared history retains titles, timestamps, delivery outcomes and responder names for 30 days. Alert bodies are removed when the sequence ends. People with a viewer key can see history. Admins sign in with a passkey. For older accounts, linking a passkey retires the original admin key.</p>
+      <p>Optional agent webhooks send the incident ID, title, body, policy name, timestamps and a single-incident reply token to the HTTPS destination configured by the administrator. Captern stores the webhook URL with the policy and keeps agent summaries in shared history for 30 days. The receiver’s own retention rules apply to its copies. Disable the webhook to revoke outstanding reply tokens.</p>
+      <p>If you enable Slack, titles, responder names and delivery updates are sent to that channel. Stripe handles checkout, payment details, taxes and billing email. Captern links your subscription ID and paid period to a workspace identifier. Captern stores the passkey identifier, public key and signature counter. Your private key and biometric data stay with your authenticator. A secure, HTTP-only cookie keeps you signed in for up to 14 days or until sign-out. Viewer keys stay in session storage until sign-out or tab closure.</p>
       <p>Use Delete workspace data on the Team page to remove configuration and incident history, including after cancellation. Manage subscriptions separately through Stripe. Billing records may remain for accounting purposes.</p>
       <h2 id="delete-your-data">Delete your data</h2>
       <p>
         To remove a direct device registration, use its device key.
       </p>
       <ol>
-        <li>Open RingOps, open Settings, and copy your device key.</li>
+        <li>Open Captern, open Settings, and copy your device key.</li>
         <li>
-          Email it to <a href="mailto:support@capgo.app?subject=RingOps%20data%20deletion">support@capgo.app</a> with the
-          subject "RingOps data deletion".
+          Email it to <a href="mailto:support@capgo.app?subject=Captern%20data%20deletion">support@capgo.app</a> with the
+          subject "Captern data deletion".
         </li>
         <li>
           Within 30 days we delete the device key, the push token, the incident status and the delivery receipts tied to
-          it from the hosted relay at <code>api.ringops.link</code>, and confirm by email.
+          it from the hosted relay at <code>api.captern.app</code>, and confirm by email.
         </li>
       </ol>
       <p>
         Direct delivery receipts are deleted after 7 days even without a request. Direct alert history
-        stays only on your phone: clear it in the app or uninstall RingOps to remove it. If you use your own relay, its data
+        stays only on your phone: clear it in the app or uninstall Captern to remove it. If you use your own relay, its data
         is on your server and you delete it there.
       </p>
 

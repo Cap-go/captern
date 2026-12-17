@@ -16,12 +16,12 @@ import Arrow from "heroicons/20/solid/arrow-right.svg";
 import Copy from "heroicons/24/outline/square-2-stack.svg";
 
 const examples = [
-  { label: "OpenStatus", value: "https://api.ringops.link/hook/<device_key>/openstatus", guide: "/docs/integrations/openstatus" },
-  { label: "Grafana", value: "https://api.ringops.link/hook/<device_key>/grafana", guide: "/docs/integrations/grafana" },
-  { label: "cURL", value: 'curl "https://api.ringops.link/<device_key>/Outage?mode=alarm"', guide: "/docs/api#v1" },
+  { label: "OpenStatus", value: "https://api.captern.app/hook/<device_key>/openstatus", guide: "/docs/integrations/openstatus" },
+  { label: "Grafana", value: "https://api.captern.app/hook/<device_key>/grafana", guide: "/docs/integrations/grafana" },
+  { label: "cURL", value: 'curl "https://api.captern.app/<device_key>/Outage?mode=alarm"', guide: "/docs/api#v1" },
 ];
 
-const fullCurl = `curl -X POST "https://api.ringops.link/push" \\
+const fullCurl = `curl -X POST "https://api.captern.app/push" \\
   -H "Content-Type: application/json" \\
   -d '{
     "device_key": "<your-device-key>",
@@ -37,9 +37,9 @@ const fullCurl = `curl -X POST "https://api.ringops.link/push" \\
     "tts": "1"
   }'`;
 
-const v1Url = `curl "https://api.ringops.link/<your-device-key>/DB%20down/Primary%20Postgres%20unreachable?mode=alarm"`;
+const v1Url = `curl "https://api.captern.app/<your-device-key>/DB%20down/Primary%20Postgres%20unreachable?mode=alarm"`;
 
-const callCurl = `curl -X POST "https://api.ringops.link/push" \\
+const callCurl = `curl -X POST "https://api.captern.app/push" \\
   -H "Content-Type: application/json" \\
   -d '{
     "device_key": "<your-device-key>",
@@ -52,7 +52,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
 
 ---
 
-<BaseLayout title="RingOps: on-call alarms for iPhone and Android">
+<BaseLayout title="Captern: on-call alarms for iPhone and Android">
   <section class="hero">
     <img class="landscape" src="/images/lighthouse.webp" alt="" fetchpriority="high" />
     <div class="container hero-copy">
@@ -92,7 +92,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
   <section class="project-band" aria-labelledby="projects-heading">
     <img class="landscape reflection" src="/images/lighthouse.webp" alt="" />
     <div class="container">
-      <h2 id="projects-heading">We use RingOps for our own projects</h2>
+      <h2 id="projects-heading">We use Captern for our own projects</h2>
       <ul class="project-logos">
         <li><a href="https://capgo.app"><img class="wordmark" src="/images/projects/capgo.svg" alt="Capgo" /></a></li>
         <li><a href="https://caprun.app"><img src="/images/projects/caprun.svg" alt="" />caprun</a></li>
@@ -115,14 +115,14 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
           <Moon aria-hidden="true" />
           <div>
             <h3>Ring through Silent and Focus on iPhone</h3>
-            <p>Allow alarms on iOS 26 or later and RingOps can trigger a system alarm, even during Sleep Focus. On older iPhones, Silent mode can mute the alert.</p>
+            <p>Allow alarms on iOS 26 or later and Captern can trigger a system alarm, even during Sleep Focus. On older iPhones, Silent mode can mute the alert.</p>
           </div>
         </li>
         <li>
           <Bell aria-hidden="true" />
           <div>
             <h3>Keep ringing on Android</h3>
-            <p>RingOps uses alarm volume, so you can mute notifications separately. Press Home during an alarm and it keeps ringing. Allow alarms in Do Not Disturb to hear them overnight.</p>
+            <p>Captern uses alarm volume, so you can mute notifications separately. Press Home during an alarm and it keeps ringing. Allow alarms in Do Not Disturb to hear them overnight.</p>
           </div>
         </li>
         <li>
@@ -160,14 +160,14 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
         <li class="step">
           <h3>Enable alerts</h3>
           <p>
-            Open RingOps on your phone and grant the permissions it asks for. On iPhone that means
+            Open Captern on your phone and grant the permissions it asks for. On iPhone that means
             notifications and alarms. On Android, allow notifications and full-screen alerts.
           </p>
         </li>
         <li class="step">
           <h3>Find your device key</h3>
           <p>In Integrate, tap Show device key and copy the key from your push URL. Keep it private.</p>
-          <span class="url">https://api.ringops.link/<b>&lt;device_key&gt;</b></span>
+          <span class="url">https://api.captern.app/<b>&lt;device_key&gt;</b></span>
         </li>
         <li class="step">
           <h3>Connect your monitor</h3>
@@ -251,7 +251,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
         <h2>Acknowledge an incident from your phone</h2>
         <p>
           Add an <code>incident_id</code> and an <code>ack_url</code> to the request. When the on-call engineer
-          taps Acknowledge, RingOps stops ringing and sends a POST to your URL.
+          taps Acknowledge, Captern stops ringing and sends a POST to your URL.
         </p>
         <ul class="checks">
           <li><strong>Deduplicated incidents.</strong> Repeated alerts with the same <code>incident_id</code> count as one incident.</li>
@@ -270,7 +270,7 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
     <div class="container split">
       <div class="split-copy">
         <h2>Silencing the alarm doesn’t stop escalation</h2>
-        <p>If you stop the alarm half asleep, the incident stays open. RingOps Team can ring you again or page your backup. Tap Acknowledge in the app to stop the next page.</p>
+        <p>If you stop the alarm half asleep, the incident stays open. Captern Team can ring you again or page your backup. Tap Acknowledge in the app to stop the next page.</p>
         <p>Optionally, <a href="/docs/agents">start an AI investigation</a> alongside the first page. Track progress, fix reports and response times in your <a href="/team">incident dashboard</a>. You decide whether an agent can stop escalation.</p>
         <div class="btn-row"><a href="/pricing" class="btn btn-secondary">Compare Free and Team</a></div>
       </div>
@@ -288,13 +288,13 @@ const callCurl = `curl -X POST "https://api.ringops.link/push" \\
   <section class="section" id="privacy">
     <div class="container">
       <div class="section-head">
-        <h2>What RingOps knows about you</h2>
+        <h2>What Captern knows about you</h2>
         <p>Free works without an account. Neither plan uses ads or third-party analytics.</p>
       </div>
       <dl class="facts">
         <div>
           <dt>A device key and a push token</dt>
-          <dd>Stored by RingOps, only to deliver your alerts. The key is random and not tied to your name or email.</dd>
+          <dd>Stored by Captern, only to deliver your alerts. The key is random and not tied to your name or email.</dd>
         </div>
         <div>
           <dt>You control alert history</dt>

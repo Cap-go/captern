@@ -107,7 +107,7 @@ struct RingTestPanel: View {
                         .font(.system(size: 48, weight: .bold, design: .rounded).monospacedDigit())
                     Text("seconds").font(.headline).foregroundStyle(.secondary)
                 }
-                Text("Lock your iPhone now with the side button, and do not swipe RingOps away. The test \(test.mode.shortName.lowercased()) rings when the countdown ends.")
+                Text("Lock your iPhone now with the side button, and do not swipe Captern away. The test \(test.mode.shortName.lowercased()) rings when the countdown ends.")
                     .font(.body)
             } else {
                 HStack(spacing: 10) {
@@ -156,7 +156,7 @@ struct RingTestPanel: View {
                     Label("It arrived as a notification only", systemImage: "speaker.slash.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.warning)
-                    Text("Silent mode mutes plain notifications. Allow Alarms for RingOps in Setup so pages ring like an alarm clock, then test again.")
+                    Text("Silent mode mutes plain notifications. Allow Alarms for Captern in Setup so pages ring like an alarm clock, then test again.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

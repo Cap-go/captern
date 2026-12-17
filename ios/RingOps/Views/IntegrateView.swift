@@ -92,10 +92,10 @@ struct IntegrateView: View {
                     FieldRow(name: "ack_url", detail: "Called with a POST when someone acknowledges")
                     FieldRow(name: "caller", detail: "Name shown for call pages")
                     FieldRow(name: "url", detail: "Runbook or dashboard link on the incident screen")
-                    Link(destination: URL(string: "https://ringops.link/integrations")!) {
+                    Link(destination: URL(string: "https://captern.app/integrations")!) {
                         Label("Monitoring integrations", systemImage: "link")
                     }
-                    Link(destination: URL(string: "https://ringops.link/api")!) {
+                    Link(destination: URL(string: "https://captern.app/api")!) {
                         Label("Full API reference", systemImage: "book")
                     }
                 }
