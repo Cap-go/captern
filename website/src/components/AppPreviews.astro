@@ -1,0 +1,234 @@
+---
+import Bell from "heroicons/24/outline/bell-alert.svg";
+import Speaker from "heroicons/24/outline/speaker-wave.svg";
+import Check from "heroicons/24/outline/check.svg";
+import Wifi from "heroicons/20/solid/wifi.svg";
+import Battery from "heroicons/20/solid/battery-100.svg";
+
+const incident = {
+  title: "Primary database unreachable",
+  service: "Production · eu-west-1",
+  body: "Three connection checks failed in a row. Check the primary before starting failover.",
+};
+---
+{["Android", "iPhone"].map((platform) => {
+  const ios = platform === "iPhone";
+  return (
+    <figure>
+      <div class:list={["phone", ios ? "ios" : "android"]} role="img"
+        aria-label={ios ? "Captern incident details on iPhone with a runbook link and actions to acknowledge, snooze or read aloud" : "Captern alarm on Android with Acknowledge and Snooze actions"}>
+        <div class="status"><b>2:14</b><i></i><Wifi /><Battery /></div>
+        {ios && <div class="toolbar"><img src="/images/lighthouse-mark.svg" width="22" height="22" alt="" />Captern<span>Close</span></div>}
+        <div class="state"><Bell />{ios ? "Open incident" : "Alarm page"}</div>
+        <strong>{incident.title}</strong>
+        <div class="service">{incident.service}</div>
+        <div class="message">{incident.body}</div>
+        {ios ? <div class="details">
+          <div>Received <span>Dec 17, 2026 at 2:14 AM</span></div>
+          <div>From <span>OpenStatus</span></div>
+          <div>Type <span>Alarm</span></div>
+          <div>Delivered as <span>System alarm (rings through Silent mode)</span></div>
+          <div>Incident ID <span>db-2048</span></div>
+          <div>Open runbook or dashboard <b>↗</b></div>
+        </div> : <div class="time">Received 2:14 AM</div>}
+        <div class="actions">
+          <div class="ack">{ios && <Check />}Acknowledge</div>
+          <div>Snooze 5 min</div>
+          {ios && <div><Speaker />Read aloud</div>}
+        </div>
+      </div>
+      <figcaption>{ios ? "iPhone incident preview" : "Android alarm preview"}</figcaption>
+    </figure>
+  );
+})}
+<style>
+  figure {
+    container-type: inline-size;
+    margin: 0;
+  }
+  .phone {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 1320 / 2868;
+    border: 2.4cqw solid #10141d;
+    border-radius: 13cqw;
+    box-shadow:
+      0 0 0 1px #7786a1,
+      0 16px 30px -12px #071a3845;
+    padding: 3cqw 5cqw 4cqw;
+    font:
+      400 4cqw/1.4 -apple-system,
+      BlinkMacSystemFont,
+      "Inter Variable",
+      sans-serif;
+    letter-spacing: -0.015em;
+  }
+  .android {
+    background: #061637;
+    color: #f0f2f7;
+    padding-inline: 6cqw;
+  }
+  .ios {
+    background: #f2f2f7;
+    color: #141418;
+  }
+  .status,
+  .toolbar,
+  .state,
+  .actions div {
+    display: flex;
+    align-items: center;
+    gap: 1.5cqw;
+  }
+  .status {
+    position: relative;
+    font-size: 3.6cqw;
+    height: 7.5cqw;
+    padding-inline: 2cqw;
+  }
+  .status b {
+    margin-right: auto;
+  }
+  .status i {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000;
+    border-radius: 6cqw;
+    width: 28cqw;
+    height: 7cqw;
+  }
+  .android .status i {
+    width: 3.4cqw;
+    height: 3.4cqw;
+  }
+  .phone svg {
+    width: 4.7cqw;
+    height: 4.7cqw;
+  }
+  .toolbar {
+    position: relative;
+    justify-content: center;
+    height: 15cqw;
+    font-weight: 650;
+  }
+  .toolbar img {
+    width: 6cqw;
+    height: 6cqw;
+    background: #061a42;
+    border-radius: 1.3cqw;
+    padding: 0.4cqw;
+  }
+  .toolbar span {
+    position: absolute;
+    right: 0;
+    font-weight: 500;
+    color: #123583;
+  }
+  .state {
+    color: #c4302b;
+    font-size: 3.7cqw;
+    font-weight: 600;
+    margin: 2cqw 0 2.6cqw;
+  }
+  .android .state {
+    color: #f05c54;
+    margin: 15cqw 0 4cqw;
+  }
+  strong {
+    font-size: 6.9cqw;
+    line-height: 1.13;
+    letter-spacing: -0.035em;
+  }
+  .android strong {
+    font-size: 8cqw;
+    line-height: 1.19;
+  }
+  .service,
+  .time {
+    margin-top: 3cqw;
+    font-weight: 550;
+    color: #68686e;
+  }
+  .android :is(.service, .time) {
+    color: #afbed3;
+    margin-top: 4cqw;
+  }
+  .time {
+    font-size: 3.5cqw;
+    font-weight: 400;
+  }
+  .message {
+    margin-top: 5cqw;
+  }
+  .details {
+    background: white;
+    border-radius: 3cqw;
+    margin-top: 6cqw;
+    padding: 0 3.5cqw;
+    font-size: 3.5cqw;
+  }
+  .details div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3cqw 0;
+    border-bottom: 1px solid #e6e6e9;
+  }
+  .details div:last-child {
+    color: #123583;
+    border: 0;
+  }
+  .details span {
+    max-width: 58%;
+    text-align: right;
+    color: #5e6069;
+  }
+  .actions {
+    margin-top: auto;
+    display: grid;
+    gap: 2.5cqw;
+    color: #123583;
+    font-weight: 600;
+    font-size: 3.7cqw;
+  }
+  .actions div {
+    justify-content: center;
+    min-height: 12cqw;
+    border-radius: 3.5cqw;
+    background: #e4e6ec;
+  }
+  .actions .ack {
+    color: white;
+    background: #123583;
+    grid-column: 1/3;
+  }
+  .android .actions div {
+    grid-column: 1/-1;
+    background: transparent;
+    color: #ffce87;
+    border: 1px solid #6b7180;
+    border-radius: 9cqw;
+    min-height: 14cqw;
+  }
+  .android .actions .ack {
+    background: #ffce87;
+    color: #0b1b30;
+    border: none;
+  }
+  .phone::after {
+    content: "";
+    height: 1cqw;
+    width: 32cqw;
+    background: currentColor;
+    border-radius: 1cqw;
+    align-self: center;
+    margin-top: 5cqw;
+  }
+  figcaption {
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: clamp(0.72rem, 5.5cqw, 0.875rem);
+  }
+</style>

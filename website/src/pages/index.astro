@@ -1,7 +1,5 @@
 ---
-import { Image } from "astro:assets";
-import alarmScreen from "../../../store/screenshots/play/2-alarm-ringing.jpg";
-import incidentScreen from "../../../store/screenshots/app-store/iphone-6.9/2-incident.jpg";
+import AppPreviews from "../components/AppPreviews.astro";
 import Moon from "heroicons/24/outline/moon.svg";
 import Bell from "heroicons/24/outline/bell-alert.svg";
 import Clock from "heroicons/24/outline/clock.svg";
@@ -134,17 +132,7 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
         </li>
       </ul>
       <div class="app-screens">
-        <figure>
-          <div class="alarm-screen">
-            <Image src={alarmScreen} width={600} alt="Android alarm for an unreachable primary database with Acknowledge and Snooze buttons" />
-            <Image src={alarmScreen} width={600} alt="" />
-          </div>
-          <figcaption>Android alarm</figcaption>
-        </figure>
-        <figure>
-          <Image src={incidentScreen} width={600} alt="iPhone incident details with a runbook link and actions to acknowledge, snooze or read aloud" />
-          <figcaption>iPhone incident</figcaption>
-        </figure>
+        <AppPreviews />
       </div>
     </div>
   </section>

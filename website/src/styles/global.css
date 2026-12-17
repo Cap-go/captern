@@ -599,49 +599,6 @@ kbd {
   gap: 5%;
 }
 
-.app-screens figure > img,
-.alarm-screen {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: clamp(4px, 0.5vw, 7px) solid #10141d;
-  border-radius: 12% / 6%;
-  box-shadow: 0 1px 0 1px #636977, 0 16px 30px -12px #071a3845;
-}
-
-/* Extend only the empty space between the alarm text and controls
-   so both phones match without stretching the shorter Android capture. */
-.alarm-screen {
-  position: relative;
-  overflow: hidden;
-  background: #0b0e15;
-  aspect-ratio: 1320 / 2868;
-  box-sizing: content-box;
-  width: auto;
-}
-
-.alarm-screen img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.alarm-screen img:first-child { clip-path: inset(0 0 50%); }
-
-.alarm-screen img + img {
-  position: absolute;
-  bottom: 0;
-  clip-path: inset(50% 0 0);
-}
-
-.app-screens figcaption {
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-align: center;
-}
-
 @media (min-width: 930px) {
   .alarm-showcase { grid-template-columns: 1fr 1fr; }
   .alarm-showcase .split-copy { align-self: end; }
