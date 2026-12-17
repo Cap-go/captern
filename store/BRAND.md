@@ -33,8 +33,10 @@
 | Google Play Icon | `store/assets/play-store-icon.png` | `512x512` RGB PNG (no alpha) |
 | Google Play Feature Graphic | `store/assets/play-store-feature-graphic.png` | `1024x500` RGB PNG (no alpha) |
 | GitHub Social Preview | `store/assets/github-social-preview.png` | `1280x640` RGB PNG (no alpha) |
-| App Store iPhone 6.7"/6.9" Screenshots (5) | `store/screenshots/ios/01..05-*.png` | `1290x2796` RGB PNG (no alpha) |
-| App Store iPad 13" Screenshots (2) | `store/screenshots/ios-ipad/01..02-*.png` | `2048x2732` RGB PNG (no alpha) |
-| Google Play Phone Screenshots (5) | `store/screenshots/android/01..05-*.png` | `1080x1920` RGB PNG (no alpha) |
+| App Store iPhone | `store/screenshots/captern/iphone-6.9/` | `1320x2868` RGB PNG |
+| App Store iPad | `store/screenshots/captern/ipad-13/` | `2064x2752` RGB PNG |
+| Google Play phone | `store/screenshots/captern/play/` | `1080x1920` RGB PNG |
+
+Run `bun scripts/store-screenshots.ts` to frame native screenshots with the Captern lighthouse. Check the toolbar crop for each source when updating captures. Validate the release files with `bun scripts/asc/prepare-submission.ts --dry-run`.
 
 Run `bun scripts/generate-store-assets.ts --brand-only` to refresh native icons, web marks, and store banners without regenerating screenshots or audio. Requires ImageMagick and rsvg-convert.

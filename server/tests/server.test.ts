@@ -617,7 +617,12 @@ describe("Delayed ring test", () => {
     const before = Date.now();
     const page = await handler(new Request("http://localhost/test/dev-test?delay=1&mode=call"));
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("Lock your phone now.");
+    const html = await page.text();
+    expect(html).toContain("Lock your phone now.");
+    const icon = await Bun.file(new URL("../../store/assets/play-store-icon.png", import.meta.url)).bytes();
+    const src = "data:image/png;base64," + Buffer.from(icon).toString("base64");
+    expect(html).toContain(`<img src="${src}"`);
+    expect(html).toContain(`rel="icon" type="image/png" href="${src}"`);
     expect(scheduled.length).toBe(1);
     const run = scheduled[0];
     expect(run.mode).toBe("call");

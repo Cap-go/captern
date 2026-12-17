@@ -1,3 +1,4 @@
+import { testIcon } from "./test-icon";
 import type { TestRun } from "./testrun";
 
 function escapeHtml(value: string): string {
@@ -9,26 +10,24 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-const MARK = `<svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B1020"/><circle cx="32" cy="32" r="19" fill="none" stroke="#EF4444" stroke-width="3.2"/><g transform="translate(32 32) scale(0.0625)" fill="#F8FAFC"><circle cx="0" cy="-148" r="28" fill="none" stroke="#F8FAFC" stroke-width="22"/><path d="M 0 -132 C -68 -132 -106 -82 -106 -16 C -106 38 -124 72 -148 96 C -158 106 -151 124 -135 124 L 135 124 C 151 124 158 106 148 96 C 124 72 106 38 106 -16 C 106 -82 68 -132 0 -132 Z"/><circle cx="0" cy="166" r="32"/></g></svg>`;
-
 const STYLES = `
-:root{color-scheme:light dark;--bg:#fbfbfd;--surface:#f2f3f6;--line:#e1e3e8;--ink:#171a21;--ink2:#454a55;--muted:#5d6370;--accent:#c4302b;--accent-soft:#fbeceb;--ok:#1f7a4a;--ok-soft:#e8f4ed;--warn:#8a5a00;--warn-soft:#fdf3df}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1015;--surface:#171a21;--line:#2a2e37;--ink:#eef0f4;--ink2:#c4c8d0;--muted:#9aa0ab;--accent:#ef5a52;--accent-soft:#2a1716;--ok:#4cc17f;--ok-soft:#13261b;--warn:#e0a93a;--warn-soft:#2a2112}}
+
+:root{color-scheme:dark;--bg:#061a42;--surface:#0c2a58;--line:#284d7e;--ink:#fff5df;--ink2:#dae9ff;--muted:#aac4e7;--accent:#ffbf2f;--accent-soft:#512736;--ok:#87e9b0;--ok-soft:#0d413e}
 *{box-sizing:border-box;margin:0}
-body{min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
+body{min-height:100dvh;background:linear-gradient(#061a42,#07356a);color:var(--ink);font:17px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
 main{max-width:480px;margin:0 auto}
-header{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;margin-bottom:36px}
-header span{color:var(--muted);font-weight:500}
+header{display:flex;align-items:center;gap:10px;font-weight:750;font-size:21px;margin-bottom:28px}
+header img{border-radius:10px}header span{margin-left:auto;font-size:15px;color:var(--muted);font-weight:500}
 h1{font-size:28px;line-height:1.2;letter-spacing:-0.01em;font-weight:700;text-wrap:balance}
 .lede{color:var(--ink2);margin-top:10px}
 .status{margin-top:28px;border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--surface)}
-.count{font-variant-numeric:tabular-nums;font-size:64px;line-height:1;font-weight:700;letter-spacing:-0.02em}
+.count{color:var(--accent);font-variant-numeric:tabular-nums;font-size:64px;line-height:1;font-weight:700;letter-spacing:-0.02em}
 .count small{font-size:20px;font-weight:600;color:var(--muted);margin-left:6px;letter-spacing:0}
 .state{display:flex;align-items:center;gap:10px;font-weight:600}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex-shrink:0}
 .is-sent .dot{background:var(--accent)}
 .is-ok .dot{background:var(--ok)}
-.is-failed .dot{background:var(--accent)}
+.is-failed .dot{background:#ff9589}
 .is-ok{background:var(--ok-soft);border-color:transparent}
 .is-failed{background:var(--accent-soft);border-color:transparent}
 .detail{color:var(--ink2);margin-top:8px;font-size:16px}
@@ -38,14 +37,14 @@ ol li{padding-left:4px;margin-top:8px}
 ol strong{color:var(--ink);font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .note{margin-top:28px;font-size:15px;color:var(--muted)}
 .note a{color:inherit}
 [hidden]{display:none!important}
 `;
 
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLES}</style></head><body><main><header>${MARK}Captern <span>Ring test</span></header>${body}</main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#061a42"><link rel="icon" type="image/png" href="${testIcon}"><link rel="apple-touch-icon" href="${testIcon}"><title>${escapeHtml(title)}</title><style>${STYLES}</style></head><body><main><header><img src="${testIcon}" alt="" width="44" height="44">Captern <span>Ring test</span></header>${body}</main></body></html>`;
 }
 
 const MODE_NOUN: Record<TestRun["mode"], string> = {

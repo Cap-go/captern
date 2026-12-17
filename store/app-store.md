@@ -98,9 +98,6 @@ The app does not use Critical Alerts, VoIP/PushKit or CallKit.
 
 ## Screenshots
 
-Uploaded for 1.0.0, captured from the real app on the iOS simulator with sample incidents:
+Use the opaque PNGs in `store/screenshots/captern/iphone-6.9/` (1320 × 2868) and `store/screenshots/captern/ipad-13/` (2064 × 2752). Each frames a native incident detail capture with its legacy toolbar cropped out.
 
-- **6.9" iPhone (1320 x 2868)**: `store/screenshots/app-store/iphone-6.9/` (incidents, incident, Integrate, Setup, welcome)
-- **13" iPad (2064 x 2752)**: `store/screenshots/app-store/ipad-13/` (incidents, incident, Integrate)
-
-Apple rejects PNGs with an alpha channel, so these are JPEGs. The files directly in `store/screenshots/ios/` and `ios-ipad/` are early mockups of a UI that no longer exists; do not upload them.
+The original simulator JPEGs in `store/screenshots/app-store/` are source material. They include obsolete branding and URLs. See [the asset guide](BRAND.md) for regeneration and validation.

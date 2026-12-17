@@ -7,6 +7,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
+import { screenshots } from "../store-screenshots";
 import { resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -17,40 +18,19 @@ const PLAY_ICON = resolve(ROOT, "store/assets/play-store-icon.png");
 const PLAY_FEATURE = resolve(ROOT, "store/assets/play-store-feature-graphic.png");
 const GITHUB_SOCIAL = resolve(ROOT, "store/assets/github-social-preview.png");
 
-const IOS_SCREENSHOTS = [
-  "store/screenshots/ios/01-alarm-bypass.png",
-  "store/screenshots/ios/02-incoming-call.png",
-  "store/screenshots/ios/03-alerts-feed.png",
-  "store/screenshots/ios/04-endpoints-bark.png",
-  "store/screenshots/ios/05-readiness-alarmkit.png",
-];
-const IPAD_SCREENSHOTS = [
-  "store/screenshots/ios-ipad/01-ipad-alarm-overview.png",
-  "store/screenshots/ios-ipad/02-ipad-endpoints-readiness.png",
-];
-const ANDROID_SCREENSHOTS = [
-  "store/screenshots/android/01-alarm-bypass.png",
-  "store/screenshots/android/02-incoming-call.png",
-  "store/screenshots/android/03-alerts-feed.png",
-  "store/screenshots/android/04-endpoints-webhooks.png",
-  "store/screenshots/android/05-readiness-degoogled.png",
-];
-
 interface ParsedMetadata {
   name: string;
   subtitle: string;
   promotionalText: string;
   keywords: string;
   description: string;
-  whatsNew: string;
 }
 
 function extractSection(markdown: string, heading: string): string {
-  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const regex = new RegExp(`### ${escaped}[^\\n]*\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``, "m");
-  const match = markdown.match(regex);
+  const regex = /^```\n([\s\S]*?)\n```/m;
+  const match = markdown.split(/^## /m).slice(1).find(section => section.startsWith(heading))?.match(regex);
   if (!match) {
-    throw new Error(`Missing code-fenced section "### ${heading}" in store/app-store.md`);
+    throw new Error(`Missing code-fenced section "## ${heading}" in store/app-store.md`);
   }
   return match[1].trim();
 }
@@ -72,12 +52,11 @@ function readPngDimensions(path: string): { width: number; height: number; color
 function parseAndValidate(): ParsedMetadata {
   const md = readFileSync(STORE_MD, "utf8");
   const meta: ParsedMetadata = {
-    name: extractSection(md, "App Name"),
+    name: extractSection(md, "Name"),
     subtitle: extractSection(md, "Subtitle"),
-    promotionalText: extractSection(md, "Promotional Text"),
+    promotionalText: extractSection(md, "Promotional text"),
     keywords: extractSection(md, "Keywords"),
     description: extractSection(md, "Description"),
-    whatsNew: extractSection(md, "What's New"),
   };
 
   const errors: string[] = [];
@@ -105,26 +84,8 @@ function parseAndValidate(): ParsedMetadata {
     { path: PLAY_ICON, w: 512, h: 512, requireNoAlpha: true, label: "Play Store Icon" },
     { path: PLAY_FEATURE, w: 1024, h: 500, requireNoAlpha: true, label: "Play Store Feature Graphic" },
     { path: GITHUB_SOCIAL, w: 1280, h: 640, requireNoAlpha: true, label: "GitHub Social Preview" },
-    ...IOS_SCREENSHOTS.map((rel) => ({
-      path: resolve(ROOT, rel),
-      w: 1290,
-      h: 2796,
-      requireNoAlpha: true,
-      label: rel,
-    })),
-    ...IPAD_SCREENSHOTS.map((rel) => ({
-      path: resolve(ROOT, rel),
-      w: 2048,
-      h: 2732,
-      requireNoAlpha: true,
-      label: rel,
-    })),
-    ...ANDROID_SCREENSHOTS.map((rel) => ({
-      path: resolve(ROOT, rel),
-      w: 1080,
-      h: 1920,
-      requireNoAlpha: true,
-      label: rel,
+    ...screenshots.map(({path, w, h}) => ({
+      path: resolve(ROOT, path), w, h, requireNoAlpha: true, label: path,
     })),
   ];
 
@@ -156,7 +117,7 @@ function parseAndValidate(): ParsedMetadata {
   console.log(`  - Promotional Text (${meta.promotionalText.length}/170 chars)`);
   console.log(`  - Description (${meta.description.length}/4000 chars)`);
   console.log(`  - Icons & Banners: iOS (1024x1024), Play Icon (512x512), Feature (1024x500), GitHub (1280x640)`);
-  console.log(`  - Screenshots verified: ${IOS_SCREENSHOTS.length} iPhone (1290x2796), ${IPAD_SCREENSHOTS.length} iPad (2048x2732), ${ANDROID_SCREENSHOTS.length} Android (1080x1920)`);
+  console.log(`  - Verified ${screenshots.length} Captern screenshots for iPhone, iPad and Android`);
 
   return meta;
 }

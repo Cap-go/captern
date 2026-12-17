@@ -100,9 +100,9 @@ curl -X POST "https://api.captern.app/push" \
 
 ## Screenshots
 
-| Alarm Bypass (iOS) | Incoming Call UI (iOS) | Endpoints & QR (iOS) | Readiness & De-Googled (Android) |
+| Android alarm | Android call | Android incident | iPhone incident |
 | :---: | :---: | :---: | :---: |
-| <img src="store/screenshots/ios/01-alarm-bypass.png" width="190" alt="iOS Alarm Bypass" /> | <img src="store/screenshots/ios/02-incoming-call.png" width="190" alt="iOS Incoming Call" /> | <img src="store/screenshots/ios/04-endpoints-bark.png" width="190" alt="iOS Bark Endpoints" /> | <img src="store/screenshots/android/05-readiness-degoogled.png" width="190" alt="Android Readiness" /> |
+| <img src="store/screenshots/captern/play/1-alarm.png" width="190" alt="Alarm for a database outage" /> | <img src="store/screenshots/captern/play/2-call.png" width="190" alt="Call-style checkout alert" /> | <img src="store/screenshots/captern/play/3-incident.png" width="190" alt="Android incident actions" /> | <img src="store/screenshots/captern/iphone-6.9/1-incident.png" width="190" alt="iPhone incident actions" /> |
 
 ## Documentation & Store Submission
 

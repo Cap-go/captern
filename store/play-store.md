@@ -16,7 +16,7 @@ This is the listing configured in Play Console (app id 4975058749083670062, deve
 
 - App icon (512x512): `store/assets/play-store-icon.png`
 - Feature graphic (1024x500): `store/assets/play-store-feature-graphic.png`
-- Phone screenshots: `store/screenshots/play/`
+- Phone screenshots: `store/screenshots/captern/play/` (alarm, call, incident). The JPEGs in `store/screenshots/play/` are source captures only.
 
 ## Short description (80 characters max)
 
