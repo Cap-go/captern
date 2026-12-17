@@ -13,6 +13,12 @@ Captern is built for SREs, DevOps engineers, sysadmins, maintenance technicians,
 
 Maintained as a free, open-source project under the [Capgo](https://github.com/Cap-go) organization (MIT License).
 
+## Pair your phone
+
+Open [free setup](https://captern.app/team?free=1) or [Team setup](https://captern.app/team) on your computer. In the app, choose **Integrate → Scan setup QR code**. Check that the six characters match, then tap **Pair phone**. Only approve a browser you trust. It receives your device key and can page your phone.
+
+The QR code expires after three minutes and works once. If you’re on the same phone or using an older app, choose the manual option and paste the private URL from **Integrate → Copy**. QR pairing uses the hosted Captern relay.
+
 ## Key Features
 
 - **100% Bark API Compatible**: Drop-in replacement for Bark v1 GET/POST URL endpoints (`/:key/:title/:body`) and v2 JSON (`POST /push`), plus encrypted push (`ciphertext` via AES-CBC / AES-GCM).
@@ -20,7 +26,7 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 - **Incoming Call Mode (`mode=call` / `call=1`)**: Renders an urgent full-screen incoming-call screen with looping ringtone, caller/service identity, severity badge, one-tap Acknowledge (`ack_url` callback), Snooze, and optional text-to-speech incident readout (`tts=1`).
 - **Native Monitoring Webhooks**: Paste `https://api.captern.app/hook/<device_key>/<platform>` into OpenStatus, Grafana, Prometheus Alertmanager, Uptime Kuma or Datadog. Captern reads each tool's own payload. Setup: [captern.app/docs/integrations](https://captern.app/docs/integrations).
 - **Self-Hostable Relay**: Run on Cloudflare Workers (KV + D1) or self-host via Bun / Docker with SQLite.
-- **Zero Accounts, Zero Tracking**: No sign-up wall, no ads, no analytics SDKs. Just install, copy your device push URL, and start alerting.
+- **Zero Accounts, Zero Tracking**: No sign-up wall, no ads, no analytics SDKs. Pair your phone and start alerting.
 
 ## Platform Bypass Architecture
 

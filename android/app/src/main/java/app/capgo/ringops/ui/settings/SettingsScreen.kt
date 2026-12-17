@@ -133,7 +133,7 @@ fun SettingsScreen(state: AppState) {
                 HorizontalDivider()
                 LinkRow("Privacy policy") { SystemIntents.openUrl(context, "https://captern.app/privacy") }
                 HorizontalDivider()
-                LinkRow("Source code on GitHub") { SystemIntents.openUrl(context, "https://github.com/Cap-go/ringops") }
+                LinkRow("Source code on GitHub") { SystemIntents.openUrl(context, "https://github.com/Cap-go/captern") }
                 HorizontalDivider()
                 Row(Modifier.padding(vertical = 14.dp)) {
                     Text("Version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

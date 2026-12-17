@@ -2,6 +2,14 @@ import XCTest
 @testable import RingOps
 
 final class RingOpsTests: XCTestCase {
+    @MainActor func testPairingFormat() {
+        let id = String(repeating: "ab", count: 32)
+        XCTAssertEqual(PhonePairingView.pairingID("captern:pair:v1:" + id), id)
+        XCTAssertNil(PhonePairingView.pairingID("https://example.com/" + id))
+        XCTAssertNil(PhonePairingView.pairingID("captern:pair:v1:" + id + "a"))
+        XCTAssertNil(PhonePairingView.pairingID("captern:pair:v1:bad"))
+    }
+
     func testModeInferencePriority() {
         XCTAssertEqual(BarkPayloadParser.inferMode(mode: nil, call: nil, level: nil), .notification)
         XCTAssertEqual(BarkPayloadParser.inferMode(mode: nil, call: "1", level: nil), .call)

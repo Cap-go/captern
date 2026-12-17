@@ -6,7 +6,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <header class="page-head">
     <div class="container">
       <h1>Privacy policy</h1>
-      <p class="meta">Last updated December 16, 2026</p>
+      <p class="meta">Last updated December 17, 2026</p>
     </div>
   </header>
 
@@ -15,7 +15,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <p>
         <strong>Captern</strong> (<code>app.capgo.ringops</code>) is an MIT open-source application with free direct paging and an optional Team subscription maintained by
         <strong>Digital Shift OÜ (Capgo)</strong>. The source code is at
-        <a href="https://github.com/Cap-go/ringops">github.com/Cap-go/ringops</a>.
+        <a href="https://github.com/Cap-go/captern">github.com/Cap-go/captern</a>.
       </p>
 
       <h2>No analytics, no ads, no tracking</h2>
@@ -29,6 +29,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           <strong>Device key and push token.</strong> An anonymous, randomly generated <code>device_key</code> and the
           platform push token (APNs, FCM, or <code>sse-stream</code>) are stored on the relay server you choose, only to
           deliver pushes.
+        </li>
+        <li>
+          <strong>Optional QR pairing.</strong> Camera images stay on your phone. When you approve pairing, the relay shares your device key with the browser that created the code. That browser can page your phone. The temporary pairing expires after three minutes or when collected. Saving a Team policy stores the key separately for future alerts.
         </li>
         <li>
           <strong>Direct incident status.</strong> For each page, the relay keeps the incident ID, its status (open or
@@ -84,7 +87,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h2>Contact</h2>
       <p>
         Email questions to <a href="mailto:support@capgo.app">support@capgo.app</a> or file an issue at
-        <a href="https://github.com/Cap-go/ringops/issues">github.com/Cap-go/ringops/issues</a>.
+        <a href="https://github.com/Cap-go/captern/issues">github.com/Cap-go/captern/issues</a>.
       </p>
     </article>
   </div>

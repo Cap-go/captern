@@ -31,6 +31,7 @@
   ],
   "durable_objects": {
     "bindings": [
+      { "name": "PAIRS", "class_name": "PhonePair" },
       { "name": "STREAMS", "class_name": "DeviceStream" },
       { "name": "TEAMS", "class_name": "RingOpsTeam" },
       {
@@ -45,7 +46,8 @@
       "new_sqlite_classes": ["RingOpsTestRun"]
     },
     { "tag": "v2-teams", "new_sqlite_classes": ["RingOpsTeam"] },
-    { "tag": "v3-device-stream", "new_sqlite_classes": ["DeviceStream"] }
+    { "tag": "v3-device-stream", "new_sqlite_classes": ["DeviceStream"] },
+    { "tag": "v4-phone-pair", "new_sqlite_classes": ["PhonePair"] }
   ],
   "d1_databases": [
     {

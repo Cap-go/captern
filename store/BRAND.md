@@ -5,7 +5,7 @@
 - **App Store / Google Play Title**: `Captern: On-Call Alarm & Push` (29 / 30 chars)
 - **App Store Subtitle**: `Bark-Compatible Pager Alerts` (28 / 30 chars)
 - **Short Tagline**: `Wake up for critical incidents—even on Silent or Do Not Disturb.`
-- **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/ringops`)
+- **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/captern`)
 
 ## 2. Color Palette
 | Token | Hex | Usage |

@@ -45,7 +45,7 @@ BUILT FOR ON-CALL
 
 Direct paging is free. The app has no sign-up, ads or analytics. If your organization uses Captern Team, you can receive escalated pages and acknowledge them from the same app.
 
-Source code: github.com/Cap-go/ringops
+Source code: github.com/Cap-go/captern
 ```
 
 ## App content declarations

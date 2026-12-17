@@ -64,6 +64,7 @@ fun IntegrateScreen(state: AppState) {
     }
 
     TabPage(title = "Integrate") {
+        item { PairPhone(settings.baseUrl, settings.deviceKey) }
         item {
             SectionHeader("Private push URL")
             SectionCard {

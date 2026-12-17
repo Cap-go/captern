@@ -92,7 +92,7 @@ struct SettingsView: View {
                 Section("About") {
                     Button("Show setup again") { appState.hasCompletedOnboarding = false }
                     Link("Privacy policy", destination: URL(string: "https://captern.app/privacy")!)
-                    Link("Source code on GitHub", destination: URL(string: "https://github.com/Cap-go/ringops")!)
+                    Link("Source code on GitHub", destination: URL(string: "https://github.com/Cap-go/captern")!)
                     LabeledContent("Version", value: Self.versionString)
                 }
             }

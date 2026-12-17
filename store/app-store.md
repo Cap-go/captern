@@ -68,12 +68,12 @@ BUILT FOR ON-CALL
 OPEN SOURCE, NO ACCOUNT
 Captern is free and MIT licensed. There is no sign-up, no ads and no analytics. Use the hosted relay or run your own on Cloudflare Workers or Docker. The push API is compatible with Bark, so existing Bark integrations keep working.
 
-Source code: github.com/Cap-go/ringops
+Source code: github.com/Cap-go/captern
 ```
 
 ## App Review notes
 ```
-Captern is a free, open-source (MIT) on-call pager for engineers. No account or login is needed. Source: https://github.com/Cap-go/ringops
+Captern is a free, open-source (MIT) on-call pager for engineers. No account or login is needed. Source: https://github.com/Cap-go/captern
 
 How to test:
 1. Open the app and follow the setup steps. It asks for notification permission and, on iOS 26 and later, for alarm permission (AlarmKit).

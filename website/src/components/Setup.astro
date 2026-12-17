@@ -23,15 +23,16 @@ import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
       <div class="row"><button id="check">Check payment</button><button id="plans-back">Back to options</button></div>
     </div>
     <div id="phone" hidden>
-      <ol class="instructions">
-        <li>Open Captern on your phone. In <strong>Setup</strong>, allow notifications.</li>
-        <li>Open <strong>Integrate</strong> and tap <strong>Copy</strong> under your push URL.</li>
-        <li>Paste the URL below. Keep it private. Anyone with it can page you.</li>
-      </ol>
+      <p>Allow notifications in the app’s Setup tab, then pair your phone below.</p>
+      <div id="first-pair"></div>
+      <p id="first-paired" role="status" hidden>✓ Phone paired. <button id="first-reset">Pair a different phone</button></p>
       <details><summary>Need the app?</summary><p><a href={IOS_URL}>{IOS_LABEL}</a> or <a href={ANDROID_URL} target="_blank" rel="noopener">build the Android app</a>.</p></details>
       <label id="name-label">Your name<input id="first-name" maxlength="60" placeholder="Alex" autocomplete="given-name" /></label>
+      <details id="manual"><summary>On the same phone or using an older app?</summary>
+      <p>In Integrate, tap Copy under your private push URL. Anyone with this URL can page your phone.</p>
       <label>Push URL or device key<input id="first-url" type="password" autocomplete="off" placeholder="https://api.captern.app/…" /></label>
-      <div class="row"><button class="strong" id="verify-phone">Check phone</button><button id="phone-back">Back</button></div>
+      </details>
+      <div class="row"><button class="strong" id="verify-phone">Continue</button><button id="phone-back">Back</button></div>
     </div>
     <div id="policy" hidden>
       <p>First, Captern sends <strong id="first-person"></strong> a notification. Acknowledging it in the app stops escalation.</p>
@@ -40,7 +41,9 @@ import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
       </label>
       <label><input id="use-backup" type="checkbox" /> Ring a teammate instead of my phone</label>
       <div id="second" hidden>
-        <p>Ask your teammate to share their push URL privately from Integrate → Copy.</p>
+        <p>Have your teammate scan this code in person, or ask them for their private push URL from Integrate → Copy.</p>
+        <div id="second-pair"></div>
+        <p id="second-paired" role="status" hidden>✓ Backup phone paired. <button id="second-reset">Change phone</button></p>
         <label>Teammate’s name<input id="second-name" maxlength="60" autocomplete="off" /></label>
         <label>Teammate’s push URL or device key<input id="second-url" type="password" autocomplete="off" /></label>
       </div>
@@ -80,8 +83,13 @@ import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
 #setup .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
 #setup .paths>div{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg)}
 #setup .paths button{margin-top:auto}
-#setup .instructions{padding-left:1.5em;line-height:1.6}
-#setup .instructions li{padding:4px}
+.workspace .phone-pair{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--bg);padding:20px;border-radius:14px;margin:12px 0}
+.workspace .phone-pair canvas{width:min(100%,210px);height:auto;border-radius:10px;margin:auto}
+.workspace .phone-pair>div{flex:1 1 240px;min-width:0}
+.workspace .phone-pair strong{font:600 1.12rem var(--mono);color:var(--accent)}
+.workspace .phone-pair p{margin-bottom:0}
+.workspace .phone-pair button{margin-top:12px}
+#setup #first-paired,#setup #second-paired{color:var(--ok)}
 #setup li::marker,#setup a{color:var(--accent)}
 #setup label :is(input:not([type=checkbox]),select){display:block;margin-top:6px}
 #setup #progress:not([hidden]){display:flex;list-style:none;padding:0;gap:8px;margin-top:22px;max-width:410px;font-size:.83rem}

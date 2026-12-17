@@ -647,7 +647,7 @@ export function createAppHandler(options: AppRouterOptions) {
         name: "ringops-server",
         version: env.SERVER_VERSION || "1.0.0",
         status: "ok",
-        docs: "https://github.com/Cap-go/ringops",
+        docs: "https://github.com/Cap-go/captern",
       });
     }
 

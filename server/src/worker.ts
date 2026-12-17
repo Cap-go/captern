@@ -1,3 +1,4 @@
+import { pairRequest, pairAction, type Pair } from "./pair";
 import { DurableObject } from "cloudflare:workers";
 import { createAppHandler } from "./router";
 import { CloudflareStore } from "./store/cloudflare";
@@ -8,6 +9,7 @@ import { teamRequest, type TeamEnv } from "./team-worker";
 export { RingOpsTeam } from "./team-worker";
 
 interface WorkerEnv extends TeamEnv {
+  PAIRS: DurableObjectNamespace<PhonePair>;
   TEST_RUNS: DurableObjectNamespace<RingOpsTestRun>;
 }
 
@@ -58,8 +60,42 @@ function durableTestScheduler(env: WorkerEnv): TestScheduler {
   };
 }
 
+// One short-lived object per QR. Only the browser holds the separate read secret.
+export class PhonePair extends DurableObject<WorkerEnv> {
+  async start(pair: Pair) {
+    await this.ctx.storage.setAlarm(pair.expires);
+    await this.ctx.storage.put("pair", pair);
+  }
+
+  async change(input: Record<string, unknown>) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const current = await this.ctx.storage.get<Pair>("pair");
+      const result = pairAction(current, input, Date.now());
+      if (result.next) {
+        const device = await new CloudflareStore(this.env.RINGOPS_DB).getDevice(result.next.key);
+        if (!device) return { status: 404 };
+        if (Date.now() >= result.next.expires) return { status: 410 };
+        await this.ctx.storage.put("pair", result.next);
+      }
+      if (result.remove) await this.ctx.storage.deleteAll();
+      return { status: result.status, key: result.key };
+    });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
+  }
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    if (new URL(request.url).pathname === "/pair") {
+      const session = (id: string) => env.PAIRS.get(env.PAIRS.idFromName(id));
+      return pairRequest(request, {
+        start: (id, value) => session(id).start(value),
+        change: (id, input) => session(id).change(input),
+      });
+    }
     const handled = await teamRequest(request, env);
     if (handled) return handled;
     const store = new CloudflareStore(env.RINGOPS_DB, env.RINGOPS_KV);

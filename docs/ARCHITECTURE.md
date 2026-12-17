@@ -7,7 +7,7 @@ This document defines the exact API contracts, native iOS & Android implementati
 ## 1. Identity & Identifiers
 
 - **App Name**: `Captern` (`Captern: On-Call Alarm & Push` for store listings)
-- **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/ringops`)
+- **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/captern`)
 - **Bundle ID / Application ID**: `app.capgo.ringops`
 - **iOS Notification Service Extension Bundle ID**: `app.capgo.ringops.NotificationServiceExtension`
 - **iOS App Group**: `group.app.capgo.ringops`

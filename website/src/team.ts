@@ -1,3 +1,4 @@
+import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint } from "./setup";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { RELAY_URL as canonicalRelay } from "./config";
@@ -127,13 +128,23 @@ const defaultPolicy = (): Policy => ({
   ],
 });
 function members() {
+  stopPairing();
   el("members").replaceChildren();
   config.members.forEach((m, i) => {
     const name = input("Name " + (i + 1), m.name, (v) => (m.name = v));
     name.onchange = policies;
+    const keyField = input("Push URL or key " + (i + 1), m.key, (v) => (m.key = v), "password");
+    const qr = node("div");
+    keyField.addEventListener("input", stopPairing);
     const r = row(
       name,
-      input("Push URL or key " + (i + 1), m.key, (v) => (m.key = v), "password"),
+      keyField,
+      button("Pair by QR", () =>
+        showPairing(qr, (key) => {
+          m.key = keyField.value = key;
+          status("Phone paired. Save changes to update the responder.");
+        }),
+      ),
     );
     if (i === config.members.length - 1 && i > 0)
       r.append(
@@ -145,7 +156,7 @@ function members() {
           policies();
         }),
       );
-    el("members").append(r);
+    el("members").append(r, qr);
   });
   el("add-member").hidden = config.members.length === 10;
 }
@@ -647,6 +658,7 @@ const testKey = () => setupKey() + ".test";
 const routeKey = () => (teamSetup ? "team_" + workspace + "_" + config.policies[0].token : directKey);
 
 function screen(id: keyof typeof titles) {
+  stopPairing();
   window.clearInterval(pollTest);
   el("setup").hidden = false;
   el("clear").hidden = true;
@@ -655,6 +667,8 @@ function screen(id: keyof typeof titles) {
   for (const page of Object.keys(titles)) el(page).hidden = page !== id;
   el("setup-error").textContent = "";
   el("setup-title").textContent = titles[id];
+  if (id === "phone" && !field("first-url").value) pairPhone("first");
+  if (id === "policy" && field("use-backup").checked && !field("second-url").value) pairPhone("second");
   el("account").hidden = !workspace;
   const steps = teamSetup ? ["phone", "policy", "test-phone", "connect"] : ["phone", "test-phone", "connect"];
   const index = steps.indexOf(id);
@@ -675,6 +689,7 @@ function screen(id: keyof typeof titles) {
   if (el("setup").getBoundingClientRect().top < 90) el("setup").scrollIntoView({ block: "start" });
 }
 function dashboard() {
+  stopPairing();
   window.clearInterval(pollTest);
   el("workspace-title").textContent = "Incident dashboard";
   el("setup").hidden = true;
@@ -706,6 +721,29 @@ handle(el("skip"), () => {
   status("Continue setup when you’re ready. Any active test continues until acknowledged or cancelled.");
 });
 
+function pairPhone(which: "first" | "second") {
+  void showPairing(el(which + "-pair"), (key) => {
+    field(which + "-url").value = key;
+    el("setup-error").textContent = "";
+    el(which + "-paired").hidden = false;
+    if (which === "first") {
+      if (!teamSetup || field("first-name").value.trim()) return checkedPhone(key);
+      field("first-name").focus();
+    } else field("second-name").focus();
+  });
+}
+for (const which of ["first", "second"] as const) {
+  handle(el(which + "-reset"), () => {
+    field(which + "-url").value = "";
+    el(which + "-paired").hidden = true;
+    pairPhone(which);
+  });
+  field(which + "-url").oninput = () => {
+    stopPairing();
+    el(which + "-paired").hidden = true;
+    if (!field(which + "-url").value) pairPhone(which);
+  };
+}
 function responder(which: string) {
   const name = field(which + "-name").value.trim();
   if (!name) throw new Error("Enter a name so you can identify the responder in incident history.");
@@ -726,9 +764,19 @@ function previewPolicy() {
     (minutes === 1 ? " minute." : " minutes.") +
     " If delivery fails, the alarm starts immediately.";
 }
-field("use-backup").onchange = field("delay").onchange = field("second-name").oninput = previewPolicy;
+field("use-backup").onchange = () => {
+  previewPolicy();
+  if (field("use-backup").checked && !field("second-url").value) pairPhone("second");
+  else stopPairing();
+};
+field("delay").onchange = field("second-name").oninput = previewPolicy;
 handle(el("verify-phone"), async () => {
+  if (!field("first-url").value.trim()) {
+    (el("manual") as HTMLDetailsElement).open = true;
+    throw new Error("Scan the code with Captern, or paste your push URL to continue.");
+  }
   const key = teamSetup ? responder("first").key : phoneKey(field("first-url").value);
+  if (!el("first-paired").hidden) return checkedPhone(key);
   const check = await fetch(RELAY_URL + "/register/" + key, { cache: "no-store" });
   if (check.status === 404)
     throw new Error(
@@ -737,6 +785,9 @@ handle(el("verify-phone"), async () => {
   if (!check.ok || !(await check.json()).data?.registered)
     throw new Error("Couldn’t check your phone. Check your connection and try again.");
   if (el("phone").hidden || phoneKey(field("first-url").value) !== key) return;
+  checkedPhone(key);
+});
+function checkedPhone(key: string) {
   if (!teamSetup) {
     directKey = key;
     return showTest();
@@ -744,7 +795,7 @@ handle(el("verify-phone"), async () => {
   el("first-person").textContent = field("first-name").value.trim();
   previewPolicy();
   screen("policy");
-});
+}
 handle(el("create-policy"), async () => {
   const members = [responder("first")];
   if (field("use-backup").checked) {
@@ -788,7 +839,11 @@ function showTest() {
     if (pending) watchTest(pending);
   }
 }
-handle(el("test-back"), () => screen("phone"));
+handle(el("test-back"), () => {
+  field("first-url").value = directKey = "";
+  el("first-paired").hidden = true;
+  screen("phone");
+});
 handle(el("try-page"), async () => {
   const title = "Captern setup " + random().slice(0, 8);
   const response = await fetch(RELAY_URL + "/push", {

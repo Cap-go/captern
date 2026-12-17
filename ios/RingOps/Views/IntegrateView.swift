@@ -37,6 +37,9 @@ struct IntegrateView: View {
     var body: some View {
         NavigationStack {
             List {
+                if ["https://api.captern.app", "https://api.ringops.link"].contains(appState.baseURL) {
+                    PhonePairingView(deviceKey: appState.settings.deviceKey)
+                }
                 Section {
                     preview(appState.pushURL)
                         .font(.callout.monospaced())
