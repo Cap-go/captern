@@ -1,11 +1,12 @@
 import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint } from "./setup";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
-import { RELAY_URL as canonicalRelay } from "./config";
+import { RELAY_URL } from "./config";
 import type { Config, Policy, Step } from "../../server/src/team-types";
 
 const legacy = location.hostname === "ringops.link";
-const RELAY_URL = legacy ? "https://api.ringops.link" : canonicalRelay;
+// Only authenticated requests need the original passkey and cookie origin.
+const accountRelay = legacy ? "https://api.ringops.link" : RELAY_URL;
 if (legacy) {
   document.getElementById("legacy-access")!.hidden = true;
 }
@@ -66,7 +67,7 @@ const links = {
 };
 
 async function request<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
-  const r = await fetch(RELAY_URL + "/team", {
+  const r = await fetch(accountRelay + "/team", {
     method: "POST",
     credentials: "include",
     headers: { ...(admin ? { authorization: "Bearer " + admin } : {}), "content-type": "application/json" },
@@ -514,7 +515,7 @@ handle(el("viewer"), async () => {
 });
 handle(el("copy-viewer"), () => copy(field("viewer-key").value));
 async function auth(action: string, extra: Record<string, unknown> = {}) {
-  const res = await fetch(RELAY_URL + "/team/auth", {
+  const res = await fetch(accountRelay + "/team/auth", {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json" },

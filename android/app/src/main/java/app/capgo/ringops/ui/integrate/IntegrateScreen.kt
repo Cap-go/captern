@@ -145,11 +145,11 @@ fun IntegrateScreen(state: AppState) {
                     }
                     HorizontalDivider()
                 }
-                TextButton(onClick = { SystemIntents.openUrl(context, "https://captern.app/integrations") }) {
+                TextButton(onClick = { SystemIntents.openUrl(context, "https://captern.app/docs/integrations") }) {
                     Text("Monitoring integrations")
                 }
                 TextButton(
-                    onClick = { SystemIntents.openUrl(context, "https://captern.app/api") },
+                    onClick = { SystemIntents.openUrl(context, "https://captern.app/docs/api") },
                     modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))

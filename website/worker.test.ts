@@ -17,3 +17,9 @@ test("existing passkey users can still load the legacy login and scripts", async
     expect(response.status).toBe(200);
   }
 });
+
+test("the Captern sign-in link forwards only to the original passkey origin", async () => {
+  const response = await worker.fetch(new Request("https://captern.app/team/legacy?next=ignored"), env);
+  expect(response.status).toBe(302);
+  expect(response.headers.get("location")).toBe("https://ringops.link/team?legacy=1");
+});

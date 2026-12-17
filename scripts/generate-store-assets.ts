@@ -355,18 +355,18 @@ function iosEndpointsContent(): string {
     <text x="946" y="368" text-anchor="end" fill="#FFFFFF" font-family="${MONO}" font-size="26">Rk8mP9xQ2vTnL4wZ7yBc</text>
     <line x1="74" y1="398" x2="946" y2="398" stroke="#1E293B" stroke-width="2" />
     <text x="74" y="446" fill="#94A3B8" font-family="${SANS}" font-size="26">Relay Server</text>
-    <text x="946" y="446" text-anchor="end" fill="#CBD5E1" font-family="${SANS}" font-size="26">https://ringops-relay.capgo.app</text>
+    <text x="946" y="446" text-anchor="end" fill="#CBD5E1" font-family="${SANS}" font-size="26">https://api.captern.app</text>
 
     <text x="56" y="544" fill="#94A3B8" font-family="${SANS}" font-size="24" font-weight="700">BARK V1 QUICK URL</text>
     <rect x="44" y="564" width="932" height="186" rx="26" fill="#141E33" />
-    <text x="74" y="616" fill="#FCA5A5" font-family="${MONO}" font-size="24">https://ringops-relay.capgo.app/</text>
+    <text x="74" y="616" fill="#FCA5A5" font-family="${MONO}" font-size="24">https://api.captern.app/</text>
     <text x="74" y="654" fill="#FCA5A5" font-family="${MONO}" font-size="24">Rk8mP9xQ2vTnL4wZ7yBc/DB%20Down/</text>
     <text x="74" y="692" fill="#86EFAC" font-family="${MONO}" font-size="24">Timeout?mode=alarm&amp;level=critical&amp;sound=siren</text>
 
     <text x="56" y="804" fill="#94A3B8" font-family="${SANS}" font-size="24" font-weight="700">BARK V2 + CAPTERN CURL</text>
     <rect x="44" y="824" width="932" height="404" rx="26" fill="#141E33" />
     <g font-family="${MONO}" font-size="22">
-      <text x="74" y="878" fill="#94A3B8">curl -X POST "https://ringops-relay.capgo.app/push" \</text>
+      <text x="74" y="878" fill="#94A3B8">curl -X POST "https://api.captern.app/push" \</text>
       <text x="74" y="916" fill="#94A3B8">  -H "Content-Type: application/json" -d '{</text>
       <text x="96" y="954" fill="#E2E8F0">"device_key": "Rk8mP9xQ2vTnL4wZ7yBc",</text>
       <text x="96" y="992" fill="#FCA5A5">"title": "SEV-1: Production API Down",</text>

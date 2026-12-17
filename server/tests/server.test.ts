@@ -207,7 +207,7 @@ describe("APNs & FCM WebCrypto Signing + Payloads", () => {
     const pem = arrayBufferToPem(pkcs8, "PRIVATE KEY");
 
     const assertion = await signFcmAssertion(
-      "ringops@example.iam.gserviceaccount.com",
+      "captern@example.iam.gserviceaccount.com",
       pem,
       1_700_000_000,
     );
@@ -277,8 +277,8 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
       APNS_TEAM_ID: "UVTJ336J2D",
       APNS_BUNDLE_ID: "app.capgo.ringops",
       APNS_P8_KEY: ecPem,
-      FCM_PROJECT_ID: "ringops-test",
-      FCM_CLIENT_EMAIL: "test@ringops.iam.gserviceaccount.com",
+      FCM_PROJECT_ID: "captern-test",
+      FCM_CLIENT_EMAIL: "test@captern.iam.gserviceaccount.com",
       FCM_PRIVATE_KEY: rsaPem,
       ACK_WEBHOOK_URL: "https://hooks.example.com/global-ack",
     };
@@ -291,7 +291,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
           status: 200,
         });
       }
-      return new Response(JSON.stringify({ name: "projects/ringops-test/messages/1" }), {
+      return new Response(JSON.stringify({ name: "projects/captern-test/messages/1" }), {
         status: 200,
       });
     }) as typeof fetch;
@@ -423,7 +423,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
     ).toBe(true);
     expect(
       fetchedCalls.some((c) =>
-        c.url.startsWith("https://fcm.googleapis.com/v1/projects/ringops-test/messages:send"),
+        c.url.startsWith("https://fcm.googleapis.com/v1/projects/captern-test/messages:send"),
       ),
     ).toBe(true);
   });

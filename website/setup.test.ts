@@ -7,6 +7,7 @@ test("accepts the native Copy action, legacy URLs and bare keys", () => {
     "  Phone-123_abc ",
     "https://api.captern.app/Phone-123_abc",
     "https://api.ringops.link/Phone-123_abc/",
+    "https://ringops-relay.capgo.app/Phone-123_abc",
   ])
     expect(phoneKey(input)).toBe("Phone-123_abc");
 });

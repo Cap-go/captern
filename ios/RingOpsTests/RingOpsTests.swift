@@ -10,6 +10,15 @@ final class RingOpsTests: XCTestCase {
         XCTAssertNil(PhonePairingView.pairingID("captern:pair:v1:bad"))
     }
 
+    func testCanonicalHostedRelayOnly() {
+        for old in ["https://api.ringops.link/", "https://ringops-relay.capgo.app"] {
+            XCTAssertEqual(RingOpsConstants.canonicalServerURL(old), "https://api.captern.app")
+        }
+        for custom in ["https://api.ringops.link/relay", "https://api.ringops.link.example.org"] {
+            XCTAssertEqual(RingOpsConstants.canonicalServerURL(custom), custom)
+        }
+    }
+
     func testModeInferencePriority() {
         XCTAssertEqual(BarkPayloadParser.inferMode(mode: nil, call: nil, level: nil), .notification)
         XCTAssertEqual(BarkPayloadParser.inferMode(mode: nil, call: "1", level: nil), .call)

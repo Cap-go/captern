@@ -21,7 +21,8 @@ struct SettingsView: View {
                         .font(.body.monospaced())
                     if serverChanged {
                         Button("Save and register") {
-                            appState.settings.serverURL = serverDraft.trimmingCharacters(in: .whitespaces)
+                            serverDraft = RingOpsConstants.canonicalServerURL(serverDraft.trimmingCharacters(in: .whitespaces))
+                            appState.settings.serverURL = serverDraft
                             appState.saveSettings()
                             Task { await appState.registerWithServer() }
                         }

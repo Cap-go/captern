@@ -41,12 +41,12 @@ The QR code expires after three minutes and works once. If you’re on the same 
 
 Trigger a standard Bark-compatible alert:
 ```bash
-curl "https://your-ringops-server.example.com/<device_key>/Database%20Down/Primary%20Postgres%20unreachable"
+curl "https://api.captern.app/<device_key>/Database%20Down/Primary%20Postgres%20unreachable"
 ```
 
 Trigger a full-volume On-Call Alarm:
 ```bash
-curl -X POST "https://your-ringops-server.example.com/push" \
+curl -X POST "https://api.captern.app/push" \
   -H "Content-Type: application/json" \
   -d '{
     "device_key": "<device_key>",
@@ -65,7 +65,7 @@ curl -X POST "https://your-ringops-server.example.com/push" \
 
 Trigger an Incoming-Call style on-call page:
 ```bash
-curl -X POST "https://your-ringops-server.example.com/push" \
+curl -X POST "https://api.captern.app/push" \
   -H "Content-Type: application/json" \
   -d '{
     "device_key": "<device_key>",

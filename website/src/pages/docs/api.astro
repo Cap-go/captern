@@ -60,7 +60,7 @@ const barkFields: [string, string, string][] = [
   ["id, delete", "string, \"1\"", "Target alert ID. With delete=\"1\", removes delivered alerts."],
 ];
 
-const ringopsFields: [string, string, string][] = [
+const capternFields: [string, string, string][] = [
   ["mode", "notification, alarm, call", "How the phone presents the alert."],
   ["caller", "string", "Caller or service name shown in call mode."],
   ["repeat", "seconds", "How long alarm and call modes ring. Defaults to 60."],
@@ -106,14 +106,15 @@ const ringopsFields: [string, string, string][] = [
     </tbody>
   </table>
 
-  <h2 id="ringops-fields">On-call fields</h2>
+  <span id="ringops-fields" aria-hidden="true"></span>
+  <h2 id="captern-fields">On-call fields</h2>
   <p>Captern adds these fields on top of the Bark format.</p>
   <table class="params">
     <thead>
       <tr><th scope="col">Field</th><th scope="col">Type or values</th><th scope="col">Description</th></tr>
     </thead>
     <tbody>
-      {ringopsFields.map(([name, type, desc]) => (
+      {capternFields.map(([name, type, desc]) => (
         <tr>
           <td><code>{name}</code></td>
           <td class="type">{type}</td>

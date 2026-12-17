@@ -96,7 +96,8 @@ public final class SharedAlertStore {
         lock.lock()
         defer { lock.unlock() }
         if let data = try? Data(contentsOf: settingsFileURL),
-           let decoded = try? decoder.decode(RingOpsSettings.self, from: data) {
+           var decoded = try? decoder.decode(RingOpsSettings.self, from: data) {
+            decoded.serverURL = RingOpsConstants.canonicalServerURL(decoded.serverURL)
             return decoded
         }
         var fresh = RingOpsSettings()

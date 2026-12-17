@@ -31,6 +31,7 @@
 			<string>app.capgo.ringops</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>captern</string>
 				<string>ringops</string>
 			</array>
 		</dict>

@@ -6,6 +6,7 @@ import app.capgo.ringops.data.DndState
 import app.capgo.ringops.data.Readiness
 import app.capgo.ringops.data.RelayUrls
 import app.capgo.ringops.data.RingOpsAlert
+import app.capgo.ringops.data.RingOpsSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,6 +14,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeliveryReceiptTest {
+    @Test fun canonicalHostedRelayOnly() {
+        for (old in listOf("https://api.ringops.link/", "https://ringops-relay.capgo.app")) {
+            assertEquals("https://api.captern.app", RingOpsSettings.canonicalServerUrl(old))
+        }
+        for (custom in listOf("https://api.ringops.link/relay", "https://api.ringops.link.example.org")) {
+            assertEquals(custom, RingOpsSettings.canonicalServerUrl(custom))
+        }
+    }
+
     private val ready = Readiness(
         notificationsEnabled = true,
         alarmChannelEnabled = true,

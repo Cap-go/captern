@@ -12,7 +12,7 @@ struct RingOpsApp: App {
                 .environmentObject(appState)
                 .tint(Theme.ink)
                 .onOpenURL { url in
-                    // ringops://incident/<id> opens an incident; Bark-style URLs open a preview.
+                    // captern://incident/<id> opens an incident; Bark-style URLs open a preview.
                     if url.host == "incident", let id = url.pathComponents.dropFirst().first {
                         appState.openIncident(idOrIncidentId: id)
                     } else if let parsed = BarkPayloadParser.parseBarkURL(url.absoluteString) {

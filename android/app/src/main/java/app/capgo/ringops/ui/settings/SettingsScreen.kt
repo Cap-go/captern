@@ -74,7 +74,10 @@ fun SettingsScreen(state: AppState) {
                         .padding(vertical = 12.dp)
                 )
                 if (serverChanged && serverDraft.isNotBlank()) {
-                    TextButton(onClick = { state.setServerUrl(serverDraft) }) { Text("Save and register") }
+                    TextButton(onClick = {
+                        serverDraft = RingOpsSettings.canonicalServerUrl(serverDraft.trim())
+                        state.setServerUrl(serverDraft)
+                    }) { Text("Save and register") }
                 }
                 if (settings.serverUrl != RingOpsSettings.DEFAULT_SERVER_URL) {
                     TextButton(onClick = {

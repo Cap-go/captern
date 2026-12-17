@@ -100,6 +100,11 @@ data class RingOpsSettings(
 
     companion object {
         const val DEFAULT_SERVER_URL = "https://api.captern.app"
+
+        fun canonicalServerUrl(value: String): String = when (value.trim().trimEnd('/').lowercase()) {
+            "https://api.ringops.link", "https://ringops-relay.capgo.app", DEFAULT_SERVER_URL -> DEFAULT_SERVER_URL
+            else -> value
+        }
     }
 }
 

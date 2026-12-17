@@ -153,7 +153,9 @@ class AlertRepository(context: Context) {
         val alg = runCatching { EncryptionAlgorithm.valueOf(prefs.getString(KEY_ENCRYPTION_ALG, null) ?: "") }
             .getOrDefault(EncryptionAlgorithm.AES_CBC)
         return RingOpsSettings(
-            serverUrl = prefs.getString(KEY_SERVER_URL, null) ?: RingOpsSettings.DEFAULT_SERVER_URL,
+            serverUrl = RingOpsSettings.canonicalServerUrl(
+                prefs.getString(KEY_SERVER_URL, null) ?: RingOpsSettings.DEFAULT_SERVER_URL
+            ),
             deviceKey = deviceKey,
             fcmToken = prefs.getString(KEY_FCM_TOKEN, "") ?: "",
             encryptionEnabled = prefs.getBoolean(KEY_ENCRYPTION_ENABLED, false),

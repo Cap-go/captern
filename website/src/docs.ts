@@ -12,7 +12,7 @@ export const apiSections = [
   ["v1", "URL pushes"],
   ["v2", "JSON pushes"],
   ["bark-fields", "Bark fields"],
-  ["ringops-fields", "On-call fields"],
+  ["captern-fields", "On-call fields"],
   ["modes", "Alert modes"],
   ["endpoints", "Other endpoints"],
   ["encryption", "Encryption"],

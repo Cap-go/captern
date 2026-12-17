@@ -1,6 +1,6 @@
 # Captern Push API Reference
 
-Existing installations and scripts can continue using `https://api.ringops.link` with the same device keys and request bodies. Both API domains serve requests directly and share registrations, incidents and acknowledgements. Web links redirect to `https://captern.app`. For a passkey created on the old domain, use [the original sign-in](https://ringops.link/team?legacy=1).
+Use `https://api.captern.app` for all new integrations. Older relay URLs still accept the same device keys and requests without redirects. For a passkey created before the rename, use [the original sign-in](https://captern.app/team/legacy).
 
 Captern implements **100% Bark API v1 & v2 compatibility** alongside **Captern On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
 

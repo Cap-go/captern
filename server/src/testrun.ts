@@ -117,7 +117,7 @@ export function pushViaHandler(
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (env.AUTH_TOKEN) headers.authorization = `Bearer ${env.AUTH_TOKEN}`;
     const resp = await handler(
-      new Request("http://ringops.internal/push", {
+      new Request("http://captern.internal/push", {
         method: "POST",
         headers,
         body: JSON.stringify(input),

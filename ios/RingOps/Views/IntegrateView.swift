@@ -37,7 +37,7 @@ struct IntegrateView: View {
     var body: some View {
         NavigationStack {
             List {
-                if ["https://api.captern.app", "https://api.ringops.link"].contains(appState.baseURL) {
+                if appState.baseURL == RingOpsConstants.defaultServerURL {
                     PhonePairingView(deviceKey: appState.settings.deviceKey)
                 }
                 Section {
@@ -95,10 +95,10 @@ struct IntegrateView: View {
                     FieldRow(name: "ack_url", detail: "Called with a POST when someone acknowledges")
                     FieldRow(name: "caller", detail: "Name shown for call pages")
                     FieldRow(name: "url", detail: "Runbook or dashboard link on the incident screen")
-                    Link(destination: URL(string: "https://captern.app/integrations")!) {
+                    Link(destination: URL(string: "https://captern.app/docs/integrations")!) {
                         Label("Monitoring integrations", systemImage: "link")
                     }
-                    Link(destination: URL(string: "https://captern.app/api")!) {
+                    Link(destination: URL(string: "https://captern.app/docs/api")!) {
                         Label("Full API reference", systemImage: "book")
                     }
                 }

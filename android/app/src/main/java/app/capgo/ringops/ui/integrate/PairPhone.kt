@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import app.capgo.ringops.data.RingOpsSettings
 import app.capgo.ringops.ui.components.SectionFooter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -43,7 +44,7 @@ private suspend fun approve(id: String, key: String) = withContext(Dispatchers.I
 
 @Composable
 fun PairPhone(baseUrl: String, key: String) {
-    if (baseUrl.trimEnd('/') !in setOf("https://api.captern.app", "https://api.ringops.link")) return
+    if (baseUrl != RingOpsSettings.DEFAULT_SERVER_URL) return
     var pending by remember(key) { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("Open Captern setup in your browser and scan its QR code.") }
     var busy by remember { mutableStateOf(false) }

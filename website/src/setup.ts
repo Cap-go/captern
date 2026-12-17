@@ -1,5 +1,10 @@
 export function phoneKey(value: string) {
-  const key = value.trim().replace(/^https:\/\/api\.(?:captern\.app|ringops\.link)\/([\w-]+)\/?$/i, "$1");
+  const key = value
+    .trim()
+    .replace(
+      /^https:\/\/(?:api\.(?:captern\.app|ringops\.link)|ringops-relay\.capgo\.app)\/([\w-]+)\/?$/i,
+      "$1",
+    );
   if (!/^[\w-]{6,128}$/.test(key) || /^(team|admin|view)_/.test(key))
     throw new Error("Paste the phone’s push URL from Integrate → Copy, or its device key.");
   return key;

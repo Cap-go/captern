@@ -6,6 +6,9 @@ export default {
   /** @param {Request} request @param {{ ASSETS: { fetch: typeof fetch } }} env */
   fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === CANONICAL && url.pathname === "/team/legacy") {
+      return Response.redirect("https://ringops.link/team?legacy=1", 302);
+    }
     // Existing passkeys and session cookies are bound to the legacy domain.
     const legacyLogin = url.pathname === "/team" && url.searchParams.get("legacy") === "1";
     if (url.hostname === "ringops.link" && (legacyLogin || url.pathname.startsWith("/_astro/"))) {
