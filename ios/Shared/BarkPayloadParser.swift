@@ -127,7 +127,7 @@ public enum BarkPayloadParser {
 
         let title = stringValue(merged, keys: ["title"])
             ?? stringValue(apsAlert ?? [:], keys: ["title"])
-            ?? (mode == .call ? "Incoming On-Call Page" : mode == .alarm ? "RingOps Alarm" : "RingOps")
+            ?? (mode == .call ? "Incoming On-Call Page" : mode == .alarm ? "Captern Alarm" : "Captern")
 
         let subtitle = stringValue(merged, keys: ["subtitle"])
             ?? stringValue(apsAlert ?? [:], keys: ["subtitle"])

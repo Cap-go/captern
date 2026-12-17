@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * App Store Connect metadata validator & submission helper for RingOps.
+ * App Store Connect metadata validator & submission helper for Captern.
  *
  * Validates store/app-store.md character/byte constraints and AppIcon-1024.png.
  * Pass --dry-run (default if ASC credentials are unset) to run local validation only.
@@ -149,7 +149,7 @@ function parseAndValidate(): ParsedMetadata {
     process.exit(1);
   }
 
-  console.log("RingOps App Store Connect & Play Store Metadata Validation Passed:");
+  console.log("Captern App Store Connect & Play Store Metadata Validation Passed:");
   console.log(`  - Name (${meta.name.length}/30 chars): ${meta.name}`);
   console.log(`  - Subtitle (${meta.subtitle.length}/30 chars): ${meta.subtitle}`);
   console.log(`  - Keywords (${keywordBytes}/100 bytes): ${meta.keywords}`);

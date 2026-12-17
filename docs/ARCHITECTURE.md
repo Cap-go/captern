@@ -1,12 +1,12 @@
-# RingOps Technical Architecture
+# Captern Technical Architecture
 
-This document defines the exact API contracts, native iOS & Android implementations, server architecture, and store/build conventions for **RingOps** (`app.capgo.ringops`).
+This document defines the exact API contracts, native iOS & Android implementations, server architecture, and store/build conventions for **Captern** (`app.capgo.ringops`).
 
 ---
 
 ## 1. Identity & Identifiers
 
-- **App Name**: `RingOps` (`RingOps: On-Call Alarm & Push` for store listings)
+- **App Name**: `Captern` (`Captern: On-Call Alarm & Push` for store listings)
 - **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/ringops`)
 - **Bundle ID / Application ID**: `app.capgo.ringops`
 - **iOS Notification Service Extension Bundle ID**: `app.capgo.ringops.NotificationServiceExtension`
@@ -52,7 +52,7 @@ The server and client payloads maintain full compatibility with [Bark](https://g
   - `isArchive` (`'1'`), `ttl` (seconds)
   - `ciphertext`, `iv` (encrypted payload support, AES-CBC/GCM)
   - `id`, `delete` (`'1'` for silent deletion/revocation)
-- **RingOps On-Call extensions**:
+- **Captern On-Call extensions**:
   - `mode`: `'notification'` | `'alarm'` | `'call'`
     - Default inference when `mode` is omitted: `call == "1"` -> `'call'`; `level == "critical"` -> `'alarm'`; otherwise `'notification'`.
   - `caller`: display caller/service string for `call` mode (falls back to `title` or `"On-Call Alert"`)
@@ -70,8 +70,8 @@ The server and client payloads maintain full compatibility with [Bark](https://g
 - Managed by XcodeGen via `ios/project.yml`.
 - **Deployment Target**: `iOS 17.0` (with `#if canImport(AlarmKit)` and `@available(iOS 26.0, *)` runtime guards for `AlarmKit`).
 - **Targets**:
-  1. `RingOps` (`app.capgo.ringops`): Main SwiftUI application.
-  2. `NotificationServiceExtension` (`app.capgo.ringops.NotificationServiceExtension`): `UNNotificationServiceExtension` embedded in `RingOps`.
+  1. `Captern` (`app.capgo.ringops`): Main SwiftUI application.
+  2. `NotificationServiceExtension` (`app.capgo.ringops.NotificationServiceExtension`): `UNNotificationServiceExtension` embedded in `Captern`.
   3. `RingOpsTests`: Unit tests (`XCTest`) for Bark URL parsing, AES ciphertext decryption, mode inference, and payload normalization.
 
 ### Entitlements & App Store Compliance
@@ -171,7 +171,7 @@ Verified directly against `/Applications/Xcode.app/.../AlarmKit.framework/.../ar
   - **Self-Hosted Bun / Docker**: `server/src/bun-server.ts` (`bun:sqlite` persistence) + `server/Dockerfile` + `server/docker-compose.yml`.
 - **Push Senders**:
   - `apns.ts`: WebCrypto ES256 JWT generation from `.p8` key + HTTP/2 APNs delivery supporting `interruption-level: critical | time-sensitive | active | passive`, `mutable-content: 1`, `sound: { critical: 1, name, volume }`, and `apns-push-type: alert | background`.
-  - `fcm.ts`: WebCrypto RS256 Google OAuth2 service-account token exchange + FCM HTTP v1 delivery with `android.priority = "HIGH"` and `data` payload containing full Bark + RingOps fields.
+  - `fcm.ts`: WebCrypto RS256 Google OAuth2 service-account token exchange + FCM HTTP v1 delivery with `android.priority = "HIGH"` and `data` payload containing full Bark + Captern fields.
   - `stream.ts`: In-memory/DO SSE fan-out for self-hosted Android clients.
 - **Tests**: Comprehensive `bun test` suite covering Bark v1 path parsing, v2 JSON & batch `device_keys`, mode inference, `/register`, `/ping`, `/healthz`, `/ack/:incident_id`, and APNs/FCM payload construction.
 

@@ -42,7 +42,7 @@ public enum PayloadCrypto {
             guard let combined = sealed.combined else {
                 throw PayloadCryptoError.cryptoFailure(-1)
             }
-            // Standard Bark/RingOps GCM convention: base64(ciphertext + tag) + base64(12-byte nonce)
+            // Standard Bark/Captern GCM convention: base64(ciphertext + tag) + base64(12-byte nonce)
             let cipherAndTag = sealed.ciphertext + sealed.tag
             _ = combined
             return (cipherAndTag.base64EncodedString(), Data(nonce).base64EncodedString())

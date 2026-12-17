@@ -1,4 +1,4 @@
--- RingOps D1 / SQLite Schema
+-- Captern D1 / SQLite Schema
 
 CREATE TABLE IF NOT EXISTS devices (
   device_key TEXT PRIMARY KEY,

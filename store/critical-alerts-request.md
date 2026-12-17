@@ -1,10 +1,10 @@
-# Critical Alerts entitlement request: RingOps
+# Critical Alerts entitlement request: Captern
 
 Apple only accepts this request from the team's **Account Holder** (an Admin gets "Your account can't access this page").
 
 Form: https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/
 
-- App name: RingOps
+- App name: Captern
 - Bundle ID: `app.capgo.ringops` (and the extension `app.capgo.ringops.NotificationServiceExtension`)
 - Team ID: `UVTJ336J2D`
 - App Store: in TestFlight, not yet released
@@ -13,7 +13,7 @@ Form: https://developer.apple.com/contact/request/notifications-critical-alerts-
 
 **What does your app do?**
 
-RingOps is an on-call pager for engineering and operations teams. Monitoring systems (Grafana, Prometheus Alertmanager, Datadog, uptime checks, or any webhook) send an incident to the RingOps relay, which pushes it to the engineer who is on call. The engineer opens the incident and acknowledges it, and the acknowledgement goes back to the monitoring system so escalation stops.
+Captern is an on-call pager for engineering and operations teams. Monitoring systems (Grafana, Prometheus Alertmanager, Datadog, uptime checks, or any webhook) send an incident to the Captern relay, which pushes it to the engineer who is on call. The engineer opens the incident and acknowledges it, and the acknowledgement goes back to the monitoring system so escalation stops.
 
 **Why does it need Critical Alerts?**
 
@@ -23,7 +23,7 @@ A page is sent when production is down and someone must act now, very often at n
 
 - Only pages the sender marks as `alarm`, `call`, or `critical` use a critical sound. Normal notifications use standard delivery.
 - The user turns it on themselves: the Setup screen explains why before showing the system permission prompt. It is never requested at first launch.
-- The user can turn it off at any time in Settings > Notifications > RingOps. When it is off, pages fall back to Time Sensitive delivery.
+- The user can turn it off at any time in Settings > Notifications > Captern. When it is off, pages fall back to Time Sensitive delivery.
 - The sender can set the volume of a page (0 to 10). The app ships six alert tones designed to wake someone without distortion.
 
 ## After Apple approves

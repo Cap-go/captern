@@ -68,7 +68,7 @@ import app.capgo.ringops.ui.setup.RingTestPanel
 private enum class Step { WELCOME, NOTIFICATIONS, FULL_SCREEN, TEST }
 
 /**
- * First run: what RingOps does, one page per permission with the reason before Android
+ * First run: what Captern does, one page per permission with the reason before Android
  * asks, then a ring test with the app closed. Every permission can be skipped.
  */
 @Composable
@@ -176,15 +176,15 @@ private fun NotificationsPage(state: AppState) {
     PermissionPage(
         icon = Icons.Outlined.NotificationsActive,
         title = "Allow notifications",
-        reason = "Pages from your monitoring arrive as notifications. Without this permission, RingOps cannot reach you while the app is closed.",
+        reason = "Pages from your monitoring arrive as notifications. Without this permission, Captern cannot reach you while the app is closed.",
         facts = listOf(
             Icons.AutoMirrored.Outlined.VolumeOff to "Alarm and call pages play on the alarm volume, so they ring when the phone is on silent.",
             Icons.Outlined.Repeat to "A page keeps ringing until you acknowledge or snooze it.",
-            Icons.Outlined.PanTool to "RingOps only sends what your monitoring sends. No marketing notifications."
+            Icons.Outlined.PanTool to "Captern only sends what your monitoring sends. No marketing notifications."
         ),
         status = when (permission) {
             NotificationPermission.GRANTED -> true to "Notifications are allowed."
-            NotificationPermission.DENIED -> false to "Notifications are off for RingOps. Turn them on in settings, or RingOps cannot reach you."
+            NotificationPermission.DENIED -> false to "Notifications are off for Captern. Turn them on in settings, or Captern cannot reach you."
             NotificationPermission.NOT_ASKED -> null
         }
     )
@@ -211,7 +211,7 @@ private fun TestPage(state: AppState) {
     Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
     Text("Test it with the app closed", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
     Text(
-        "A page never arrives while you are looking at RingOps. Open the test link, lock your phone, and check that it rings. When it does, acknowledge it on the lock screen.",
+        "A page never arrives while you are looking at Captern. Open the test link, lock your phone, and check that it rings. When it does, acknowledge it on the lock screen.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -263,7 +263,7 @@ private fun Footer(state: AppState, step: Step, onNext: () -> Unit) {
     }
 
     when (step) {
-        Step.WELCOME -> PrimaryButton("Set up RingOps", onClick = onNext)
+        Step.WELCOME -> PrimaryButton("Set up Captern", onClick = onNext)
         Step.NOTIFICATIONS -> when (permission) {
             NotificationPermission.GRANTED -> PrimaryButton("Continue", onClick = onNext)
             NotificationPermission.DENIED -> {

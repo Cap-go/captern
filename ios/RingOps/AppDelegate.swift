@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         }
     }
 
-    /// Alarm and call pages carry `content-available`, so iOS wakes RingOps in the background
+    /// Alarm and call pages carry `content-available`, so iOS wakes Captern in the background
     /// (unless the user force-quit it). The app then makes sure a system alarm rings.
     func application(
         _ application: UIApplication,
@@ -139,7 +139,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             case UNNotificationDismissActionIdentifier:
                 AppState.shared.ingest(alert)
             default:
-                // Tapping the alert opens RingOps on the incident so the person sees what is wrong.
+                // Tapping the alert opens Captern on the incident so the person sees what is wrong.
                 AppState.shared.openIncident(alert)
             }
             completionHandler()

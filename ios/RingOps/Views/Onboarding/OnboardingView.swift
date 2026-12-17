@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First run: explain what RingOps does, ask for each permission with the reason,
+/// First run: explain what Captern does, ask for each permission with the reason,
 /// then prove it rings with the app closed.
 struct OnboardingView: View {
     @EnvironmentObject private var appState: AppState
@@ -105,11 +105,11 @@ struct OnboardingView: View {
         PermissionPage(
             symbol: "bell.badge",
             title: "Allow notifications",
-            reason: "Pages from your monitoring arrive as notifications. Without this permission, RingOps cannot reach you while the app is closed.",
+            reason: "Pages from your monitoring arrive as notifications. Without this permission, Captern cannot reach you while the app is closed.",
             facts: [
                 ("clock.badge.exclamationmark", "Pages are marked Time Sensitive, so they show up during Focus and scheduled summaries."),
                 ("waveform", "Each page plays a ringtone for up to 30 seconds."),
-                ("hand.raised", "RingOps only sends what your monitoring sends. No marketing notifications."),
+                ("hand.raised", "Captern only sends what your monitoring sends. No marketing notifications."),
             ],
             status: notificationStatus
         )
@@ -136,7 +136,7 @@ struct OnboardingView: View {
             Text("Test it with the app closed")
                 .font(.largeTitle.weight(.bold))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("A page never arrives while you are looking at RingOps. Open the test link, lock your phone, and check that it rings. When it does, tap the alert: RingOps opens on the incident so you can acknowledge it.")
+            Text("A page never arrives while you are looking at Captern. Open the test link, lock your phone, and check that it rings. When it does, tap the alert: Captern opens on the incident so you can acknowledge it.")
                 .font(.body)
                 .foregroundStyle(.secondary)
             RingTestPanel()
@@ -151,7 +151,7 @@ struct OnboardingView: View {
         case .authorized, .provisional, .ephemeral:
             return .granted("Notifications are allowed.")
         case .denied:
-            return .denied("Notifications are off for RingOps. Turn them on in Settings, or RingOps cannot reach you.")
+            return .denied("Notifications are off for Captern. Turn them on in Settings, or Captern cannot reach you.")
         default:
             return nil
         }
@@ -160,7 +160,7 @@ struct OnboardingView: View {
     private var alarmStatus: PermissionPage.Status? {
         switch appState.alarmKitStatus {
         case .authorized: return .granted("Alarms are allowed.")
-        case .denied: return .denied("Alarms are off for RingOps. Pages will follow the Silent switch.")
+        case .denied: return .denied("Alarms are off for Captern. Pages will follow the Silent switch.")
         default: return nil
         }
     }
@@ -171,7 +171,7 @@ struct OnboardingView: View {
         VStack(spacing: 8) {
             switch step {
             case .welcome:
-                Button("Set up RingOps") { step = .notifications }
+                Button("Set up Captern") { step = .notifications }
                     .buttonStyle(PrimaryButtonStyle())
             case .notifications:
                 permissionButtons(

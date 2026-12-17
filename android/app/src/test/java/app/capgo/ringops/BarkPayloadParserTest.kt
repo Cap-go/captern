@@ -38,8 +38,8 @@ class BarkPayloadParserTest {
             mapOf(
                 "id" to "test-abc123",
                 "incident_id" to "test-abc123",
-                "title" to "RingOps test call",
-                "body" to "Test page from your RingOps setup.",
+                "title" to "Captern test call",
+                "body" to "Test page from your Captern setup.",
                 "mode" to "call",
                 "level" to "critical",
                 "volume" to "10",
@@ -51,10 +51,10 @@ class BarkPayloadParserTest {
                 "autoCopy" to "0",
                 "delete" to "0",
                 "timestamp" to "1765000000",
-                "caller" to "RingOps test",
+                "caller" to "Captern test",
                 "ack_url" to "https://hooks.example.com/ack",
                 "url" to "https://runbooks.example.com/db",
-                "tts" to "This is a RingOps test call."
+                "tts" to "This is a Captern test call."
             )
         )
         assertEquals("test-abc123", alert.incidentId)
@@ -62,11 +62,11 @@ class BarkPayloadParserTest {
         assertEquals(AlertLevel.CRITICAL, alert.level)
         assertEquals(1.0f, alert.volume, 0.001f)
         assertEquals("ringtone_classic", alert.sound)
-        assertEquals("RingOps test", alert.caller)
+        assertEquals("Captern test", alert.caller)
         assertEquals("https://hooks.example.com/ack", alert.ackUrl)
         assertEquals("https://runbooks.example.com/db", alert.url)
         assertEquals(5, alert.snoozeMinutes)
-        assertEquals("This is a RingOps test call.", alert.spokenSummary)
+        assertEquals("This is a Captern test call.", alert.spokenSummary)
         assertTrue(alert.isTest)
         assertFalse(alert.autoCopy)
     }

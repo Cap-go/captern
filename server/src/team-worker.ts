@@ -209,7 +209,7 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
   }
   if (path === "/team" || path === "/team/auth") {
     const origin = request.headers.get("origin");
-    if (origin && origin !== site && origin !== "https://www.ringops.link")
+    if (origin && origin !== site && origin !== "https://www.captern.app")
       return error("Invalid origin", 403);
     const result = await dashboard();
     const headers = new Headers(result.headers);

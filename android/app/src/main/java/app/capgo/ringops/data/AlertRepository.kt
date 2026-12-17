@@ -174,7 +174,7 @@ class AlertRepository(context: Context) {
                 RingOpsAlert(
                     id = o.getString("id"),
                     incidentId = o.optString("incidentId", o.getString("id")),
-                    title = o.optString("title", "RingOps"),
+                    title = o.optString("title", "Captern"),
                     subtitle = o.optStringOrNull("subtitle"),
                     body = o.optString("body", ""),
                     mode = AlertMode.fromWire(o.optString("mode")) ?: AlertMode.NOTIFICATION,

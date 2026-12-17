@@ -26,7 +26,7 @@ export function validAgentUrl(raw: string) {
       !u.password &&
       !u.hash &&
       /^(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/.test(u.hostname) &&
-      !/(^|\.)(localhost|internal|local|ringops\.link)$/.test(u.hostname)
+      !/(^|\.)(localhost|internal|local|captern\.app|ringops\.link)$/.test(u.hostname)
     );
   } catch {
     return false;

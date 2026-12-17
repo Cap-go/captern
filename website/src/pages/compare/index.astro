@@ -3,17 +3,17 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { comparisons } from "../../comparisons";
 import Arrow from "heroicons/20/solid/arrow-right.svg";
 ---
-<BaseLayout title="Compare RingOps with other on-call and push tools" description="Compare RingOps with PagerDuty, Better Stack, Pushover, ntfy, Bark and OpenStatus for overnight alarms, incident acknowledgement and team escalation.">
+<BaseLayout title="Compare Captern with other on-call and push tools" description="Compare Captern with PagerDuty, Better Stack, Pushover, ntfy, Bark and OpenStatus for overnight alarms, incident acknowledgement and team escalation.">
   <header class="page-head">
     <div class="container">
-      <h1>Compare RingOps</h1>
+      <h1>Compare Captern</h1>
       <p>Start with the decision that matters on your next shift. Who needs to hear the alert, and what happens if they sleep through it?</p>
     </div>
   </header>
   <div class="container guides">
     {comparisons.map(({ slug, name, question }) => (
       <a href={`/compare/${slug}`}>
-        <span>RingOps vs {name} <Arrow aria-hidden="true" /></span>
+        <span>Captern vs {name} <Arrow aria-hidden="true" /></span>
         <h2>{question}</h2>
       </a>
     ))}

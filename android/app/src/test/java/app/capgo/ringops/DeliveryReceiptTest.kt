@@ -27,7 +27,7 @@ class DeliveryReceiptTest {
     private val alarm = RingOpsAlert(
         id = "test-1",
         incidentId = "test-1",
-        title = "RingOps test alarm",
+        title = "Captern test alarm",
         body = "Test page",
         mode = AlertMode.ALARM,
         sound = "siren"
@@ -89,11 +89,11 @@ class DeliveryReceiptTest {
 
     @Test
     fun buildsRelayUrls() {
-        val base = "https://api.ringops.link"
-        assertEquals("https://api.ringops.link/abc", RelayUrls.pushUrl(base, "abc"))
-        assertEquals("https://api.ringops.link/test/abc?mode=call", RelayUrls.testPageUrl(base, "abc", AlertMode.CALL))
-        assertEquals("https://api.ringops.link/receipt/inc%201%2F2", RelayUrls.receiptUrl(base, "inc 1/2"))
-        assertEquals("https://api.ringops.link/ack/db-primary-1", RelayUrls.ackUrl(base, "db-primary-1"))
+        val base = "https://api.captern.app"
+        assertEquals("https://api.captern.app/abc", RelayUrls.pushUrl(base, "abc"))
+        assertEquals("https://api.captern.app/test/abc?mode=call", RelayUrls.testPageUrl(base, "abc", AlertMode.CALL))
+        assertEquals("https://api.captern.app/receipt/inc%201%2F2", RelayUrls.receiptUrl(base, "inc 1/2"))
+        assertEquals("https://api.captern.app/ack/db-primary-1", RelayUrls.ackUrl(base, "db-primary-1"))
         assertTrue(RelayUrls.curlCommand(base, "abc").contains("\"device_key\": \"abc\""))
     }
 }

@@ -3,7 +3,7 @@
 /self-host/ https://github.com/Cap-go/ringops/blob/main/docs/SELF_HOSTING.md 302
 
 # Keep old social card links working.
-/images/github-social-preview.png /images/ringops-lighthouse.png 301
+/images/github-social-preview.png /images/captern-lighthouse.png 301
 
 # Preserve links from installed apps and older guides.
 /api /docs/api 301
@@ -11,5 +11,6 @@
 /integrations /docs/integrations 301
 /integrations/ /docs/integrations 301
 
-/images/ringops-beacon.png /images/ringops-lighthouse.png 301
+/images/ringops-beacon.png /images/captern-lighthouse.png 301
 /images/beacon.webp /images/lighthouse.webp 301
+/images/ringops-lighthouse.png /images/captern-lighthouse.png 301

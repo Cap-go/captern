@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RingOps</string>
+    <string name="app_name">Captern</string>
     <string name="channel_alarm_name">Alarm pages</string>
     <string name="channel_alarm_desc">Pages sent with mode alarm. Plays on the alarm volume, so it rings when the phone is on silent.</string>
     <string name="channel_call_name">Call pages</string>

@@ -45,7 +45,7 @@ const alertmanagerFiring = {
 };
 
 const grafanaFiring = {
-  receiver: "RingOps",
+  receiver: "Captern",
   status: "firing",
   orgId: 1,
   alerts: [

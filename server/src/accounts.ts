@@ -8,7 +8,7 @@ import {
 } from "@simplewebauthn/server";
 import { digest } from "./billing";
 
-const rpID = "ringops.link";
+const rpID = "captern.app";
 export const site = "https://" + rpID;
 const lifetime = 14 * 86400;
 const random = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
@@ -34,7 +34,7 @@ export async function enrolled(db: D1Database, workspace: string) {
 
 export async function authenticate(req: Request, db: D1Database) {
   if (req.headers.get("origin") !== site || !req.headers.get("content-type")?.startsWith("application/json"))
-    return fail("Use the RingOps sign-in page.", 403);
+    return fail("Use the Captern sign-in page.", 403);
   const input = await req.json<Record<string, unknown>>().catch(() => null);
   if (!input) return fail("Missing sign-in data");
   const { action } = input;
@@ -66,8 +66,8 @@ export async function authenticate(req: Request, db: D1Database) {
     const options = workspace
       ? await generateRegistrationOptions({
           rpID,
-          rpName: "RingOps",
-          userName: "RingOps Team " + workspace.slice(0, 8),
+          rpName: "Captern",
+          userName: "Captern Team " + workspace.slice(0, 8),
           userID: new Uint8Array(new TextEncoder().encode(workspace)),
           attestationType: "none",
           authenticatorSelection: { residentKey: "required", userVerification: "required" },

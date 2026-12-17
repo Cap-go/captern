@@ -1,6 +1,6 @@
-# Self-Hosting & Building RingOps
+# Self-Hosting & Building Captern
 
-RingOps can be self-hosted in under 5 minutes on **Cloudflare Workers**, **Docker Compose**, or **Bun + SQLite**.
+Captern can be self-hosted in under 5 minutes on **Cloudflare Workers**, **Docker Compose**, or **Bun + SQLite**.
 
 ---
 

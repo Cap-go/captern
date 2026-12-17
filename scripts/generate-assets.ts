@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Procedural Asset Generator for RingOps (zero external dependencies).
+ * Procedural Asset Generator for Captern (zero external dependencies).
  *
  * Generates:
  *  - iOS AppIcon 1024x1024 (RGB, no alpha) + Asset Catalog JSON
@@ -115,7 +115,7 @@ function encodePng(
 }
 
 // ============================================================================
-// Vector / SDF Rasterizer for RingOps Emblem & Feature Graphic
+// Vector / SDF Rasterizer for Captern Emblem & Feature Graphic
 // ============================================================================
 
 type Rgba = [number, number, number, number];
@@ -199,7 +199,7 @@ function sdSegment(
 }
 
 /**
- * Signed distance to the RingOps bell silhouette centered around (0, 0) in normalized space.
+ * Signed distance to the Captern bell silhouette centered around (0, 0) in normalized space.
  */
 function sdBell(nx: number, ny: number, scale: number): number {
   const x = nx / scale;
@@ -406,6 +406,7 @@ function renderIconRGBA(opts: IconRenderOptions): Uint8Array {
 const FONT_5X7: Record<string, string[]> = {
   A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
   C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
   G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
   H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
   I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
@@ -416,6 +417,7 @@ const FONT_5X7: Record<string, string[]> = {
   P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
   R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
   S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
   U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
   "&": ["01100", "10010", "10100", "01000", "10101", "10010", "01101"],
   "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
@@ -503,7 +505,7 @@ function renderFeatureGraphic(): Uint8Array {
     }
   }
 
-  // Stamp the RingOps emblem centered at (215, 250)
+  // Stamp the Captern emblem centered at (215, 250)
   const emblemSize = 256;
   const emblem = renderIconRGBA({
     size: emblemSize,
@@ -563,7 +565,7 @@ function renderFeatureGraphic(): Uint8Array {
   }
 
   // Crisp title & subtitle text
-  drawBitmapText(fbuf, width, height, "RINGOPS", 402, 135, 13, 14, [248, 250, 252], 1);
+  drawBitmapText(fbuf, width, height, "CAPTERN", 402, 135, 13, 14, [248, 250, 252], 1);
   drawBitmapText(
     fbuf,
     width,
@@ -995,9 +997,9 @@ function generateAudioAssets(): void {
   }
 }
 
-console.log("Generating RingOps procedural icons and audio assets...");
+console.log("Generating Captern procedural icons and audio assets...");
 generateIosIcons();
 generateAndroidIcons();
 generateStoreGraphics();
 generateAudioAssets();
-console.log("Done generating all RingOps assets.");
+console.log("Done generating all Captern assets.");

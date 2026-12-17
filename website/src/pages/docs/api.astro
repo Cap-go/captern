@@ -7,9 +7,9 @@ GET/POST /:device_key/:body
 GET/POST /:device_key/:title/:body
 GET/POST /:device_key/:title/:subtitle/:body`;
 
-const v1Example = `curl "https://api.ringops.link/<device_key>/DB%20down/Primary%20Postgres%20unreachable?mode=alarm&level=critical&sound=siren&volume=10"`;
+const v1Example = `curl "https://api.captern.app/<device_key>/DB%20down/Primary%20Postgres%20unreachable?mode=alarm&level=critical&sound=siren&volume=10"`;
 
-const v2Example = `curl -X POST "https://api.ringops.link/push" \\
+const v2Example = `curl -X POST "https://api.captern.app/push" \\
   -H "Content-Type: application/json" \\
   -d '{
     "device_keys": ["ios_key_1", "android_key_2"],
@@ -36,7 +36,7 @@ IV_HEX=$(printf '%s' "$IV_STR" | xxd -p -c 256)
 CIPHER=$(printf '{"title":"DB Encrypted Alert","body":"Secret payload","mode":"alarm"}' \\
   | openssl enc -aes-128-cbc -K "$KEY_HEX" -iv "$IV_HEX" -base64 -A)
 
-curl -X POST "https://api.ringops.link/push" \\
+curl -X POST "https://api.captern.app/push" \\
   -H "Content-Type: application/json" \\
   -d "{\\"device_key\\":\\"<device_key>\\",\\"ciphertext\\":\\"$CIPHER\\",\\"iv\\":\\"$IV_STR\\"}"`;
 
@@ -71,7 +71,7 @@ const ringopsFields: [string, string, string][] = [
 ];
 ---
 <DocsLayout title="API reference" intro="Send a push with a Bark-compatible URL or JSON request. Use on-call fields to control ringing, snooze and acknowledgement.">
-  <Code code="https://api.ringops.link" label="Base URL" />
+  <Code code="https://api.captern.app" label="Base URL" />
   <p>Connecting a monitoring tool? Start with the <a href="/docs/integrations">webhook guides</a>.</p>
   <h2 id="v1">GET URL pushes (Bark v1)</h2>
   <p>Any path with one to four segments sends a push to the device key in the first segment.</p>
@@ -107,7 +107,7 @@ const ringopsFields: [string, string, string][] = [
   </table>
 
   <h2 id="ringops-fields">On-call fields</h2>
-  <p>RingOps adds these fields on top of the Bark format.</p>
+  <p>Captern adds these fields on top of the Bark format.</p>
   <table class="params">
     <thead>
       <tr><th scope="col">Field</th><th scope="col">Type or values</th><th scope="col">Description</th></tr>

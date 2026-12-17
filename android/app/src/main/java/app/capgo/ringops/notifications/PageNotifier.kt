@@ -52,7 +52,7 @@ object PageNotifier {
             // Alarm category for calls too: Do Not Disturb lets alarms through by default,
             // while calls depend on the caller being a starred contact.
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            // Its own group: Android otherwise bundles it with earlier RingOps notifications
+            // Its own group: Android otherwise bundles it with earlier Captern notifications
             // into an automatic group whose members are posted silent, and the page does not
             // ring while the phone is unlocked.
             .setGroup(ringingGroup(alert.incidentId))

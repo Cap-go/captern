@@ -1,12 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ringops-website",
+  "main": "worker.js",
   "compatibility_date": "2025-10-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Run the worker first so the old hostnames redirect instead of serving pages.
+    "run_worker_first": true
   },
   "routes": [
+    {
+      "pattern": "captern.app",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.captern.app",
+      "custom_domain": true
+    },
+    // Old domain: redirected to captern.app by worker.js.
     {
       "pattern": "ringops.link",
       "custom_domain": true

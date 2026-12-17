@@ -1,9 +1,9 @@
-# RingOps Agent & Contributor Guidelines
+# Captern Agent & Contributor Guidelines
 
 ## Architecture & Stack
 - **iOS (`ios/`)**: Pure native Swift / SwiftUI application generated via `xcodegen` from `ios/project.yml`, targeting iOS 17.0+ (with `@available(iOS 26.0, *)` `AlarmKit` support). Includes `NotificationServiceExtension` for Critical Alerts, AES decryption, 30s `.caf` ringtone synthesis, and App Group state sharing (`group.app.capgo.ringops`).
 - **Android (`android/`)**: Pure native Kotlin + Jetpack Compose Material 3 application (`compileSdk = 36`, `targetSdk = 36`, `minSdk = 26`, `applicationId = "app.capgo.ringops"`). Receives data-only FCM HTTP v1 pages (`push/RingOpsMessagingService`), rings alarm and call pages with an insistent alarm-category notification on `USAGE_ALARM` channels plus a full-screen lock-screen `ring/RingingActivity` (no foreground service), and posts delivery receipts and acknowledgements to the relay. Tabs: Incidents, Integrate, Setup, Settings, with first-run onboarding.
-- **Push Relay Server (`server/`)**: TypeScript Bark-compatible v1/v2 API relay with RingOps on-call extensions, running on both Cloudflare Workers (`wrangler.jsonc`) and standalone Bun/Docker (`bun-server.ts` + SQLite).
+- **Push Relay Server (`server/`)**: TypeScript Bark-compatible v1/v2 API relay with Captern on-call extensions, running on both Cloudflare Workers (`wrangler.jsonc`) and standalone Bun/Docker (`bun-server.ts` + SQLite).
 - **Assets & Store (`scripts/`, `store/`)**: Procedural asset generation (`scripts/generate-assets.ts`) and App Store / Google Play listing metadata & submission tooling.
 
 ## Build & Verification Commands

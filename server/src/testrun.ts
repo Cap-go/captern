@@ -60,11 +60,11 @@ export function buildTestPush(run: TestRun): PushPayloadInput {
       ...base,
       mode: "call",
       level: "critical",
-      title: "RingOps test call",
-      body: "Test page from your RingOps setup. Answer to confirm on-call alerts reach you.",
-      caller: "RingOps test",
+      title: "Captern test call",
+      body: "Test page from your Captern setup. Answer to confirm on-call alerts reach you.",
+      caller: "Captern test",
       sound: "ringtone_classic",
-      tts: "This is a RingOps test call. Your on-call alerts are working.",
+      tts: "This is a Captern test call. Your on-call alerts are working.",
     };
   }
   if (run.mode === "notification") {
@@ -72,8 +72,8 @@ export function buildTestPush(run: TestRun): PushPayloadInput {
       ...base,
       mode: "notification",
       level: "timeSensitive",
-      title: "RingOps test notification",
-      body: "Test page from your RingOps setup. Tap to open the incident.",
+      title: "Captern test notification",
+      body: "Test page from your Captern setup. Tap to open the incident.",
       sound: "chime",
     };
   }
@@ -81,11 +81,11 @@ export function buildTestPush(run: TestRun): PushPayloadInput {
     ...base,
     mode: "alarm",
     level: "critical",
-    title: "RingOps test alarm",
+    title: "Captern test alarm",
     subtitle: "Ring test",
-    body: "Test page from your RingOps setup. Acknowledge it to finish the test.",
+    body: "Test page from your Captern setup. Acknowledge it to finish the test.",
     sound: "siren",
-    tts: "This is a RingOps test alarm. Your on-call alerts are working.",
+    tts: "This is a Captern test alarm. Your on-call alerts are working.",
   };
 }
 

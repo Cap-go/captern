@@ -1,8 +1,8 @@
-# RingOps Brand & Store Identity Guide
+# Captern Brand & Store Identity Guide
 
 ## 1. Naming & Positioning
-- **Brand Name**: `RingOps`
-- **App Store / Google Play Title**: `RingOps: On-Call Alarm & Push` (29 / 30 chars)
+- **Brand Name**: `Captern`
+- **App Store / Google Play Title**: `Captern: On-Call Alarm & Push` (29 / 30 chars)
 - **App Store Subtitle**: `Bark-Compatible Pager Alerts` (28 / 30 chars)
 - **Short Tagline**: `Wake up for critical incidents—even on Silent or Do Not Disturb.`
 - **Organization**: Digital Shift OÜ (Capgo) — MIT Open Source (`https://github.com/Cap-go/ringops`)

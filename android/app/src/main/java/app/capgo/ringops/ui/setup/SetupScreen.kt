@@ -58,7 +58,7 @@ fun SetupScreen(state: AppState) {
             SectionHeader("Permissions")
             SectionCard { PermissionChecklist(state) }
             SectionFooter(
-                "Do not force stop RingOps in system settings. Android does not deliver pages to a force-stopped app until you open it again."
+                "Do not force stop Captern in system settings. Android does not deliver pages to a force-stopped app until you open it again."
             )
         }
         item {
@@ -83,8 +83,8 @@ fun PermissionChecklist(state: AppState) {
     CheckRow(
         title = "Notifications",
         detail = when (permission) {
-            NotificationPermission.GRANTED -> "Allowed. RingOps can reach you while it is closed."
-            NotificationPermission.DENIED -> "Off. RingOps cannot reach you until you turn notifications on in settings."
+            NotificationPermission.GRANTED -> "Allowed. Captern can reach you while it is closed."
+            NotificationPermission.DENIED -> "Off. Captern cannot reach you until you turn notifications on in settings."
             NotificationPermission.NOT_ASKED -> "Needed for every page. Android asks once."
         },
         state = if (permission == NotificationPermission.GRANTED) CheckState.OK else CheckState.ACTION,

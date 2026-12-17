@@ -166,8 +166,8 @@ export function normalizePushPayload(input: PushPayloadInput): NormalizedPush {
       : mode === "call"
         ? "Incoming On-Call Page"
         : mode === "alarm"
-          ? "RingOps Alarm"
-          : "RingOps";
+          ? "Captern Alarm"
+          : "Captern";
 
   const body =
     input.body !== undefined && input.body !== null && String(input.body).length > 0

@@ -25,7 +25,7 @@ function fixture() {
   return { sql, db };
 }
 function request(action: string, extra = {}, cookie = "", origin = site) {
-  return new Request("https://api.ringops.link/team/auth", {
+  return new Request("https://api.captern.app/team/auth", {
     method: "POST",
     headers: { origin, cookie, "content-type": "application/json" },
     body: JSON.stringify({ action, ...extra }),

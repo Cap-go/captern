@@ -10,7 +10,7 @@ interface Props {
 
 const {
   title,
-  description = "RingOps is an open-source on-call pager for iPhone and Android. Your monitoring calls a URL and your phone rings like an alarm or an incoming call.",
+  description = "Captern is an open-source on-call pager for iPhone and Android. Your monitoring calls a URL and your phone rings like an alarm or an incoming call.",
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
@@ -23,8 +23,8 @@ const nav = [
   { href: "/support", label: "Support" },
 ];
 const year = 2026;
-const socialImage = "https://ringops.link/images/ringops-lighthouse.png";
-const socialAlt = "RingOps — On-call alerts that wake you up. Open-source pager for iPhone and Android.";
+const socialImage = "https://captern.app/images/captern-lighthouse.png";
+const socialAlt = "Captern — On-call alerts that wake you up. Open-source pager for iPhone and Android.";
 ---
 
 <!doctype html>
@@ -35,7 +35,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
     <meta name="theme-color" content="#123583" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(path === "/" ? "/" : path, "https://ringops.link")} />
+    <link rel="canonical" href={new URL(path === "/" ? "/" : path, "https://captern.app")} />
     <link rel="icon" type="image/svg+xml" href="/images/lighthouse-mark.svg" />
     <link rel="apple-touch-icon" href="/images/logo-master.png" />
 
@@ -57,9 +57,9 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="container header-row">
-        <a href="/" class="brand" aria-label="RingOps home">
+        <a href="/" class="brand" aria-label="Captern home">
           <img src="/images/lighthouse-mark.svg" alt="" width="36" height="36" />
-          <span>RingOps</span>
+          <span>Captern</span>
         </a>
 
         <nav class="nav-desktop" aria-label="Main">
@@ -104,7 +104,7 @@ const socialAlt = "RingOps — On-call alerts that wake you up. Open-source page
         <div class="footer-brand">
           <a href="/" class="brand">
             <img src="/images/lighthouse-mark.svg" alt="" width="24" height="24" />
-            <span>RingOps</span>
+            <span>Captern</span>
           </a>
           <p>Open-source on-call pager for iPhone and Android. MIT licensed, maintained by Capgo (Digital Shift OÜ).</p>
         </div>

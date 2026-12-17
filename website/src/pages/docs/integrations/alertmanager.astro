@@ -4,13 +4,13 @@ import { providers } from "../../../docs";
 import Code from "../../../components/Code.astro";
 const provider = providers.find(p => p.slug === "alertmanager")!;
 const alertmanagerYaml = `receivers:
-  - name: ringops
+  - name: captern
     webhook_configs:
-      - url: https://api.ringops.link/hook/<device_key>/alertmanager
+      - url: https://api.captern.app/hook/<device_key>/alertmanager
         send_resolved: true
 
 route:
-  receiver: ringops
+  receiver: captern
   group_by: [alertname]
   repeat_interval: 1h`;
 
@@ -27,12 +27,12 @@ const alertmanagerLabel = `- alert: CheckoutDown
   <p>Add a webhook receiver. Alertmanager sends recoveries by default (<code>send_resolved: true</code>).</p>
   <Code lang="yaml" code={alertmanagerYaml} label="alertmanager.yml" />
   <p>
-    Like Grafana, RingOps sends one page per alert group and reads the <code>ringops_mode</code> label from each
+    Like Grafana, Captern sends one page per alert group and reads the <code>ringops_mode</code> label from each
     alert:
   </p>
   <Code lang="yaml" code={alertmanagerLabel} label="Alerting rule that rings as a call" />
   <p>
-    <code>repeat_interval</code> resends alerts that are still firing. RingOps rings again for each resend
+    <code>repeat_interval</code> resends alerts that are still firing. Captern rings again for each resend
     until someone acknowledges the page, then stays quiet. If a new alert joins the group, the phone rings again.
   </p>
 </DocsLayout>

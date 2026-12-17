@@ -35,7 +35,7 @@ struct SetupView: View {
                         title: "Time Sensitive",
                         detail: appState.timeSensitiveSetting == .enabled
                             ? "Pages show up during Focus and scheduled summaries."
-                            : "Turn on Time Sensitive Notifications for RingOps so Focus does not hold pages back.",
+                            : "Turn on Time Sensitive Notifications for Captern so Focus does not hold pages back.",
                         state: appState.timeSensitiveSetting == .enabled ? .ok : .action,
                         actionTitle: "Settings"
                     ) {
@@ -59,7 +59,7 @@ struct SetupView: View {
                         title: "Critical Alerts",
                         detail: appState.criticalAlertSetting == .enabled
                             ? "Allowed. Pages marked critical play at full volume."
-                            : "Not available. Apple grants this permission to each app individually, and RingOps does not have it yet, so iOS cannot show the request. Allowing alarms above covers the same need on iOS 26 and later.",
+                            : "Not available. Apple grants this permission to each app individually, and Captern does not have it yet, so iOS cannot show the request. Allowing alarms above covers the same need on iOS 26 and later.",
                         state: appState.criticalAlertSetting == .enabled ? .ok : .info,
                         actionTitle: nil,
                         action: nil
@@ -67,7 +67,7 @@ struct SetupView: View {
                 } header: {
                     Text("Permissions")
                 } footer: {
-                    Text("Do not swipe RingOps away in the app switcher. iOS does not wake an app you force-quit, so a page then arrives as a plain notification, and Silent mode mutes it.")
+                    Text("Do not swipe Captern away in the app switcher. iOS does not wake an app you force-quit, so a page then arrives as a plain notification, and Silent mode mutes it.")
                 }
 
                 Section {
@@ -95,9 +95,9 @@ struct SetupView: View {
     private var notificationsDetail: String {
         switch appState.notificationAuthStatus {
         case .authorized, .provisional, .ephemeral:
-            return "Allowed. RingOps can reach you while it is closed."
+            return "Allowed. Captern can reach you while it is closed."
         case .denied:
-            return "Off. RingOps cannot reach you until you turn notifications on in Settings."
+            return "Off. Captern cannot reach you until you turn notifications on in Settings."
         default:
             return "Needed for every page. iOS asks once."
         }
@@ -116,7 +116,7 @@ struct SetupView: View {
         case .authorized:
             return "Allowed. Alarm and call pages ring full screen through Silent mode and Focus."
         case .denied:
-            return "Off. Alarm pages follow the Silent switch. Turn on Alarms for RingOps in Settings."
+            return "Off. Alarm pages follow the Silent switch. Turn on Alarms for Captern in Settings."
         case .notDetermined:
             return "Lets alarm and call pages ring like your alarm clock, even in Silent mode."
         case .unavailable:

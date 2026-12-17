@@ -20,4 +20,4 @@ const server = Bun.serve({
   fetch: handler,
 });
 
-console.log(`RingOps push relay listening on http://${server.hostname}:${server.port} (db: ${dbPath})`);
+console.log(`Captern push relay listening on http://${server.hostname}:${server.port} (db: ${dbPath})`);

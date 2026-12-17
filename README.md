@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="store/assets/github-social-preview.png" alt="RingOps — On-call alerts that wake you up. Open-source pager for iPhone and Android." width="100%" />
+  <img src="store/assets/github-social-preview.png" alt="Captern — On-call alerts that wake you up. Open-source pager for iPhone and Android." width="100%" />
 </p>
 
-# RingOps
+# Captern
 
 **Free, open-source, Bark-compatible on-call alarm and incoming-call push notifications for iOS and Android.**
 
-RingOps is built for SREs, DevOps engineers, sysadmins, maintenance technicians, and anyone on call who needs webhook/URL-triggered alerts that actually wake them up—even when their phone is on Silent, Do Not Disturb, or locked.
+Captern is built for SREs, DevOps engineers, sysadmins, maintenance technicians, and anyone on call who needs webhook/URL-triggered alerts that actually wake them up—even when their phone is on Silent, Do Not Disturb, or locked.
 
-**Website**: [https://ringops.link](https://ringops.link)  
-**Default Relay API**: [https://api.ringops.link](https://api.ringops.link)
+**Website**: [https://captern.app](https://captern.app)  
+**Default Relay API**: [https://api.captern.app](https://api.captern.app)
 
 Maintained as a free, open-source project under the [Capgo](https://github.com/Cap-go) organization (MIT License).
 
@@ -18,7 +18,7 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 - **100% Bark API Compatible**: Drop-in replacement for Bark v1 GET/POST URL endpoints (`/:key/:title/:body`) and v2 JSON (`POST /push`), plus encrypted push (`ciphertext` via AES-CBC / AES-GCM).
 - **On-Call Alarm Mode (`mode=alarm`)**: Breaks through Silent mode and Do Not Disturb using platform-native alarm pathways so critical pages are never missed.
 - **Incoming Call Mode (`mode=call` / `call=1`)**: Renders an urgent full-screen incoming-call screen with looping ringtone, caller/service identity, severity badge, one-tap Acknowledge (`ack_url` callback), Snooze, and optional text-to-speech incident readout (`tts=1`).
-- **Native Monitoring Webhooks**: Paste `https://api.ringops.link/hook/<device_key>/<platform>` into OpenStatus, Grafana, Prometheus Alertmanager, Uptime Kuma or Datadog. RingOps reads each tool's own payload. Setup: [ringops.link/docs/integrations](https://ringops.link/docs/integrations).
+- **Native Monitoring Webhooks**: Paste `https://api.captern.app/hook/<device_key>/<platform>` into OpenStatus, Grafana, Prometheus Alertmanager, Uptime Kuma or Datadog. Captern reads each tool's own payload. Setup: [captern.app/docs/integrations](https://captern.app/docs/integrations).
 - **Self-Hostable Relay**: Run on Cloudflare Workers (KV + D1) or self-host via Bun / Docker with SQLite.
 - **Zero Accounts, Zero Tracking**: No sign-up wall, no ads, no analytics SDKs. Just install, copy your device push URL, and start alerting.
 
@@ -100,7 +100,7 @@ curl -X POST "https://your-ringops-server.example.com/push" \
 
 ## Documentation & Store Submission
 
-- `website/` — Astro marketing, documentation, privacy & support website (`https://ringops.link`)
+- `website/` — Astro marketing, documentation, privacy & support website (`https://captern.app`)
 - [Brand & Identity Guide](store/BRAND.md)
 - [Technical Architecture](docs/ARCHITECTURE.md)
 - [Push API Reference](docs/API.md)

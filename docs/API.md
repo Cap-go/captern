@@ -1,6 +1,6 @@
-# RingOps Push API Reference
+# Captern Push API Reference
 
-RingOps implements **100% Bark API v1 & v2 compatibility** alongside **RingOps On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
+Captern implements **100% Bark API v1 & v2 compatibility** alongside **Captern On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
 
 ---
 
@@ -72,7 +72,7 @@ curl -X POST "https://relay.example.com/push" \
 | `ciphertext`, `iv` | string | Base64 encrypted JSON payload (AES-CBC or AES-GCM) |
 | `id`, `delete` | string, `"1"` | Target alert ID; `delete="1"` retracts delivered alerts |
 
-### RingOps On-Call Extensions
+### Captern On-Call Extensions
 | Field | Type | Description |
 | --- | --- | --- |
 | `mode` | string | `notification` \| `alarm` \| `call` |
@@ -93,7 +93,7 @@ When `mode` is omitted:
 
 ## 3a. Monitoring platform webhooks (`POST /hook/:device_key/:platform`)
 
-Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://ringops.link/docs/integrations>.
+Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://captern.app/docs/integrations>.
 
 | `platform` | Source | Pages on | Resolves on | Incident ID |
 | --- | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ Behaviour:
 
 ## 4a. Ring test (`/test/:device_key`)
 
-Sends a fixed test page to one registered device after a short delay, so you can lock the phone or close the app first. The RingOps app links here during setup.
+Sends a fixed test page to one registered device after a short delay, so you can lock the phone or close the app first. The Captern app links here during setup.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -175,19 +175,19 @@ curl -X POST "https://relay.example.com/push" \
   -d "{\"device_key\":\"<device_key>\",\"ciphertext\":\"$CIPHER\",\"iv\":\"$IV_STR\"}"
 ```
 
-## RingOps Team (hosted beta)
+## Captern Team (hosted beta)
 
-Direct device endpoints remain free. A [Team workspace](https://ringops.link/team) costs $9/month or $90/year for up to 10 phones and three policies. Create an account with a synced passkey before Stripe Checkout. Add a backup passkey on a second authenticator to avoid losing access. There is no email reset. Existing subscribers can link their admin key once under **Existing workspace or viewer key**. This retires the key. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Create an account with a synced passkey before Stripe Checkout. Add a backup passkey on a second authenticator to avoid losing access. There is no email reset. Existing subscribers can link their admin key once under **Existing workspace or viewer key**. This retires the key. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
 
 For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
 
 For scripts, use a unique incident ID per outage and reuse it for retries and resolution.
 
 ```sh
-curl https://api.ringops.link/push -H 'Content-Type: application/json' \
+curl https://api.captern.app/push -H 'Content-Type: application/json' \
   -d '{"device_key":"<policy-key>","incident_id":"db-482","title":"Database down"}'
 
-curl https://api.ringops.link/push -H 'Content-Type: application/json' \
+curl https://api.captern.app/push -H 'Content-Type: application/json' \
   -d '{"device_key":"<policy-key>","incident_id":"db-482","status":"resolved"}'
 ```
 
@@ -197,6 +197,6 @@ An acknowledgement from a paged device, a manual cancellation or a matching reco
 
 ### Optional agent tasks
 
-Configure an [agent webhook](https://ringops.link/docs/agents) per Team policy. The response target is 15–86,400 seconds from creation (default 300). It flags overdue incidents independently of the delays between steps. A new firing incident sends one HTTPS JSON POST alongside the first human page. The receiver has six seconds to accept the task. Use the incident ID as the idempotency key. A failed request does not retry or delay phone escalation.
+Configure an [agent webhook](https://captern.app/docs/agents) per Team policy. The response target is 15–86,400 seconds from creation (default 300). It flags overdue incidents independently of the delays between steps. A new firing incident sends one HTTPS JSON POST alongside the first human page. The receiver has six seconds to accept the task. Use the incident ID as the idempotency key. A failed request does not retry or delay phone escalation.
 
-The receiver can POST to `https://api.ringops.link/team/agent` using `Authorization: Bearer <callback.token>` and JSON such as `{"status":"working","summary":"Checking the deployment"}`. Use a summary of 1–500 characters. Send up to ten progress updates and a final `fixed` or `failed` report. The token expires after 24 hours. Never share it in incident text. A reported fix only stops pending pages if the administrator explicitly enabled that setting. An app acknowledgement remains attributed to the human responder.
+The receiver can POST to `https://api.captern.app/team/agent` using `Authorization: Bearer <callback.token>` and JSON such as `{"status":"working","summary":"Checking the deployment"}`. Use a summary of 1–500 characters. Send up to ten progress updates and a final `fixed` or `failed` report. The token expires after 24 hours. Never share it in incident text. A reported fix only stops pending pages if the administrator explicitly enabled that setting. An app acknowledgement remains attributed to the human responder.

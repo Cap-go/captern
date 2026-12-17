@@ -80,7 +80,7 @@ final class RingOpsTests: XCTestCase {
     }
 
     func testRingTestAlertsAreRecognizedByIncidentId() {
-        let test = RingOpsAlert(incidentId: "test-0a1b2c3d4e5f607182", title: "RingOps test alarm", body: "", mode: .alarm)
+        let test = RingOpsAlert(incidentId: "test-0a1b2c3d4e5f607182", title: "Captern test alarm", body: "", mode: .alarm)
         let real = RingOpsAlert(incidentId: "db-primary-1", title: "Database down", body: "", mode: .alarm)
         XCTAssertTrue(test.isTest)
         XCTAssertFalse(real.isTest)

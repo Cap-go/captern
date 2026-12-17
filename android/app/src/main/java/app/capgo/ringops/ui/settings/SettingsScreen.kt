@@ -83,7 +83,7 @@ fun SettingsScreen(state: AppState) {
                     }) { Text("Use the hosted relay") }
                 }
             }
-            SectionFooter("Self-hosting guide: ringops.link/self-host")
+            SectionFooter("Self-hosting guide: captern.app/self-host")
         }
         item {
             SectionHeader("Device")
@@ -112,7 +112,7 @@ fun SettingsScreen(state: AppState) {
                 HorizontalDivider()
                 SwitchRow(
                     title = "Read pages aloud",
-                    detail = "After you acknowledge a page on the lock screen, RingOps reads it aloud.",
+                    detail = "After you acknowledge a page on the lock screen, Captern reads it aloud.",
                     checked = settings.readAloudOnAcknowledge,
                     onChange = { on -> state.updateSettings { it.copy(readAloudOnAcknowledge = on) } }
                 )
@@ -131,7 +131,7 @@ fun SettingsScreen(state: AppState) {
             SectionCard {
                 LinkRow("Show setup again") { state.showOnboardingAgain() }
                 HorizontalDivider()
-                LinkRow("Privacy policy") { SystemIntents.openUrl(context, "https://ringops.link/privacy") }
+                LinkRow("Privacy policy") { SystemIntents.openUrl(context, "https://captern.app/privacy") }
                 HorizontalDivider()
                 LinkRow("Source code on GitHub") { SystemIntents.openUrl(context, "https://github.com/Cap-go/ringops") }
                 HorizontalDivider()

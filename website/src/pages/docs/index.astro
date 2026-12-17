@@ -2,11 +2,11 @@
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import Code from "../../components/Code.astro";
 
-const test = `curl https://api.ringops.link/push \\
+const test = `curl https://api.captern.app/push \\
   -H 'Content-Type: application/json' \\
   -d '{
     "device_key": "<device_key>",
-    "title": "RingOps test",
+    "title": "Captern test",
     "body": "Your phone received the page.",
     "mode": "alarm"
   }'`;
@@ -17,14 +17,14 @@ const test = `curl https://api.ringops.link/push \\
     <a href="/docs/api">Explore the API <span>→</span></a>
   </div>
   <h2>1. Set up your phone</h2>
-  <p><a href="/#download">Get RingOps</a> and allow notifications. Open <strong>Setup</strong> to check alarm permissions. Tap <strong>Ring me in 20 seconds</strong> and lock your phone to test your usual sound and Focus settings.</p>
+  <p><a href="/#download">Get Captern</a> and allow notifications. Open <strong>Setup</strong> to check alarm permissions. Tap <strong>Ring me in 20 seconds</strong> and lock your phone to test your usual sound and Focus settings.</p>
   <h2>2. Copy your device key</h2>
   <p>Open <strong>Integrate</strong> and tap <strong>Show device key</strong>. Copy the key into the example below in place of <code>&lt;device_key&gt;</code>.</p>
   <div class="callout"><strong>Keep the key private.</strong> Anyone with the key or a complete webhook URL can page your phone. Leave it out of public repositories and screenshots.</div>
   <h2>3. Send an alarm</h2>
   <p>Run this command from a terminal. For a quiet test, change <code>alarm</code> to <code>notification</code>.</p>
   <Code lang="bash" code={test} label="Terminal · cURL" />
-  <p>Look for <strong>RingOps test</strong> in Incidents and tap <strong>Acknowledge</strong>. If the phone stayed quiet, check the permissions in Setup and repeat the lock-screen test.</p>
+  <p>Look for <strong>Captern test</strong> in Incidents and tap <strong>Acknowledge</strong>. If the phone stayed quiet, check the permissions in Setup and repeat the lock-screen test.</p>
   <h2>4. Connect your alerts</h2>
   <p>Start with the <a href="/docs/integrations/openstatus">OpenStatus guide</a>, choose another monitor or send <a href="/docs/api#v2">JSON from your own code</a>. To page a backup when nobody responds, set up a <a href="/team">Team policy</a>.</p>
 </DocsLayout>

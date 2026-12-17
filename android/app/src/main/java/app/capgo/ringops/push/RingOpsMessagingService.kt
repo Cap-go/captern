@@ -53,7 +53,7 @@ class RingOpsMessagingService : FirebaseMessagingService() {
         if (alert.autoCopy && !alert.copyText.isNullOrBlank()) {
             runCatching {
                 getSystemService(ClipboardManager::class.java)
-                    ?.setPrimaryClip(ClipData.newPlainText("RingOps", alert.copyText))
+                    ?.setPrimaryClip(ClipData.newPlainText("Captern", alert.copyText))
             }
         }
 

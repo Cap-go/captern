@@ -3,7 +3,7 @@ import DocsLayout from "../../../layouts/DocsLayout.astro";
 import { providers } from "../../../docs";
 import Code from "../../../components/Code.astro";
 const provider = providers.find(p => p.slug === "openstatus")!;
-const openstatusTest = `curl -X POST "https://api.ringops.link/hook/<device_key>/openstatus" \\
+const openstatusTest = `curl -X POST "https://api.captern.app/hook/<device_key>/openstatus" \\
   -H "Content-Type: application/json" \\
   -d '{
     "monitor": { "id": 1, "name": "API", "url": "https://api.example.com/health" },
@@ -17,7 +17,7 @@ const openstatusTest = `curl -X POST "https://api.ringops.link/hook/<device_key>
   <h2>Configure the webhook</h2>
   <ol>
     <li>In the OpenStatus dashboard, open <strong>Notifications</strong> and click <strong>Create Notification Channel</strong>.</li>
-    <li>Choose <strong>Webhook</strong>, name it <code>RingOps</code>, and set the URL to the webhook URL above.</li>
+    <li>Choose <strong>Webhook</strong>, name it <code>Captern</code>, and set the URL to the webhook URL above.</li>
     <li>Save, then attach the channel to your monitors in each monitor's <strong>Notifications</strong> settings.</li>
   </ol>
   <table class="params">

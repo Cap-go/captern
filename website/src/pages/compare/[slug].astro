@@ -6,7 +6,7 @@ export function getStaticPaths() {
   return comparisons.map(guide => ({ params: { slug: guide.slug }, props: guide }));
 }
 const { slug, name, question, summary, rows, example, sources } = Astro.props;
-const title = `RingOps vs ${name}`;
+const title = `Captern vs ${name}`;
 const setup = slug === "openstatus" ? "/docs/integrations/openstatus" : slug === "bark" ? "/docs/api" : "/docs/integrations";
 ---
 <BaseLayout title={`${title} — ${question}`} description={summary}>
@@ -19,12 +19,12 @@ const setup = slug === "openstatus" ? "/docs/integrations/openstatus" : slug ===
   </header>
   <div class="container guide">
     <table class="modes" aria-label={title}>
-      <thead><tr><th scope="col">Feature</th><th scope="col">RingOps</th><th scope="col">{name}</th></tr></thead>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Captern</th><th scope="col">{name}</th></tr></thead>
       <tbody>
         {rows.map(([feature, ours, theirs]) => (
           <tr>
             <th scope="row">{feature}</th>
-            <td data-label="RingOps">{ours}</td>
+            <td data-label="Captern">{ours}</td>
             <td data-label={name}>{theirs}</td>
           </tr>
         ))}

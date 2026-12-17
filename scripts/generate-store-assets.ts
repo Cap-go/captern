@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Studio-Grade Store Graphics, Icons & Screenshot Generator for RingOps.
+ * Studio-Grade Store Graphics, Icons & Screenshot Generator for Captern.
  *
  * Uses:
  *  - store/assets/logo-master.png (generated via image-generator)
@@ -298,7 +298,7 @@ function generateFeatureGraphic(masterUri: string): void {
     <image href="${masterUri}" x="64" y="132" width="164" height="164" clip-path="url(#fgIconClip)" />
 
     <!-- Brand & Copy -->
-    <text x="256" y="182" fill="#F8FAFC" font-family="${SANS}" font-size="66" font-weight="800" letter-spacing="-1.5">RingOps</text>
+    <text x="256" y="182" fill="#F8FAFC" font-family="${SANS}" font-size="66" font-weight="800" letter-spacing="-1.5">Captern</text>
     <text x="258" y="220" fill="#CBD5E1" font-family="${SANS}" font-size="20" font-weight="600">On-Call Alarms That Break</text>
     <text x="258" y="246" fill="#FCA5A5" font-family="${SANS}" font-size="20" font-weight="600">Through Silent &amp; Do Not Disturb</text>
 
@@ -368,7 +368,7 @@ function generateSocialPreview(): void {
     </defs>
     <rect width="1280" height="640" fill="url(#shade)" />
     <image x="72" y="84" width="72" height="72" xlink:href="data:image/svg+xml;base64,${mark}" />
-    <text x="160" y="134" font-size="44" font-weight="700" letter-spacing="-2">RingOps</text>
+    <text x="160" y="134" font-size="44" font-weight="700" letter-spacing="-2">Captern</text>
     <g font-size="94" font-weight="700" letter-spacing="-5">
       <text x="74" y="307">On-call alerts that</text>
       <text x="74" y="405">wake you up<tspan fill="#ff484f">.</tspan></text>
@@ -378,7 +378,7 @@ function generateSocialPreview(): void {
 
   const preview = "store/assets/github-social-preview.png";
   renderSvgToPng(svg, 1280, 640, preview);
-  copyFileSync(join(ROOT, preview), join(images, "ringops-lighthouse.png"));
+  copyFileSync(join(ROOT, preview), join(images, "captern-lighthouse.png"));
 }
 
 // ============================================================================
@@ -484,7 +484,7 @@ function iosTabBar(activeIndex: number): string {
 function iosAlertsFeedContent(): string {
   return `
     <rect width="1020" height="2040" fill="#090D16" />
-    <text x="56" y="218" fill="#FFFFFF" font-family="${SANS}" font-size="68" font-weight="800">RingOps</text>
+    <text x="56" y="218" fill="#FFFFFF" font-family="${SANS}" font-size="68" font-weight="800">Captern</text>
 
     <!-- Simulator Card -->
     <text x="56" y="294" fill="#94A3B8" font-family="${SANS}" font-size="24" font-weight="700" letter-spacing="1">INSTANT ON-CALL SIMULATOR</text>
@@ -563,7 +563,7 @@ function iosEndpointsContent(): string {
     <text x="74" y="654" fill="#FCA5A5" font-family="${MONO}" font-size="24">Rk8mP9xQ2vTnL4wZ7yBc/DB%20Down/</text>
     <text x="74" y="692" fill="#86EFAC" font-family="${MONO}" font-size="24">Timeout?mode=alarm&amp;level=critical&amp;sound=siren</text>
 
-    <text x="56" y="804" fill="#94A3B8" font-family="${SANS}" font-size="24" font-weight="700">BARK V2 + RINGOPS CURL</text>
+    <text x="56" y="804" fill="#94A3B8" font-family="${SANS}" font-size="24" font-weight="700">BARK V2 + CAPTERN CURL</text>
     <rect x="44" y="824" width="932" height="404" rx="26" fill="#141E33" />
     <g font-family="${MONO}" font-size="22">
       <text x="74" y="878" fill="#94A3B8">curl -X POST "https://ringops-relay.capgo.app/push" \</text>
@@ -692,7 +692,7 @@ function renderIosPhoneScreenshot(opts: {
       </g>
     </g>
 
-    <text x="645" y="2666" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="26">RingOps  •  MIT Open Source  •  app.capgo.ringops</text>
+    <text x="645" y="2666" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="26">Captern  •  MIT Open Source  •  app.capgo.ringops</text>
   </svg>`;
 
   renderSvgToPng(svg, 1290, 2796, outPath, true);
@@ -736,7 +736,7 @@ function generateIpadScreenshots(): void {
         </g>
       </g>
     </g>
-    <text x="1024" y="2638" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="28">RingOps for iPhone &amp; iPad  •  Bark v1/v2 Compatible</text>
+    <text x="1024" y="2638" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="28">Captern for iPhone &amp; iPad  •  Bark v1/v2 Compatible</text>
   </svg>`;
   renderSvgToPng(svg1, 2048, 2732, "store/screenshots/ios-ipad/01-ipad-alarm-overview.png", true);
 
@@ -770,7 +770,7 @@ function generateIpadScreenshots(): void {
         </g>
       </g>
     </g>
-    <text x="1024" y="2638" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="28">RingOps  •  Cloudflare Workers + Bun SQLite + APNs</text>
+    <text x="1024" y="2638" text-anchor="middle" fill="#64748B" font-family="${MONO}" font-size="28">Captern  •  Cloudflare Workers + Bun SQLite + APNs</text>
   </svg>`;
   renderSvgToPng(svg2, 2048, 2732, "store/screenshots/ios-ipad/02-ipad-endpoints-readiness.png", true);
 }
@@ -880,7 +880,7 @@ if (process.argv.includes("--social-only")) {
   process.exit(0);
 }
 
-console.log("Generating RingOps brand assets & App Store / Play Store screenshots...");
+console.log("Generating Captern brand assets & App Store / Play Store screenshots...");
 const masterUri = loadMasterLogoDataUri();
 
 generateAppIcons();
