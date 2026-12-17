@@ -1596,3 +1596,30 @@ body:not(.home) main {
 @media (max-width: 930px) {
   .home #how-it-works .section-head::after { position: static; display: block; width: 100%; margin-top: 12px; }
 }
+
+/* Keep the stepped silhouette clear against the sky at navigation sizes. */
+.site-header .brand img { width: 53px; height: 53px; border-radius: 0; }
+.footer-brand .brand img { width: 43px; height: 43px; border-radius: 0; }
+.home .cta-inner > div:first-child {
+  position: relative;
+  padding-left: 108px;
+}
+.home .cta-inner > div:first-child::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 86px;
+  height: 86px;
+  border-radius: 22%;
+  background: url(/images/logo-master.png) center / cover;
+  box-shadow: 0 0 0 1px #ffffff38;
+}
+@media (max-width: 760px) {
+  .site-header .brand img { width: 39px; height: 39px; }
+  .home .cta-inner > div:first-child { padding-left: 0; padding-top: 106px; }
+}
+@media (max-width: 355px) {
+  .site-header .brand { font-size: 1.15rem; }
+  .get-app { padding-inline: 9px; gap: 5px; white-space: nowrap; }
+}

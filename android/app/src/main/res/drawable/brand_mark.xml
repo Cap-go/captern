@@ -1,31 +1,24 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Same mark as ios/RingOps/Assets.xcassets/BrandMark.imageset/mark.svg -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="64dp"
-    android:height="64dp"
-    android:viewportWidth="64"
-    android:viewportHeight="64">
-    <path
-        android:fillColor="#FF0B1020"
-        android:pathData="M14,0H50A14,14 0,0 1,64 14V50A14,14 0,0 1,50 64H14A14,14 0,0 1,0 50V14A14,14 0,0 1,14 0Z" />
-    <path
-        android:strokeColor="#FFEF4444"
-        android:strokeWidth="3.2"
-        android:pathData="M13,32a19,19 0,1 0,38 0a19,19 0,1 0,-38 0" />
-    <group
-        android:translateX="32"
-        android:translateY="32"
-        android:scaleX="0.0625"
-        android:scaleY="0.0625">
-        <path
-            android:strokeColor="#FFF8FAFC"
-            android:strokeWidth="22"
-            android:pathData="M-28,-148a28,28 0,1 0,56 0a28,28 0,1 0,-56 0" />
-        <path
-            android:fillColor="#FFF8FAFC"
-            android:pathData="M0,-132C-68,-132 -106,-82 -106,-16C-106,38 -124,72 -148,96C-158,106 -151,124 -135,124L135,124C151,124 158,106 148,96C124,72 106,38 106,-16C106,-82 68,-132 0,-132Z" />
-        <path
-            android:fillColor="#FFF8FAFC"
-            android:pathData="M-32,166a32,32 0,1 0,64 0a32,32 0,1 0,-64 0" />
-    </group>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="128dp" android:height="128dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:fillColor="#ffbf2f" android:pathData="M6 2h1v3h-1Z"/>
+    <path android:fillColor="#ffbf2f" android:pathData="M5 3h3v1h-3Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M15 1h2v1h-2Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M14 2h4v1h-4Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M13 3h6v1h-6Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M12 4h8v2h-8Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M13 6h1v4h-1Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M18 6h1v4h-1Z"/>
+    <path android:fillColor="#ffbf2f" android:pathData="M15 7h2v2h-2Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M12 10h8v1h-8Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M13 11h6v5h-6Z"/>
+    <path android:fillColor="#fff5df" android:pathData="M12 16h8v6h-8Z"/>
+    <path android:fillColor="#99512a" android:pathData="M9 23h14v2h-14Z"/>
+    <path android:fillColor="#99512a" android:pathData="M8 24h16v1h-16Z"/>
+    <path android:fillColor="#89b744" android:pathData="M10 22h12v1h-12Z"/>
+    <path android:fillColor="#89b744" android:pathData="M9 23h2v1h-2Z"/>
+    <path android:fillColor="#89b744" android:pathData="M13 23h2v1h-2Z"/>
+    <path android:fillColor="#89b744" android:pathData="M17 23h2v1h-2Z"/>
+    <path android:fillColor="#89b744" android:pathData="M21 23h2v1h-2Z"/>
+    <path android:fillColor="#169aff" android:pathData="M3 25h26v1h-26Z"/>
+    <path android:fillColor="#ffbf2f" android:pathData="M12 27h8v1h-8Z"/>
+    <path android:fillColor="#ffbf2f" android:pathData="M14 30h4v1h-4Z"/>
 </vector>

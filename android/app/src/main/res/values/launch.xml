@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.RingOps.Launch" parent="Theme.RingOps">
+        <item name="android:windowBackground">@drawable/launch_screen</item>
+    </style>
+</resources>
