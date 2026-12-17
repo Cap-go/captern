@@ -1,6 +1,12 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
-import { RELAY_URL } from "./config";
+import { RELAY_URL as canonicalRelay } from "./config";
 import type { Config, Policy, Step } from "../../server/src/team-types";
+
+const legacy = location.hostname === "ringops.link";
+const RELAY_URL = legacy ? "https://api.ringops.link" : canonicalRelay;
+if (legacy) {
+  document.getElementById("legacy-access")!.hidden = true;
+}
 
 interface HistoryEntry {
   id: string;
@@ -521,7 +527,7 @@ async function passkey(action: "register" | "login" | "backup", legacy?: string)
   await openWorkspace();
 }
 handle(el("login"), () => passkey("login"));
-handle(el("register"), () => passkey("register"));
+handle(el("register"), () => legacy ? location.assign("https://captern.app/team") : passkey("register"));
 handle(el("backup"), () => passkey("backup"));
 handle(el("open"), async () => {
   const key = field("admin").value.trim();

@@ -1,7 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { createAppHandler } from "./router";
 import { CloudflareStore } from "./store/cloudflare";
-import { StreamHub } from "./stream";
+import { deviceStreams } from "./device-stream";
+export { DeviceStream } from "./device-stream";
 import { executeTestRun, pushViaHandler, type TestRun, type TestScheduler } from "./testrun";
 import { teamRequest, type TeamEnv } from "./team-worker";
 export { RingOpsTeam } from "./team-worker";
@@ -9,8 +10,6 @@ export { RingOpsTeam } from "./team-worker";
 interface WorkerEnv extends TeamEnv {
   TEST_RUNS: DurableObjectNamespace<RingOpsTestRun>;
 }
-
-const sharedStreamHub = new StreamHub();
 
 /**
  * One Durable Object per ring test. It stores the run, fires a storage alarm at
@@ -37,7 +36,7 @@ export class RingOpsTestRun extends DurableObject<WorkerEnv> {
     const handler = createAppHandler({
       store: new CloudflareStore(this.env.RINGOPS_DB, this.env.RINGOPS_KV),
       env: this.env,
-      streamHub: sharedStreamHub,
+      streamHub: deviceStreams(this.env.STREAMS),
     });
     const done = await executeTestRun(run, pushViaHandler(handler, this.env));
     await this.ctx.storage.put("run", done);
@@ -67,7 +66,7 @@ export default {
     const handler = createAppHandler({
       store,
       env,
-      streamHub: sharedStreamHub,
+      streamHub: deviceStreams(env.STREAMS),
       testScheduler: env.TEST_RUNS ? durableTestScheduler(env) : undefined,
     });
     return handler(request);

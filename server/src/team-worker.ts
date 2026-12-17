@@ -1,4 +1,5 @@
-import { account, authenticate, enrolled, site } from "./accounts";
+import { deviceStreams, type DeviceStream } from "./device-stream";
+import { account, authenticate, enrolled, legacySite, site } from "./accounts";
 import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
 import { applyBilling, digest, paidThrough, validSignature } from "./billing";
@@ -11,6 +12,7 @@ import { pushViaHandler } from "./testrun";
 import type { PushEnv } from "./types";
 
 export interface TeamEnv extends PushEnv {
+  STREAMS: DurableObjectNamespace<DeviceStream>;
   TEAMS: DurableObjectNamespace<RingOpsTeam>;
   RINGOPS_DB: D1Database;
   STRIPE_WEBHOOK_SECRET: string;
@@ -151,6 +153,7 @@ export class RingOpsTeam extends DurableObject<TeamEnv> {
     // Re-arm before outbound requests, so an interrupted delivery can be retried.
     await this.ctx.storage.setAlarm(Date.now() + 60000);
     const handler = createAppHandler({
+      streamHub: deviceStreams(this.env.STREAMS),
       teamDelivery: true,
       env: this.env,
       fetchFn: ((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10000) })) as typeof fetch,
@@ -209,7 +212,7 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
   }
   if (path === "/team" || path === "/team/auth") {
     const origin = request.headers.get("origin");
-    if (origin && origin !== site && origin !== "https://www.captern.app")
+    if (origin && origin !== site && origin !== legacySite && origin !== "https://www.captern.app")
       return error("Invalid origin", 403);
     const result = await dashboard();
     const headers = new Headers(result.headers);

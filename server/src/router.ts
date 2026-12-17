@@ -17,6 +17,7 @@ import type {
   DeliveryResult,
   DeviceRecord,
   DeviceType,
+  NormalizedPush,
   PushEnv,
   PushPayloadInput,
   StoreAdapter,
@@ -25,7 +26,11 @@ import type {
 export interface AppRouterOptions {
   store: StoreAdapter;
   env: PushEnv;
-  streamHub?: StreamHub;
+  streamHub?: {
+    publish(key: string, push: NormalizedPush): number | Promise<number>;
+    createSseResponse(key: string, signal?: AbortSignal): Response | Promise<Response>;
+    subscriberCount?(): number;
+  };
   fetchFn?: typeof fetch;
   /** Delayed ring-test scheduler. Defaults to an in-process timer (Bun/Docker, tests). */
   testScheduler?: TestScheduler;
@@ -190,8 +195,10 @@ export function createAppHandler(options: AppRouterOptions) {
     const results: DeliveryResult[] = [];
 
     for (const deviceKey of push.device_keys) {
-      const sseDelivered = streamHub.publish(deviceKey, push);
-      const device = await store.getDevice(deviceKey);
+      const [sseDelivered, device] = await Promise.all([
+        streamHub.publish(deviceKey, push),
+        store.getDevice(deviceKey),
+      ]);
 
       if (!device) {
         if (sseDelivered > 0) {
@@ -405,7 +412,7 @@ export function createAppHandler(options: AppRouterOptions) {
         name: "ringops-server",
         build: "bark-v2+ringops-oncall",
         devices,
-        sse_clients: streamHub.subscriberCount(),
+        sse_clients: streamHub.subscriberCount?.() ?? null,
         capabilities: {
           bark_v1: true,
           bark_v2: true,

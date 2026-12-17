@@ -71,3 +71,18 @@ test("sessions require the right origin, expire and are revoked on logout", asyn
   expect((await authenticate(request("backup", {}, cookie), db)).status).toBe(401);
   sql.close();
 });
+
+test("passkey challenges use the matching site and relay", async () => {
+  const { db, sql } = fixture();
+  for (const host of ["ringops.link", "captern.app"]) {
+    const req = new Request("https://api." + host + "/team/auth", {
+      method: "POST",
+      headers: { origin: "https://" + host, "content-type": "application/json" },
+      body: JSON.stringify({ action: "login" }),
+    });
+    const { options } = await (await authenticate(req, db)).json() as any;
+    expect(options.rpId).toBe(host);
+  }
+  expect((await authenticate(request("login", {}, "", "https://ringops.link"), db)).status).toBe(403);
+  sql.close();
+});

@@ -8,8 +8,16 @@ import {
 } from "@simplewebauthn/server";
 import { digest } from "./billing";
 
-const rpID = "captern.app";
-export const site = "https://" + rpID;
+export const site = "https://captern.app";
+export const legacySite = "https://ringops.link";
+
+// Passkeys are scoped to their original site. Keep each origin on its own relay.
+function relyingParty(req: Request) {
+  const origin = req.headers.get("origin");
+  if (origin !== site && origin !== legacySite) return null;
+  const rpID = new URL(origin).hostname;
+  return new URL(req.url).origin === "https://api." + rpID ? rpID : null;
+}
 const lifetime = 14 * 86400;
 const random = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
 const cookie = (value: string) =>
@@ -20,7 +28,7 @@ const sessionHash = (req: Request) => {
   return match ? digest(match[1]) : null;
 };
 export async function account(req: Request, db: D1Database) {
-  if (req.headers.get("origin") !== site) return null;
+  if (!relyingParty(req)) return null;
   const hash = await sessionHash(req);
   if (!hash) return null;
   return db
@@ -33,7 +41,8 @@ export async function enrolled(db: D1Database, workspace: string) {
 }
 
 export async function authenticate(req: Request, db: D1Database) {
-  if (req.headers.get("origin") !== site || !req.headers.get("content-type")?.startsWith("application/json"))
+  const rpID = relyingParty(req);
+  if (!rpID || !req.headers.get("content-type")?.startsWith("application/json"))
     return fail("Use the Captern sign-in page.", 403);
   const input = await req.json<Record<string, unknown>>().catch(() => null);
   if (!input) return fail("Missing sign-in data");
@@ -96,7 +105,7 @@ export async function authenticate(req: Request, db: D1Database) {
   if (!pending) return fail("Sign-in expired. Try again.", 401);
   const expected = {
     expectedChallenge: pending.challenge,
-    expectedOrigin: site,
+    expectedOrigin: "https://" + rpID,
     expectedRPID: rpID,
     requireUserVerification: true,
   };
