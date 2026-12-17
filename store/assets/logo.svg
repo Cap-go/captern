@@ -1,55 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <radialGradient id="beaconGlow" cx="50%" cy="48%" r="45%">
-      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.32" />
-      <stop offset="65%" stop-color="#EF4444" stop-opacity="0.08" />
-      <stop offset="100%" stop-color="#EF4444" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="ringGrad" x1="20%" y1="15%" x2="80%" y2="85%">
-      <stop offset="0%" stop-color="#FF5B5B" />
-      <stop offset="50%" stop-color="#EF4444" />
-      <stop offset="100%" stop-color="#DC2626" />
-    </linearGradient>
-    <linearGradient id="bellGrad" x1="50%" y1="0%" x2="50%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="72%" stop-color="#F1F5F9" />
-      <stop offset="100%" stop-color="#CBD5E1" />
-    </linearGradient>
-    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FCA5A5" />
-      <stop offset="50%" stop-color="#F87171" />
-      <stop offset="100%" stop-color="#EF4444" />
-    </linearGradient>
-  </defs>
-
-  <!-- Safe-zone centered emblem (~66% diameter = 676px inside 1024x1024 canvas) -->
-  <circle cx="512" cy="512" r="338" fill="url(#beaconGlow)" />
-
-  <!-- Outer crimson beacon ring -->
-  <circle cx="512" cy="512" r="292" fill="none" stroke="url(#ringGrad)" stroke-width="26" />
-  <circle cx="512" cy="512" r="264" fill="none" stroke="#EF4444" stroke-opacity="0.18" stroke-width="3" />
-
-  <!-- Left & right concentric soundwave arcs -->
-  <path d="M 326 410 A 210 210 0 0 0 326 614" fill="none" stroke="url(#waveGrad)" stroke-width="18" stroke-linecap="round" />
-  <path d="M 284 374 A 262 262 0 0 0 284 650" fill="none" stroke="url(#waveGrad)" stroke-opacity="0.72" stroke-width="15" stroke-linecap="round" />
-  <path d="M 698 410 A 210 210 0 0 1 698 614" fill="none" stroke="url(#waveGrad)" stroke-width="18" stroke-linecap="round" />
-  <path d="M 740 374 A 262 262 0 0 1 740 650" fill="none" stroke="url(#waveGrad)" stroke-opacity="0.72" stroke-width="15" stroke-linecap="round" />
-
-  <!-- Sculpted alarm bell -->
-  <g transform="translate(512 512)">
-    <!-- Top loop -->
-    <circle cx="0" cy="-148" r="28" fill="none" stroke="url(#bellGrad)" stroke-width="18" />
-    <!-- Bell body + flared skirt -->
-    <path d="M 0 -132
-             C -68 -132 -106 -82 -106 -16
-             C -106 38 -124 72 -148 96
-             C -158 106 -151 124 -135 124
-             L 135 124
-             C 151 124 158 106 148 96
-             C 124 72 106 38 106 -16
-             C 106 -82 68 -132 0 -132 Z"
-          fill="url(#bellGrad)" />
-    <!-- Clapper -->
-    <circle cx="0" cy="166" r="32" fill="url(#bellGrad)" />
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32"><path fill="#ffbf2f" d="M6 2h1v3h-1Z"/>
+<path fill="#ffbf2f" d="M5 3h3v1h-3Z"/>
+<path fill="#fff5df" d="M15 1h2v1h-2Z"/>
+<path fill="#fff5df" d="M14 2h4v1h-4Z"/>
+<path fill="#fff5df" d="M13 3h6v1h-6Z"/>
+<path fill="#fff5df" d="M12 4h8v2h-8Z"/>
+<path fill="#fff5df" d="M13 6h1v4h-1Z"/>
+<path fill="#fff5df" d="M18 6h1v4h-1Z"/>
+<path fill="#ffbf2f" d="M15 7h2v2h-2Z"/>
+<path fill="#fff5df" d="M12 10h8v1h-8Z"/>
+<path fill="#fff5df" d="M13 11h6v5h-6Z"/>
+<path fill="#fff5df" d="M12 16h8v6h-8Z"/>
+<path fill="#99512a" d="M9 23h14v2h-14Z"/>
+<path fill="#99512a" d="M8 24h16v1h-16Z"/>
+<path fill="#89b744" d="M10 22h12v1h-12Z"/>
+<path fill="#89b744" d="M9 23h2v1h-2Z"/>
+<path fill="#89b744" d="M13 23h2v1h-2Z"/>
+<path fill="#89b744" d="M17 23h2v1h-2Z"/>
+<path fill="#89b744" d="M21 23h2v1h-2Z"/>
+<path fill="#169aff" d="M3 25h26v1h-26Z"/>
+<path fill="#ffbf2f" d="M12 27h8v1h-8Z"/>
+<path fill="#ffbf2f" d="M14 30h4v1h-4Z"/></svg>

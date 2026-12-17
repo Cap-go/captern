@@ -26,6 +26,7 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:theme="@style/Theme.RingOps.Launch"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">

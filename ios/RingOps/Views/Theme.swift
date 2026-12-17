@@ -4,17 +4,17 @@ import UIKit
 /// Captern visual language: system surfaces and type, an ink-colored control tint,
 /// and red reserved for live incidents and the alarm state.
 enum Theme {
-    /// Interactive tint. Near-black in light mode, near-white in dark mode.
+    /// Interactive tint. Ocean blue by day, lantern gold at night.
     static let ink = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.94, green: 0.95, blue: 0.97, alpha: 1)
-            : UIColor(red: 0.045, green: 0.105, blue: 0.19, alpha: 1)
+            ? UIColor(red: 1, green: 0.81, blue: 0.53, alpha: 1)
+            : UIColor(red: 0.07, green: 0.21, blue: 0.51, alpha: 1)
     })
 
     /// Text on top of an `ink` fill.
     static let onInk = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0.045, green: 0.105, blue: 0.19, alpha: 1)
+            ? UIColor(red: 0.07, green: 0.21, blue: 0.51, alpha: 1)
             : .white
     })
 
@@ -38,10 +38,10 @@ struct BeaconBanner: View {
             }
             .overlay(alignment: .bottomLeading) {
                 HStack(spacing: 8) {
-                    BrandMark(size: 32)
+                    BrandMark(size: 42)
                     Text("Captern").font(.headline).foregroundStyle(.white)
                 }
-                .padding(16)
+                .padding(12)
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
@@ -53,7 +53,7 @@ struct BrandMark: View {
     var body: some View {
         Image("BrandMark")
             .resizable()
-            .interpolation(.high)
+            .interpolation(.none)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

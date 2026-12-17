@@ -9,7 +9,7 @@
  *  - 6 synthesized 44.1kHz mono 16-bit PCM alert sounds exported as both .caf (iOS) and .wav (Android)
  */
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 
@@ -53,12 +53,7 @@ function makePngChunk(type: string, data: Uint8Array): Uint8Array {
   return chunk;
 }
 
-function encodePng(
-  width: number,
-  height: number,
-  rgba: Uint8Array,
-  includeAlpha: boolean,
-): Uint8Array {
+function encodePng(width: number, height: number, rgba: Uint8Array, includeAlpha: boolean): Uint8Array {
   const channels = includeAlpha ? 4 : 3;
   const colorType = includeAlpha ? 6 : 2;
   const stride = 1 + width * channels;
@@ -103,9 +98,7 @@ function encodePng(
   const idatChunk = makePngChunk("IDAT", idatData);
   const iendChunk = makePngChunk("IEND", new Uint8Array(0));
 
-  const out = new Uint8Array(
-    signature.length + ihdrChunk.length + idatChunk.length + iendChunk.length,
-  );
+  const out = new Uint8Array(signature.length + ihdrChunk.length + idatChunk.length + iendChunk.length);
   let offset = 0;
   for (const part of [signature, ihdrChunk, idatChunk, iendChunk]) {
     out.set(part, offset);
@@ -115,153 +108,8 @@ function encodePng(
 }
 
 // ============================================================================
-// Vector / SDF Rasterizer for Captern Emblem & Feature Graphic
+// Lighthouse icon generator
 // ============================================================================
-
-type Rgba = [number, number, number, number];
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-}
-
-function mix(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-function blendPixel(
-  buf: Float32Array,
-  width: number,
-  height: number,
-  x: number,
-  y: number,
-  r: number,
-  g: number,
-  b: number,
-  a: number,
-): void {
-  if (x < 0 || x >= width || y < 0 || y >= height || a <= 0) return;
-  const idx = (y * width + x) * 4;
-  const sa = clamp01(a);
-  const da = buf[idx + 3];
-  const outA = sa + da * (1 - sa);
-  if (outA <= 1e-6) return;
-  buf[idx] = (r * sa + buf[idx] * da * (1 - sa)) / outA;
-  buf[idx + 1] = (g * sa + buf[idx + 1] * da * (1 - sa)) / outA;
-  buf[idx + 2] = (b * sa + buf[idx + 2] * da * (1 - sa)) / outA;
-  buf[idx + 3] = outA;
-}
-
-function sdCircle(px: number, py: number, cx: number, cy: number, r: number): number {
-  return Math.hypot(px - cx, py - cy) - r;
-}
-
-function sdRing(px: number, py: number, cx: number, cy: number, r: number, thickness: number): number {
-  return Math.abs(Math.hypot(px - cx, py - cy) - r) - thickness * 0.5;
-}
-
-function sdRoundedBox(
-  px: number,
-  py: number,
-  cx: number,
-  cy: number,
-  hw: number,
-  hh: number,
-  radius: number,
-): number {
-  const dx = Math.abs(px - cx) - hw + radius;
-  const dy = Math.abs(py - cy) - hh + radius;
-  const qx = Math.max(dx, 0);
-  const qy = Math.max(dy, 0);
-  return Math.hypot(qx, qy) + Math.min(Math.max(dx, dy), 0) - radius;
-}
-
-function sdSegment(
-  px: number,
-  py: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  radius: number,
-): number {
-  const pax = px - ax;
-  const pay = py - ay;
-  const bax = bx - ax;
-  const bay = by - ay;
-  const denom = bax * bax + bay * bay;
-  const h = denom > 0 ? clamp01((pax * bax + pay * bay) / denom) : 0;
-  return Math.hypot(pax - bax * h, pay - bay * h) - radius;
-}
-
-/**
- * Signed distance to the Captern bell silhouette centered around (0, 0) in normalized space.
- */
-function sdBell(nx: number, ny: number, scale: number): number {
-  const x = nx / scale;
-  const y = ny / scale;
-
-  // Top handle loop
-  const handle = sdRing(x, y, 0, -0.30, 0.068, 0.036);
-
-  // Bell dome (upper hemisphere)
-  const dome = sdCircle(x, y, 0, -0.075, 0.215);
-
-  // Bell body: gently flared trapezoid from y=-0.08 to y=+0.15
-  let bodyDist = 1e9;
-  if (y >= -0.085 && y <= 0.165) {
-    const t = clamp01((y + 0.085) / 0.25);
-    const halfW = mix(0.215, 0.285, t * t * 0.7 + t * 0.3);
-    const dx = Math.abs(x) - halfW;
-    const dy = Math.max(-0.085 - y, y - 0.165);
-    bodyDist = Math.max(dx, dy);
-  } else {
-    const clampedY = Math.max(-0.085, Math.min(0.165, y));
-    const t = clamp01((clampedY + 0.085) / 0.25);
-    const halfW = mix(0.215, 0.285, t * t * 0.7 + t * 0.3);
-    const dx = Math.max(Math.abs(x) - halfW, 0);
-    const dy = y < -0.085 ? -0.085 - y : y - 0.165;
-    bodyDist = Math.hypot(dx, dy);
-  }
-
-  // Bottom lip / skirt bar
-  const lip = sdRoundedBox(x, y, 0, 0.168, 0.315, 0.042, 0.04);
-
-  // Clapper ball at bottom (separated by subtle gap)
-  const clapper = sdCircle(x, y, 0, 0.278, 0.072);
-
-  return Math.min(handle, dome, bodyDist, lip, clapper) * scale;
-}
-
-/**
- * Signed distance to symmetric side alert signal arcs around the bell.
- */
-function sdSignalArcs(nx: number, ny: number, scale: number): number {
-  const x = Math.abs(nx) / scale;
-  const y = ny / scale + 0.03;
-  const angle = Math.atan2(y, x);
-  // Keep arcs in [-38deg, +38deg] cone on left and right sides
-  const maxAngle = 0.66;
-  const r1 = 0.39;
-  const r2 = 0.51;
-  const stroke = 0.044;
-
-  const arcDist = (r: number) => {
-    if (Math.abs(angle) <= maxAngle) {
-      return Math.abs(Math.hypot(x, y) - r) - stroke * 0.5;
-    }
-    const edgeAngle = angle > 0 ? maxAngle : -maxAngle;
-    const ex = Math.cos(edgeAngle) * r;
-    const ey = Math.sin(edgeAngle) * r;
-    return Math.hypot(x - ex, y - ey) - stroke * 0.5;
-  };
-
-  return Math.min(arcDist(r1), arcDist(r2)) * scale;
-}
 
 interface IconRenderOptions {
   size: number;
@@ -271,326 +119,82 @@ interface IconRenderOptions {
   emblemScale: number;
 }
 
-function renderIconRGBA(opts: IconRenderOptions): Uint8Array {
-  const { size, mask, drawBackground, monochrome, emblemScale } = opts;
-  const out = new Uint8Array(size * size * 4);
-  const aa = 1.5 / size;
+// One 32-unit pixel grid drives native vectors, web art and raster icons.
+const ivory = "#fff5df",
+  gold = "#ffbf2f";
+const blocks: [string, number, number, number, number][] = [
+  [gold, 6, 2, 1, 3],
+  [gold, 5, 3, 3, 1],
+  [ivory, 15, 1, 2, 1],
+  [ivory, 14, 2, 4, 1],
+  [ivory, 13, 3, 6, 1],
+  [ivory, 12, 4, 8, 2],
+  [ivory, 13, 6, 1, 4],
+  [ivory, 18, 6, 1, 4],
+  [gold, 15, 7, 2, 2],
+  [ivory, 12, 10, 8, 1],
+  [ivory, 13, 11, 6, 5],
+  [ivory, 12, 16, 8, 6],
+  ["#99512a", 9, 23, 14, 2],
+  ["#99512a", 8, 24, 16, 1],
+  ["#89b744", 10, 22, 12, 1],
+  ...[9, 13, 17, 21].map((x) => ["#89b744", x, 23, 2, 1] as [string, number, number, number, number]),
+  ["#169aff", 3, 25, 26, 1],
+  [gold, 12, 27, 8, 1],
+  [gold, 14, 30, 4, 1],
+];
 
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      // Normalized coords in [-0.5, 0.5]
-      const nx = (px + 0.5) / size - 0.5;
-      const ny = (py + 0.5) / size - 0.5;
-      const distCenter = Math.hypot(nx, ny);
-
-      // Compute outer alpha mask
-      let maskAlpha = 1;
-      if (mask === "circle") {
-        const d = distCenter - 0.48;
-        maskAlpha = 1 - smoothstep(-aa, aa, d);
-      } else if (mask === "rounded") {
-        const d = sdRoundedBox(nx, ny, 0, 0, 0.46, 0.46, 0.105);
-        maskAlpha = 1 - smoothstep(-aa, aa, d);
-      }
-      if (maskAlpha <= 0.001) continue;
-
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let a = 0;
-
-      if (drawBackground) {
-        // Obsidian-navy radial gradient (#141E33 center -> #0B1020 edge)
-        const radT = clamp01(distCenter / 0.65);
-        r = mix(22, 11, radT);
-        g = mix(32, 16, radT);
-        b = mix(56, 32, radT);
-        a = 1;
-
-        // Subtle crimson atmospheric halo behind emblem
-        const glow = Math.exp(-Math.pow(distCenter / (0.38 * emblemScale), 2)) * 0.24;
-        r = mix(r, 239, glow);
-        g = mix(g, 68, glow);
-        b = mix(b, 68, glow);
-      }
-
-      if (!monochrome) {
-        // Vivid crimson accent ring
-        const ringDist = sdRing(nx, ny, 0, 0, 0.365 * emblemScale, 0.042 * emblemScale);
-        const ringAlpha = 1 - smoothstep(-aa, aa, ringDist);
-        if (ringAlpha > 0) {
-          const ringR = 239;
-          const ringG = 68;
-          const ringB = 68;
-          if (drawBackground) {
-            r = mix(r, ringR, ringAlpha);
-            g = mix(g, ringG, ringAlpha);
-            b = mix(b, ringB, ringAlpha);
-          } else {
-            const outA = ringAlpha + a * (1 - ringAlpha);
-            r = (ringR * ringAlpha + r * a * (1 - ringAlpha)) / outA;
-            g = (ringG * ringAlpha + g * a * (1 - ringAlpha)) / outA;
-            b = (ringB * ringAlpha + b * a * (1 - ringAlpha)) / outA;
-            a = outA;
-          }
-        }
-
-        // Coral-crimson side signal arcs
-        const arcsDist = sdSignalArcs(nx, ny, 0.56 * emblemScale);
-        const arcsAlpha = 1 - smoothstep(-aa, aa, arcsDist);
-        if (arcsAlpha > 0) {
-          const ar = 248;
-          const ag = 113;
-          const ab = 113;
-          if (drawBackground) {
-            r = mix(r, ar, arcsAlpha * 0.92);
-            g = mix(g, ag, arcsAlpha * 0.92);
-            b = mix(b, ab, arcsAlpha * 0.92);
-          } else {
-            const sa = arcsAlpha * 0.92;
-            const outA = sa + a * (1 - sa);
-            r = (ar * sa + r * a * (1 - sa)) / outA;
-            g = (ag * sa + g * a * (1 - sa)) / outA;
-            b = (ab * sa + b * a * (1 - sa)) / outA;
-            a = outA;
-          }
-        }
-      } else {
-        // Monochrome: crisp white outer ring + arcs + bell
-        const ringDist = sdRing(nx, ny, 0, 0, 0.365 * emblemScale, 0.036 * emblemScale);
-        const arcsDist = sdSignalArcs(nx, ny, 0.56 * emblemScale);
-        const combAlpha = 1 - smoothstep(-aa, aa, Math.min(ringDist, arcsDist));
-        if (combAlpha > 0) {
-          const outA = combAlpha + a * (1 - combAlpha);
-          r = (255 * combAlpha + r * a * (1 - combAlpha)) / outA;
-          g = (255 * combAlpha + g * a * (1 - combAlpha)) / outA;
-          b = (255 * combAlpha + b * a * (1 - combAlpha)) / outA;
-          a = outA;
-        }
-      }
-
-      // Crisp white on-call bell in center
-      const bellDist = sdBell(nx, ny, 0.62 * emblemScale);
-      const bellAlpha = 1 - smoothstep(-aa, aa, bellDist);
-      if (bellAlpha > 0) {
-        if (drawBackground) {
-          r = mix(r, 255, bellAlpha);
-          g = mix(g, 255, bellAlpha);
-          b = mix(b, 255, bellAlpha);
-        } else {
-          const outA = bellAlpha + a * (1 - bellAlpha);
-          r = (255 * bellAlpha + r * a * (1 - bellAlpha)) / outA;
-          g = (255 * bellAlpha + g * a * (1 - bellAlpha)) / outA;
-          b = (255 * bellAlpha + b * a * (1 - bellAlpha)) / outA;
-          a = outA;
-        }
-      }
-
-      const finalA = a * maskAlpha;
-      const idx = (py * size + px) * 4;
-      out[idx] = Math.round(r);
-      out[idx + 1] = Math.round(g);
-      out[idx + 2] = Math.round(b);
-      out[idx + 3] = Math.round(clamp01(finalA) * 255);
-    }
+function generateMarks() {
+  const paths = blocks.map(([color, x, y, w, h]) => ({ color, d: `M${x} ${y}h${w}v${h}h-${w}Z` }));
+  const art = paths.map(({ color, d }) => `<path fill="${color}" d="${d}"/>`).join("\n");
+  const mark = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32">${art}</svg>\n`;
+  const wordmark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 128" width="460" height="128"><rect width="460" height="128" rx="20" fill="#061a42"/><g transform="translate(16 8) scale(3.5)">${art}</g><text x="146" y="90" font-family="Helvetica Neue,Arial,sans-serif" font-size="76" font-weight="bold" letter-spacing="-3" fill="white">Captern</text></svg>\n`;
+  for (const dir of ["website/public/images", "store/assets"]) {
+    writeFileEnsureDir(dir + "/logo.svg", mark);
+    writeFileEnsureDir(dir + "/logo-wordmark.svg", wordmark);
   }
+  for (const name of ["mark", "lighthouse-mark"])
+    writeFileEnsureDir("website/public/images/" + name + ".svg", mark);
+  writeFileEnsureDir("ios/RingOps/Assets.xcassets/BrandMark.imageset/mark.svg", mark);
+  const vector = (
+    mono: boolean,
+  ) => `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${mono ? 24 : 128}dp" android:height="${mono ? 24 : 128}dp" android:viewportWidth="32" android:viewportHeight="32">
+${paths.map(({ color, d }) => `    <path android:fillColor="${mono ? "#ffffff" : color}" android:pathData="${d}"/>`).join("\n")}
+</vector>\n`;
+  writeFileEnsureDir("android/app/src/main/res/drawable/brand_mark.xml", vector(false));
+  writeFileEnsureDir("android/app/src/main/res/drawable/ic_stat_ringops.xml", vector(true));
+}
 
+function renderIconRGBA({
+  size,
+  mask,
+  drawBackground,
+  monochrome,
+  emblemScale,
+}: IconRenderOptions): Uint8Array {
+  const out = new Uint8Array(size * size * 4);
+  const scale = (size * 0.75 * emblemScale) / 32;
+  const edge = (u: number) => Math.round(size / 2 + (u - 16) * scale);
+  if (drawBackground) {
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const dx = Math.abs((x + 0.5) / size - 0.5),
+          dy = Math.abs((y + 0.5) / size - 0.5);
+        if (mask === "circle" && Math.hypot(dx, dy) > 0.5) continue;
+        if (mask === "rounded" && Math.hypot(Math.max(0, dx - 0.28), Math.max(0, dy - 0.28)) > 0.22) continue;
+        const t = (1 - y / size) ** 2;
+        out.set([2 + 6 * t, 15 + 42 * t, 43 + 89 * t, 255], 4 * (y * size + x));
+      }
+  }
+  if (emblemScale > 0)
+    for (const [color, x, y, w, h] of blocks) {
+      const rgb = monochrome ? 0xffffff : parseInt(color.slice(1), 16);
+      const pixel = [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255];
+      for (let j = edge(y); j < edge(y + h); j++)
+        for (let i = edge(x); i < edge(x + w); i++) out.set(pixel, 4 * (j * size + i));
+    }
   return out;
 }
-
-// ============================================================================
-// Play Store Feature Graphic (1024x500 RGB)
-// ============================================================================
-
-// Clean 5x7 bitmap font for feature graphic banner text
-const FONT_5X7: Record<string, string[]> = {
-  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-  C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
-  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
-  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
-  I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
-  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
-  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
-  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
-  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
-  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
-  "&": ["01100", "10010", "10100", "01000", "10101", "10010", "01101"],
-  "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
-  " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
-};
-
-function drawBitmapText(
-  fbuf: Float32Array,
-  width: number,
-  height: number,
-  text: string,
-  startX: number,
-  startY: number,
-  pixelScale: number,
-  spacing: number,
-  color: [number, number, number],
-  alpha = 1,
-): void {
-  let cursorX = startX;
-  for (const ch of text) {
-    const glyph = FONT_5X7[ch] ?? FONT_5X7[" "];
-    for (let gy = 0; gy < 7; gy++) {
-      for (let gx = 0; gx < 5; gx++) {
-        if (glyph[gy][gx] === "1") {
-          for (let sy = 0; sy < pixelScale; sy++) {
-            for (let sx = 0; sx < pixelScale; sx++) {
-              const px = Math.round(cursorX + gx * pixelScale + sx);
-              const py = Math.round(startY + gy * pixelScale + sy);
-              blendPixel(fbuf, width, height, px, py, color[0], color[1], color[2], alpha);
-            }
-          }
-        }
-      }
-    }
-    cursorX += 5 * pixelScale + spacing;
-  }
-}
-
-function renderFeatureGraphic(): Uint8Array {
-  const width = 1024;
-  const height = 500;
-  const fbuf = new Float32Array(width * height * 4);
-
-  // Backdrop gradient + radar concentric circles + crimson glow
-  const emblemCx = 215;
-  const emblemCy = 250;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const idx = (y * width + x) * 4;
-      const hx = x / width;
-      const hy = y / height;
-      let r = mix(11, 20, hx * 0.7 + hy * 0.3);
-      let g = mix(16, 30, hx * 0.7 + hy * 0.3);
-      let b = mix(32, 54, hx * 0.7 + hy * 0.3);
-
-      // Subtle radar glow around emblem
-      const d = Math.hypot(x - emblemCx, y - emblemCy);
-      const glow = Math.exp(-Math.pow(d / 180, 2)) * 0.25;
-      r = mix(r, 239, glow);
-      g = mix(g, 68, glow);
-      b = mix(b, 68, glow);
-
-      // Faint concentric radar grid rings
-      for (const ringR of [150, 230, 310, 410]) {
-        const rd = Math.abs(d - ringR);
-        if (rd < 1.2) {
-          const lineA = (1 - rd / 1.2) * 0.14;
-          r = mix(r, 148, lineA);
-          g = mix(g, 163, lineA);
-          b = mix(b, 184, lineA);
-        }
-      }
-
-      // Subtle vertical grid accents on right
-      if (x > 360 && x % 48 === 0) {
-        r = mix(r, 56, 0.08);
-        g = mix(g, 189, 0.08);
-        b = mix(b, 248, 0.08);
-      }
-
-      fbuf[idx] = r;
-      fbuf[idx + 1] = g;
-      fbuf[idx + 2] = b;
-      fbuf[idx + 3] = 1;
-    }
-  }
-
-  // Stamp the Captern emblem centered at (215, 250)
-  const emblemSize = 256;
-  const emblem = renderIconRGBA({
-    size: emblemSize,
-    mask: "rounded",
-    drawBackground: true,
-    monochrome: false,
-    emblemScale: 1.0,
-  });
-  const ox = emblemCx - emblemSize / 2;
-  const oy = emblemCy - emblemSize / 2;
-  for (let y = 0; y < emblemSize; y++) {
-    for (let x = 0; x < emblemSize; x++) {
-      const si = (y * emblemSize + x) * 4;
-      const a = emblem[si + 3] / 255;
-      if (a > 0) {
-        blendPixel(
-          fbuf,
-          width,
-          height,
-          ox + x,
-          oy + y,
-          emblem[si],
-          emblem[si + 1],
-          emblem[si + 2],
-          a,
-        );
-      }
-    }
-  }
-
-  // Geometric waveform bars along bottom-right
-  const barCount = 26;
-  const barStartX = 405;
-  const barGap = 21;
-  const barBaseY = 408;
-  for (let i = 0; i < barCount; i++) {
-    const bx = barStartX + i * barGap;
-    const wave =
-      Math.abs(Math.sin(i * 0.55) * 0.65 + Math.cos(i * 1.1) * 0.35) * 46 + 10;
-    const isHot = i % 5 === 2 || i % 7 === 3;
-    const col: [number, number, number] = isHot ? [239, 68, 68] : [59, 130, 246];
-    for (let dy = -Math.round(wave / 2); dy <= Math.round(wave / 2); dy++) {
-      for (let dx = 0; dx < 10; dx++) {
-        blendPixel(
-          fbuf,
-          width,
-          height,
-          bx + dx,
-          barBaseY + dy,
-          col[0],
-          col[1],
-          col[2],
-          isHot ? 0.92 : 0.55,
-        );
-      }
-    }
-  }
-
-  // Crisp title & subtitle text
-  drawBitmapText(fbuf, width, height, "CAPTERN", 402, 135, 13, 14, [248, 250, 252], 1);
-  drawBitmapText(
-    fbuf,
-    width,
-    height,
-    "ON-CALL ALARM & PUSH",
-    405,
-    265,
-    4,
-    5,
-    [248, 113, 113],
-    0.95,
-  );
-
-  // Convert float buffer to RGB-ready RGBA Uint8Array
-  const rgba = new Uint8Array(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    rgba[i * 4] = Math.round(Math.max(0, Math.min(255, fbuf[i * 4])));
-    rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(255, fbuf[i * 4 + 1])));
-    rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(255, fbuf[i * 4 + 2])));
-    rgba[i * 4 + 3] = 255;
-  }
-  return rgba;
-}
-
-// ============================================================================
 // Synthesized Alert Audio (44.1kHz Mono 16-bit PCM -> .wav & .caf)
 // ============================================================================
 
@@ -646,12 +250,12 @@ function synthAlarmUrgent(): Int16Array {
     if (cycleT < 0.22) {
       active = true;
       localT = cycleT;
-    } else if (cycleT >= 0.30 && cycleT < 0.52) {
+    } else if (cycleT >= 0.3 && cycleT < 0.52) {
       active = true;
-      localT = cycleT - 0.30;
-    } else if (cycleT >= 0.60 && cycleT < 0.82) {
+      localT = cycleT - 0.3;
+    } else if (cycleT >= 0.6 && cycleT < 0.82) {
       active = true;
-      localT = cycleT - 0.60;
+      localT = cycleT - 0.6;
     }
     if (active) {
       const env = Math.min(1, localT / 0.012) * Math.min(1, (pulseDur - localT) / 0.015);
@@ -692,7 +296,7 @@ function synthRingtoneModern(): Int16Array {
   const buf = new Float64Array(len);
   // Bright 5-note marimba/synth arpeggio motif repeated twice
   const notes = [587.33, 739.99, 880.0, 1174.66, 880.0]; // D5, F#5, A5, D6, A5
-  const starts = [0.0, 0.16, 0.32, 0.48, 0.70, 1.50, 1.66, 1.82, 1.98, 2.20];
+  const starts = [0.0, 0.16, 0.32, 0.48, 0.7, 1.5, 1.66, 1.82, 1.98, 2.2];
   const freqs = [...notes, ...notes];
   for (let n = 0; n < starts.length; n++) {
     const startIdx = Math.floor(starts[n] * SAMPLE_RATE);
@@ -715,7 +319,7 @@ function synthPagerBeep(): Int16Array {
   const duration = 2.0;
   const len = Math.floor(SAMPLE_RATE * duration);
   const buf = new Float64Array(len);
-  const beeps = [0.0, 0.14, 0.28, 0.42, 0.90, 1.04, 1.18, 1.32];
+  const beeps = [0.0, 0.14, 0.28, 0.42, 0.9, 1.04, 1.18, 1.32];
   const beepDur = 0.085;
   for (const start of beeps) {
     const startIdx = Math.floor(start * SAMPLE_RATE);
@@ -857,10 +461,10 @@ function generateIosIcons(): void {
       2,
     ) + "\n",
   );
-  writeFileEnsureDir(
-    "ios/RingOps/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
-    encodePng(1024, 1024, icon1024, false),
-  );
+  const png = encodePng(1024, 1024, icon1024, false);
+  writeFileEnsureDir("ios/RingOps/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png", png);
+  for (const dir of ["store/assets", "website/public/images"])
+    writeFileEnsureDir(dir + "/logo-master.png", png);
 }
 
 function generateAndroidIcons(): void {
@@ -888,13 +492,13 @@ function generateAndroidIcons(): void {
       monochrome: false,
       emblemScale: 1.0,
     });
-    // Background layer (obsidian radial)
+    // Background layer (midnight blue)
     const bg = renderIconRGBA({
       size: d.adaptiveSize,
       mask: "square",
       drawBackground: true,
       monochrome: false,
-      emblemScale: 0.001, // effectively only background radial gradient
+      emblemScale: 0,
     });
     // Foreground layer (emblem scaled to 66% safe zone)
     const fg = renderIconRGBA({
@@ -913,10 +517,7 @@ function generateAndroidIcons(): void {
     });
 
     writeFileEnsureDir(`${dir}/ic_launcher.png`, encodePng(d.legacySize, d.legacySize, legacy, true));
-    writeFileEnsureDir(
-      `${dir}/ic_launcher_round.png`,
-      encodePng(d.legacySize, d.legacySize, round, true),
-    );
+    writeFileEnsureDir(`${dir}/ic_launcher_round.png`, encodePng(d.legacySize, d.legacySize, round, true));
     writeFileEnsureDir(
       `${dir}/ic_launcher_background.png`,
       encodePng(d.adaptiveSize, d.adaptiveSize, bg, false),
@@ -939,23 +540,7 @@ function generateAndroidIcons(): void {
 </adaptive-icon>
 `;
   writeFileEnsureDir("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", adaptiveXml);
-  writeFileEnsureDir(
-    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
-    adaptiveXml,
-  );
-
-  const statusBarXml = `<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2C10.9,2 10,2.9 10,4V4.29C7.03,5.17 5,7.9 5,11V16L3,18V19H21V18L19,16V11C19,7.9 16.97,5.17 14,4.29V4C14,2.9 13.1,2 12,2ZM10,20C10,21.1 10.9,22 12,22C13.1,22 14,21.1 14,20H10Z" />
-</vector>
-`;
-  writeFileEnsureDir("android/app/src/main/res/drawable/ic_stat_ringops.xml", statusBarXml);
+  writeFileEnsureDir("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", adaptiveXml);
 }
 
 function generateStoreGraphics(): void {
@@ -968,10 +553,10 @@ function generateStoreGraphics(): void {
   });
   writeFileEnsureDir("store/assets/play-store-icon.png", encodePng(512, 512, playIcon, false));
 
-  const feature = renderFeatureGraphic();
-  writeFileEnsureDir(
-    "store/assets/play-store-feature-graphic.png",
-    encodePng(1024, 500, feature, false),
+  // The store generator renders this landscape from the website artwork.
+  copyFileSync(
+    join(ROOT, "website/public/images/play-store-feature-graphic.png"),
+    join(ROOT, "store/assets/play-store-feature-graphic.png"),
   );
 }
 
@@ -998,8 +583,9 @@ function generateAudioAssets(): void {
 }
 
 console.log("Generating Captern procedural icons and audio assets...");
+generateMarks();
 generateIosIcons();
 generateAndroidIcons();
 generateStoreGraphics();
-generateAudioAssets();
+if (!process.argv.includes("--icons-only")) generateAudioAssets();
 console.log("Done generating all Captern assets.");

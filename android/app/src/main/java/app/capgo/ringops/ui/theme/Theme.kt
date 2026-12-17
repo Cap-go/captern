@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Neutral surfaces, a near-black ink for controls (near-white in dark mode), and red kept
+ * Ocean surfaces, blue controls by day and gold at night, and red kept
  * for open incidents and the alarm state. Mirrors the iOS app's Theme.swift.
  */
 object RingOpsColors {
@@ -27,22 +27,22 @@ object RingOpsColors {
 }
 
 private val LightColors = lightColorScheme(
-    primary = RingOpsColors.InkLight,
+    primary = Color(0xFF123583),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDFE8F4),
+    primaryContainer = Color(0xFFDFEAFF),
     onPrimaryContainer = RingOpsColors.InkLight,
     secondary = Color(0xFF4A5060),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDFE8F4),
+    secondaryContainer = Color(0xFFDFEAFF),
     onSecondaryContainer = RingOpsColors.InkLight,
     tertiary = Color(0xFF4A5060),
     error = RingOpsColors.alarm(false),
     onError = Color.White,
-    background = Color(0xFFF3F6FA),
+    background = Color(0xFFF2F6FF),
     onBackground = RingOpsColors.InkLight,
-    surface = Color(0xFFF3F6FA),
+    surface = Color(0xFFF2F6FF),
     onSurface = RingOpsColors.InkLight,
-    surfaceVariant = Color(0xFFDFE8F4),
+    surfaceVariant = Color(0xFFDFEAFF),
     onSurfaceVariant = Color(0xFF46566D),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
@@ -54,28 +54,28 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = RingOpsColors.InkDark,
+    primary = Color(0xFFFFCE87),
     onPrimary = RingOpsColors.InkLight,
-    primaryContainer = Color(0xFF2A2F3A),
+    primaryContainer = Color(0xFF183A75),
     onPrimaryContainer = RingOpsColors.InkDark,
     secondary = Color(0xFFB8BDC9),
     onSecondary = RingOpsColors.InkLight,
-    secondaryContainer = Color(0xFF2A2F3A),
+    secondaryContainer = Color(0xFF183A75),
     onSecondaryContainer = RingOpsColors.InkDark,
     tertiary = Color(0xFFB8BDC9),
     error = RingOpsColors.alarm(true),
     onError = RingOpsColors.InkLight,
-    background = Color(0xFF080F1C),
+    background = Color(0xFF061637),
     onBackground = RingOpsColors.InkDark,
-    surface = Color(0xFF080F1C),
+    surface = Color(0xFF061637),
     onSurface = RingOpsColors.InkDark,
-    surfaceVariant = Color(0xFF232733),
+    surfaceVariant = Color(0xFF132E5A),
     onSurfaceVariant = Color(0xFFAFBED3),
     surfaceContainerLowest = Color(0xFF07090D),
-    surfaceContainerLow = Color(0xFF121E30),
-    surfaceContainer = Color(0xFF172438),
-    surfaceContainerHigh = Color(0xFF20242E),
-    surfaceContainerHighest = Color(0xFF282C37),
+    surfaceContainerLow = Color(0xFF0A2149),
+    surfaceContainer = Color(0xFF102958),
+    surfaceContainerHigh = Color(0xFF193665),
+    surfaceContainerHighest = Color(0xFF214479),
     outline = Color(0xFF6B7180),
     outlineVariant = Color(0xFF2E3340)
 )
