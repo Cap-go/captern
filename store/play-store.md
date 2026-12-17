@@ -36,6 +36,9 @@ CHOOSE HOW YOUR PHONE ALERTS YOU
 
 Check permissions and alarm volume in Setup. Send a test page, lock your phone and acknowledge the alert. Your device settings and Do Not Disturb rules can affect delivery and sound.
 
+PAIR WITH A BROWSER
+In Integrate, scan the QR code on captern.app and confirm the matching code. You can also copy your private push URL.
+
 BUILT FOR ON-CALL
 • Review open and acknowledged incidents in one place.
 • Acknowledge or snooze an alert from the ringing screen.
