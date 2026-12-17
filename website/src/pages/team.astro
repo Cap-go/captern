@@ -1,10 +1,11 @@
 ---
+import Setup from "../components/Setup.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 <BaseLayout title="Team workspace · Captern" description="Configure on-call routing, escalation steps and billing for Captern Team.">
   <div class="container workspace">
     <header>
-      <div><p class="kicker">CAPTERN / TEAM BETA</p><h1>Incident dashboard</h1></div>
+      <div><p class="kicker">CAPTERN / TEAM BETA</p><h1 id="workspace-title">Team workspace</h1></div>
       <a href="/pricing">Compare plans</a>
     </header>
     <noscript>Enable JavaScript to manage your team.</noscript>
@@ -12,9 +13,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <section id="access">
       <div class="login-panel">
         <h2>Welcome to Captern</h2>
-        <p>Use your passkey to open the Team dashboard. Free phone alerts work without an account.</p>
+        <p>Create a passkey to set up your team. We’ll walk you through connecting a phone, testing an alert and adding your monitor.</p>
         <button id="login" class="strong">Sign in with a passkey</button>
-        <button id="register">Create account</button>
+        <button id="register">Create account with a passkey</button>
+        <p>Just one phone? <a href="/team?free=1">Set up free alerts without an account</a>.</p>
         <p id="legacy-access">Already have a RingOps passkey? <a href="https://ringops.link/team?legacy=1">Sign in on ringops.link</a> to open your existing workspace.</p>
         <p>Use Face ID, your fingerprint, device PIN or a password manager. Choose a synced passkey to sign in on other devices.</p>
         <details>
@@ -26,14 +28,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </section>
     <div class="row" id="account" hidden>
-      <button id="backup">Add a backup passkey</button><button id="forget">Sign out</button>
+      <button id="resume-setup" hidden>Continue setup</button><button id="backup">Add a backup passkey</button><button id="forget">Sign out</button>
     </div>
-    <section id="purchase" hidden>
-      <h2>Activate Captern Team</h2>
-      <p>Your account is ready. Choose a plan to enable escalation, agent tasks and shared history.</p>
-      <div class="row"><button id="month" class="strong">$9 monthly</button><button id="year">$90 annually</button><button id="check">Check payment</button></div>
-      <p>One subscription per team. Renews automatically until cancelled. Tax is calculated at checkout. Already paid? Check payment instead of subscribing again.</p>
-    </section>
+    <Setup />
     <div id="activity" hidden>
       <section>
         <h2>Incident history</h2>
@@ -65,7 +62,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <div id="dashboard" hidden>
       <section>
         <h2>Responders</h2>
-        <p>Use the device key from each consenting teammate’s Integrate tab. Saved keys stay hidden. Leave them blank to keep them.</p>
+        <p>Ask each teammate to tap Copy in Integrate and share their push URL privately. Saved keys stay hidden. Leave them blank to keep them.</p>
         <div id="members"></div>
         <button id="add-member">Add responder</button>
       </section>

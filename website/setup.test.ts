@@ -1,0 +1,43 @@
+import { expect, test } from "bun:test";
+import { phoneKey, endpoint, integrations } from "./src/setup";
+import { existsSync } from "node:fs";
+
+test("accepts the native Copy action, legacy URLs and bare keys", () => {
+  for (const input of [
+    "  Phone-123_abc ",
+    "https://api.captern.app/Phone-123_abc",
+    "https://api.ringops.link/Phone-123_abc/",
+  ])
+    expect(phoneKey(input)).toBe("Phone-123_abc");
+});
+test("rejects foreign URLs, webhook paths, team credentials and message URLs", () => {
+  for (const input of [
+    "",
+    "abc",
+    "https://api.captern.app.example.com/abcdef",
+    "https://api.captern.app/hook/abcdef/grafana",
+    "https://api.captern.app/abcdef/hello",
+    "admin_abcdef",
+    "team_abcdef",
+    "view_abcdef",
+    "../abcdef",
+    "https://api.captern.app/abcde1?mode=alarm",
+  ])
+    expect(() => phoneKey(input)).toThrow();
+});
+test("every monitor has a guide and uses the selected route", () => {
+  for (const [, slug] of integrations) {
+    for (const key of ["phone123", "team_example_policy"]) {
+      const result = endpoint("https://api.captern.app", key, slug);
+      if (slug === "curl") {
+        expect(result).toContain('"device_key":"' + key + '"');
+        expect(result).toStartWith("curl https://api.captern.app/push ");
+      } else {
+        expect(existsSync(new URL("./src/pages/docs/integrations/" + slug + ".astro", import.meta.url))).toBe(
+          true,
+        );
+        expect(result).toBe("https://api.captern.app/hook/" + key + "/" + slug);
+      }
+    }
+  }
+});

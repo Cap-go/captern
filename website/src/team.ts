@@ -1,3 +1,4 @@
+import { phoneKey, integrations, endpoint } from "./setup";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { RELAY_URL as canonicalRelay } from "./config";
 import type { Config, Policy, Step } from "../../server/src/team-types";
@@ -76,12 +77,18 @@ async function request<T>(action: string, extra: Record<string, unknown> = {}): 
 }
 function handle(button: HTMLElement, fn: () => unknown) {
   button.onclick = async () => {
+    el("setup-error").textContent = "";
+    const setupAction = el("setup").contains(button);
+    if (setupAction) el("setup").inert = true;
     button.setAttribute("disabled", "");
     try {
       await fn();
     } catch (e) {
-      status(e instanceof Error ? e.message : "Please try again.");
+      const message = e instanceof Error ? e.message : "Please try again.";
+      if (el("setup").contains(button)) el("setup-error").textContent = message;
+      else status(message);
     } finally {
+      if (setupAction) el("setup").inert = false;
       button.removeAttribute("disabled");
     }
   };
@@ -126,7 +133,7 @@ function members() {
     name.onchange = policies;
     const r = row(
       name,
-      input("Device key " + (i + 1), m.key, (v) => (m.key = v), "password"),
+      input("Push URL or key " + (i + 1), m.key, (v) => (m.key = v), "password"),
     );
     if (i === config.members.length - 1 && i > 0)
       r.append(
@@ -296,33 +303,10 @@ function routes() {
   el("routes").replaceChildren();
   for (const p of config.policies) {
     const key = "team_" + workspace + "_" + p.token;
-    const providers = ["openstatus", "grafana", "alertmanager", "uptime-kuma", "datadog", "curl"];
-    const display = node("input");
-    display.readOnly = true;
-    display.type = "password";
-    display.setAttribute("aria-label", "Private endpoint");
-    const choose = (i: number) => {
-      display.value =
-        providers[i] === "curl"
-          ? "curl " +
-            RELAY_URL +
-            "/push -H 'Content-Type: application/json' -d '" +
-            JSON.stringify({ device_key: key, title: "Production API down", body: "HTTP 503" }) +
-            "'"
-          : RELAY_URL + "/hook/" + key + "/" + providers[i];
-    };
-    choose(0);
     el("routes").append(
       node("strong", p.name),
+      routePicker(key),
       row(
-        select(
-          "Integration",
-          ["OpenStatus", "Grafana", "Alertmanager", "Uptime Kuma", "Datadog", "curl"],
-          0,
-          choose,
-        ),
-        display,
-        button("Copy", () => copy(display.value)),
         button("Send test", async () => {
           if (
             !confirm("Start a real escalation? This may ring every phone and start any connected agent task.")
@@ -480,21 +464,36 @@ async function openWorkspace() {
   workspace = billing.workspace;
   el("access").hidden = true;
   el("account").hidden = false;
-  el("clear").hidden = false;
   const paid = billing.until > Date.now();
-  el("activity").hidden = !paid;
-  el("purchase").hidden = paid;
-  el("dashboard").hidden = !paid;
 
   if (paid) {
-    render(await request<Dashboard>("read"));
+    const data = await request<Dashboard>("read");
+    const fresh = !data.config.policies.length;
+    render(data);
     status("Team active through " + date(billing.until));
-  } else
-    status(
-      location.search.includes("checkout=complete")
-        ? "Waiting for Stripe confirmation. Check payment again in a moment."
-        : "Signed in. Choose a Team plan below.",
-    );
+    if (fresh) beginSetup(true);
+    else if (
+      sessionStorage.getItem(setupKey()) &&
+      data.config.policies.length === 1 &&
+      !config.policies[0].agentUrl &&
+      !hasSlack &&
+      !config.policies[0].weekly &&
+      config.policies[0].steps.length === 2
+    ) {
+      teamSetup = true;
+      if (sessionStorage.getItem(setupKey()) === "connect") connect();
+      else showTest();
+    } else dashboard();
+  } else {
+    teamSetup = false;
+    const checking = location.search.includes("checkout=complete") || !el("purchase").hidden;
+    if (checking && !el("purchase").hidden) {
+      status("Payment not confirmed yet. Check your receipt or contact support before subscribing again.");
+      return;
+    }
+    status(checking ? "Waiting for payment confirmation. No need to subscribe again." : "");
+    screen(checking ? "purchase" : "choice");
+  }
 }
 handle(el("viewer"), async () => {
   if (!confirm("Replace any previous viewer key?")) return;
@@ -527,7 +526,7 @@ async function passkey(action: "register" | "login" | "backup", legacy?: string)
   await openWorkspace();
 }
 handle(el("login"), () => passkey("login"));
-handle(el("register"), () => legacy ? location.assign("https://captern.app/team") : passkey("register"));
+handle(el("register"), () => (legacy ? location.assign("https://captern.app/team") : passkey("register")));
 handle(el("backup"), () => passkey("backup"));
 handle(el("open"), async () => {
   const key = field("admin").value.trim();
@@ -545,6 +544,8 @@ handle(el("check"), openWorkspace);
 handle(el("refresh"), openWorkspace);
 handle(el("forget"), async () => {
   await auth("logout");
+  sessionStorage.removeItem(setupKey());
+  sessionStorage.removeItem(testKey());
   sessionStorage.removeItem(sessionKey);
   location.replace("/team");
 });
@@ -568,7 +569,9 @@ handle(el("save"), async () => {
   config.slack = field("remove-slack").checked
     ? ""
     : field("slack").value.trim() || (hasSlack ? "unchanged" : "");
-  render(await request<Dashboard>("save", { config }));
+  const members = config.members.map((m) => ({ ...m, key: m.key ? phoneKey(m.key) : "" }));
+  render(await request<Dashboard>("save", { config: { ...config, members } }));
+  el("resume-setup").hidden = true;
   status("Saved. Your policy URLs are ready.");
 });
 handle(el("clear"), async () => {
@@ -579,13 +582,314 @@ handle(el("clear"), async () => {
   )
     return;
   await request("clear");
+  sessionStorage.removeItem(setupKey());
+  sessionStorage.removeItem(testKey());
   location.reload();
 });
 async function resume() {
+  if (new URLSearchParams(location.search).has("free")) {
+    el("access").hidden = true;
+    beginSetup(false);
+    return false;
+  }
   if (!admin && !(await auth("session")).signedIn) return false;
   await openWorkspace();
   return true;
 }
+function routePicker(key: string, guided = false) {
+  const display = node("input");
+  display.readOnly = true;
+  display.type = "password";
+  display.setAttribute("aria-label", "Private endpoint");
+  const copyButton = button("Copy", async () => {
+    await copy(display.value);
+    copyButton.textContent = "Copied ✓";
+  });
+  const choose = (index: number) => {
+    const [name, slug, tip] = integrations[index];
+    display.value = endpoint(RELAY_URL, key, slug);
+    copyButton.textContent = slug === "curl" ? "Copy command" : "Copy URL";
+    if (guided) {
+      el("provider-help").textContent = tip;
+      const link = el("provider-guide") as HTMLAnchorElement;
+      link.href = slug === "curl" ? "/docs/api" : "/docs/integrations/" + slug;
+      link.textContent = name + " setup guide ↗";
+    }
+  };
+  choose(0);
+  return row(
+    select(
+      "Integration",
+      integrations.map(([name]) => name),
+      0,
+      choose,
+    ),
+    display,
+    copyButton,
+  );
+}
+
+const titles = {
+  choice: "Get your first alert",
+  purchase: "Activate Captern Team",
+  phone: "Connect your phone",
+  policy: "Choose who rings next",
+  "test-phone": "Test your alert",
+  connect: "Connect your monitor",
+  done: "Phone setup complete",
+};
+let teamSetup = false;
+let directKey = "";
+let pollTest = 0;
+// Only non-secret progress markers are kept for reloads in this tab.
+const setupKey = () => "captern.setup." + workspace;
+const testKey = () => setupKey() + ".test";
+const routeKey = () => (teamSetup ? "team_" + workspace + "_" + config.policies[0].token : directKey);
+
+function screen(id: keyof typeof titles) {
+  window.clearInterval(pollTest);
+  el("setup").hidden = false;
+  el("clear").hidden = true;
+  el("dashboard").hidden = el("activity").hidden = el("resume-setup").hidden = true;
+  el("workspace-title").textContent = "Getting started";
+  for (const page of Object.keys(titles)) el(page).hidden = page !== id;
+  el("setup-error").textContent = "";
+  el("setup-title").textContent = titles[id];
+  el("account").hidden = !workspace;
+  const steps = teamSetup ? ["phone", "policy", "test-phone", "connect"] : ["phone", "test-phone", "connect"];
+  const index = steps.indexOf(id);
+  el("progress").hidden = index < 0;
+  el("policy-label").hidden = !teamSetup;
+  el("step-label").textContent =
+    index < 0 ? "CAPTERN" : (teamSetup ? "TEAM" : "FREE") + " · STEP " + (index + 1) + " OF " + steps.length;
+  el("progress")
+    .querySelectorAll("li:not([hidden])")
+    .forEach((item, i) => {
+      item.className = i === index ? "current" : i < index ? "complete" : "";
+    });
+  el("skip").hidden = !teamSetup || id === "connect";
+  el("skip").textContent = id === "test-phone" ? "Open dashboard instead" : "Set up later";
+  queueMicrotask(() => {
+    if (!el("setup").hidden) el("setup-title").focus({ preventScroll: true });
+  });
+  if (el("setup").getBoundingClientRect().top < 90) el("setup").scrollIntoView({ block: "start" });
+}
+function dashboard() {
+  window.clearInterval(pollTest);
+  el("workspace-title").textContent = "Incident dashboard";
+  el("setup").hidden = true;
+  el("clear").hidden = false;
+  el("dashboard").hidden = el("activity").hidden = false;
+  el("resume-setup").hidden = !!config.members[0]?.name;
+  sessionStorage.removeItem(setupKey());
+  sessionStorage.removeItem(testKey());
+}
+function beginSetup(team: boolean) {
+  teamSetup = team;
+  el("phone-back").hidden = team;
+  el("name-label").hidden = !team;
+  status("");
+  screen("phone");
+}
+handle(el("solo"), () => beginSetup(false));
+handle(el("team-choice"), () => screen("purchase"));
+handle(el("upgrade"), () => (workspace ? screen("purchase") : location.assign("/team")));
+handle(el("plans-back"), () => {
+  status("");
+  screen("choice");
+});
+handle(el("phone-back"), () => (workspace ? screen("choice") : location.assign("/team")));
+handle(el("policy-back"), () => screen("phone"));
+handle(el("resume-setup"), () => beginSetup(true));
+handle(el("skip"), () => {
+  dashboard();
+  status("Continue setup when you’re ready. Any active test continues until acknowledged or cancelled.");
+});
+
+function responder(which: string) {
+  const name = field(which + "-name").value.trim();
+  if (!name) throw new Error("Enter a name so you can identify the responder in incident history.");
+  return { name, key: phoneKey(field(which + "-url").value) };
+}
+function previewPolicy() {
+  const backup = field("use-backup").checked;
+  el("second").hidden = !backup;
+  const minutes = Number(field("delay").value) / 60;
+  const who = backup ? field("second-name").value.trim() || "your teammate" : "your phone";
+  el("plan-summary").textContent =
+    "Notify " +
+    field("first-name").value.trim() +
+    " now → alarm on " +
+    who +
+    " after " +
+    minutes +
+    (minutes === 1 ? " minute." : " minutes.") +
+    " If delivery fails, the alarm starts immediately.";
+}
+field("use-backup").onchange = field("delay").onchange = field("second-name").oninput = previewPolicy;
+handle(el("verify-phone"), async () => {
+  const key = teamSetup ? responder("first").key : phoneKey(field("first-url").value);
+  const check = await fetch(RELAY_URL + "/register/" + key, { cache: "no-store" });
+  if (check.status === 404)
+    throw new Error(
+      "Phone not found. Open Captern, check Setup and copy the latest push URL from Integrate.",
+    );
+  if (!check.ok || !(await check.json()).data?.registered)
+    throw new Error("Couldn’t check your phone. Check your connection and try again.");
+  if (el("phone").hidden || phoneKey(field("first-url").value) !== key) return;
+  if (!teamSetup) {
+    directKey = key;
+    return showTest();
+  }
+  el("first-person").textContent = field("first-name").value.trim();
+  previewPolicy();
+  screen("policy");
+});
+handle(el("create-policy"), async () => {
+  const members = [responder("first")];
+  if (field("use-backup").checked) {
+    members.push(responder("second"));
+    if (members[1].key === members[0].key) throw new Error("Choose a different phone for your teammate.");
+  }
+  const policy = defaultPolicy();
+  policy.steps[1].delay = Number(field("delay").value);
+  policy.steps[1].target = members.length - 1;
+  const latest = await request<Dashboard>("read");
+  if (latest.config.policies.length)
+    throw new Error("This workspace was configured elsewhere. Reload to see the saved policy.");
+  const saved = await request<Dashboard>("save", { config: { members, policies: [policy], slack: "" } });
+  render(saved);
+  field("first-url").value = field("second-url").value = "";
+  sessionStorage.setItem(setupKey(), "test");
+  showTest();
+});
+
+function showTest() {
+  screen("test-phone");
+  el("test-result").textContent = "";
+  el("received").hidden = el("cancel-test").hidden = true;
+  el("try-page").hidden = false;
+  el("test-back").hidden = teamSetup;
+  el("try-page").textContent = teamSetup ? "Start test escalation" : "Send test notification";
+  el("test-instructions").textContent = teamSetup
+    ? "This is a real escalation. Acknowledge the notification in Captern to stop the alarm. A failed push advances immediately."
+    : "Keep your phone nearby. We’ll send one notification without starting an alarm.";
+  if (teamSetup) {
+    const step = config.policies[0].steps[1];
+    if (step)
+      el("test-instructions").append(
+        " After " +
+          step.delay +
+          " seconds without a response, " +
+          config.members[step.target].name +
+          " gets the alarm.",
+      );
+    const pending = sessionStorage.getItem(testKey());
+    if (pending) watchTest(pending);
+  }
+}
+handle(el("test-back"), () => screen("phone"));
+handle(el("try-page"), async () => {
+  const title = "Captern setup " + random().slice(0, 8);
+  const response = await fetch(RELAY_URL + "/push", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      device_key: routeKey(),
+      title,
+      mode: "notification",
+      body: teamSetup
+        ? "Acknowledge this test to stop escalation."
+        : "Your phone is connected. Return to setup to add your monitor.",
+    }),
+  });
+  if (!response.ok)
+    throw new Error("Test failed. Check notification permissions and your saved phone, then try again.");
+  if (el("test-phone").hidden) return;
+  if (teamSetup) {
+    sessionStorage.setItem(testKey(), title);
+    watchTest(title);
+  } else {
+    el("test-result").textContent = "Test sent. Look for “" + title + "” on your phone.";
+    el("try-page").textContent = "Send again";
+    el("received").hidden = false;
+  }
+});
+function watchTest(title: string) {
+  el("try-page").hidden = true;
+  el("test-result").textContent = "Waiting for acknowledgement in the app…";
+  const refresh = async () => {
+    const data = await request<Dashboard>("read");
+    if (sessionStorage.getItem(testKey()) !== title || el("test-phone").hidden) return;
+    drawHistory(data.history);
+    const run = incidents.find((e) => e.title === title);
+    if (!run) {
+      el("test-result").textContent =
+        "Looking for the test in incident history. If it has expired, open the dashboard to send a new one.";
+      return;
+    }
+    if (run.state === "acknowledged") {
+      sessionStorage.removeItem(testKey());
+      return connect();
+    }
+    if (run.state === "cancelled" || run.state === "resolved") {
+      sessionStorage.removeItem(testKey());
+      showTest();
+      el("test-result").textContent = "Test stopped. You can try again.";
+      return;
+    }
+    const last = run.attempts.at(-1);
+    el("test-result").textContent = last
+      ? last.name +
+        " · " +
+        last.mode +
+        " · " +
+        last.status +
+        ". Acknowledge on the phone or stop the test here."
+      : "Waiting for the first notification…";
+    el("cancel-test").hidden = false;
+  };
+  let refreshing = false;
+  const check = () => {
+    if (refreshing || document.hidden) return;
+    refreshing = true;
+    return refresh()
+      .catch(() => {
+        el("test-result").textContent =
+          "Couldn’t refresh. Retrying… Open the dashboard to check incident history.";
+      })
+      .finally(() => {
+        refreshing = false;
+      });
+  };
+  pollTest = window.setInterval(check, 3000);
+  void check();
+}
+handle(el("cancel-test"), async () => {
+  const run = incidents.find((e) => e.title === sessionStorage.getItem(testKey()));
+  if (!run) return;
+  drawHistory((await request<Dashboard>("cancel", { id: run.id })).history);
+  sessionStorage.removeItem(testKey());
+  showTest();
+  el("test-result").textContent = "Future steps stopped. Dismiss any active alarm on your phone.";
+});
+function connect() {
+  if (teamSetup) sessionStorage.setItem(setupKey(), "connect");
+  screen("connect");
+  el("test-success").textContent = teamSetup
+    ? "Test acknowledged. Escalation stopped."
+    : "You confirmed the notification arrived.";
+  el("setup-route").replaceChildren(routePicker(routeKey(), true));
+  el("finish").textContent = teamSetup ? "Open dashboard" : "Finish setup";
+}
+handle(el("received"), connect);
+handle(el("another"), connect);
+handle(el("finish"), () => {
+  if (!teamSetup) return screen("done");
+  dashboard();
+  status("Production is ready. Add responders, edit escalation steps or connect an agent below.");
+});
+
 resume()
   .then((signedIn) => {
     if (!signedIn) return;

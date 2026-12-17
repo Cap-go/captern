@@ -1,0 +1,97 @@
+---
+import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
+---
+<section id="setup" hidden aria-labelledby="setup-title">
+  <div class="beacon">
+    <p class="kicker" id="step-label">WELCOME TO CAPTERN</p>
+    <h2 tabindex="-1" id="setup-title">Get your first alert</h2>
+    <ol id="progress"><li>Phone</li><li id="policy-label">Policy</li><li>Test</li><li>Monitor</li></ol>
+  </div>
+  <div class="panel">
+    <div id="choice" hidden>
+      <p>Your passkey is ready. Start with a free alert on your phone, or set up a shared on-call schedule.</p>
+      <div class="paths">
+        <div><h3>Just my phone</h3><p>Send a test notification and connect a monitor directly to your phone. No card required.</p><button class="strong" id="solo">Start free</button></div>
+        <div><h3>My team</h3><p>Notify one responder, then ring a backup if nobody answers. Up to 10 phones for $9/month.</p><button id="team-choice">See Team plans</button></div>
+      </div>
+    </div>
+    <div id="purchase" hidden>
+      <p>One subscription covers your team. After checkout, connect your phone and choose who gets alerted next.</p>
+      <div class="row"><button id="month" class="strong">$9 monthly</button><button id="year">$90 annually · save $18</button></div>
+      <p>Renews automatically until cancelled. Tax is calculated at checkout.</p>
+      <p>Already paid? Check your payment before subscribing again.</p>
+      <div class="row"><button id="check">Check payment</button><button id="plans-back">Back to options</button></div>
+    </div>
+    <div id="phone" hidden>
+      <ol class="instructions">
+        <li>Open Captern on your phone. In <strong>Setup</strong>, allow notifications.</li>
+        <li>Open <strong>Integrate</strong> and tap <strong>Copy</strong> under your push URL.</li>
+        <li>Paste the URL below. Keep it private. Anyone with it can page you.</li>
+      </ol>
+      <details><summary>Need the app?</summary><p><a href={IOS_URL}>{IOS_LABEL}</a> or <a href={ANDROID_URL} target="_blank" rel="noopener">build the Android app</a>.</p></details>
+      <label id="name-label">Your name<input id="first-name" maxlength="60" placeholder="Alex" autocomplete="given-name" /></label>
+      <label>Push URL or device key<input id="first-url" type="password" autocomplete="off" placeholder="https://api.captern.app/…" /></label>
+      <div class="row"><button class="strong" id="verify-phone">Check phone</button><button id="phone-back">Back</button></div>
+    </div>
+    <div id="policy" hidden>
+      <p>First, Captern sends <strong id="first-person"></strong> a notification. Acknowledging it in the app stops escalation.</p>
+      <label>If nobody responds, sound an alarm after
+        <select id="delay"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+      </label>
+      <label><input id="use-backup" type="checkbox" /> Ring a teammate instead of my phone</label>
+      <div id="second" hidden>
+        <p>Ask your teammate to share their push URL privately from Integrate → Copy.</p>
+        <label>Teammate’s name<input id="second-name" maxlength="60" autocomplete="off" /></label>
+        <label>Teammate’s push URL or device key<input id="second-url" type="password" autocomplete="off" /></label>
+      </div>
+      <p id="plan-summary"></p>
+      <div class="row"><button id="create-policy" class="strong">Save Production policy</button><button id="policy-back">Back</button></div>
+    </div>
+    <div id="test-phone" hidden>
+      <p id="test-instructions"></p>
+      <p id="test-result" role="status"></p>
+      <div class="row"><button id="try-page" class="strong">Send test notification</button><button id="received" hidden>I got it</button><button id="cancel-test" hidden>Stop test</button><button id="test-back">Change phone</button></div>
+      <details><summary>Nothing arrived?</summary><p>Check that Captern is online and notifications are allowed in Setup. If you rotated the key, copy the new URL from Integrate. Check Focus or Do Not Disturb, then try again.</p></details>
+    </div>
+    <div id="connect" hidden>
+      <p id="test-success"></p>
+      <p>Choose your monitoring tool and copy your private endpoint.</p>
+      <div id="setup-route"></div>
+      <p id="provider-help"></p>
+      <a id="provider-guide" target="_blank" rel="noopener">Open setup guide ↗</a>
+      <p>Send a test from your monitor to check the full connection. A real alert can ring your phone.</p>
+      <button id="finish" class="strong">Finish setup</button>
+    </div>
+    <div id="done" hidden>
+      <p>Your phone is ready for direct alerts. Keep your webhook in your monitoring tool. You can always find your URLs in the app’s Integrate tab.</p>
+      <div class="row"><button id="another">Connect another monitor</button><button id="upgrade">Explore Team</button></div>
+    </div>
+    <p id="setup-error" role="alert"></p>
+    <button id="skip" hidden>Set up later</button>
+  </div>
+</section>
+<style is:global>
+.workspace #setup{scroll-margin-top:calc(var(--header-h) + 12px);padding:0;overflow:hidden}
+#setup .beacon{background:linear-gradient(90deg,#0b255d 14%,#0b255dbb 48%,transparent 90%),url(/images/lighthouse.webp) 75% 53%/cover;padding:clamp(22px,4vw,40px)}
+#setup .beacon p{margin:0 0 8px}
+#setup h2{font-size:clamp(1.65rem,4vw,2.4rem);max-width:70%;line-height:1.13;outline:none}
+#setup .panel{padding:clamp(18px,4vw,36px)}
+#setup .panel>div>p:first-child{margin-top:0}
+#setup .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+#setup .paths>div{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg)}
+#setup .paths button{margin-top:auto}
+#setup .instructions{padding-left:1.5em;line-height:1.6}
+#setup .instructions li{padding:4px}
+#setup li::marker,#setup a{color:var(--accent)}
+#setup label :is(input:not([type=checkbox]),select){display:block;margin-top:6px}
+#setup #progress:not([hidden]){display:flex;list-style:none;padding:0;gap:8px;margin-top:22px;max-width:410px;font-size:.83rem}
+#progress li{flex:1;padding-top:6px;border-top:3px solid var(--line-strong);text-shadow:0 1px 3px #071942}
+#progress li.current{border-color:var(--accent);font-weight:bold}
+#progress li.complete{border-color:var(--ok)}
+#setup #setup-error:empty,#setup #test-result:empty{display:none}
+#setup #setup-error{color:#ffcca9}
+#setup #test-result,#setup #plan-summary,#setup #test-success{background:var(--bg);border-radius:10px;padding:16px}
+#setup #skip{border:0;background:transparent;text-decoration:underline;padding-left:0;margin-top:12px}
+#setup #setup-route .row{align-items:stretch}
+#setup #setup-route input{flex-basis:160px}
+</style>
