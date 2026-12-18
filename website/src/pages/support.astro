@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
+import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL, IOS_URL } from "../config";
 ---
 
 <BaseLayout title="Support: Captern" description="Setup checks, troubleshooting and contact details for Captern on iPhone and Android.">
@@ -8,7 +8,7 @@ import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
     <div class="container">
       <h1>Support</h1>
       <p>
-        Help with alarm permissions, testing your phone and joining the iOS beta.
+        <a href={IOS_URL}>Download Captern on the App Store</a>, then check alarm permissions and test your phone.
       </p>
     </div>
   </header>
@@ -40,7 +40,7 @@ import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL } from "../config";
           Bug reports and feature requests:
           <a href={`${GITHUB_URL}/issues`} rel="noopener noreferrer">github.com/Cap-go/captern/issues</a>
         </li>
-        <li>Email, including TestFlight access: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
+        <li>Email: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
       </ul>
     </article>
   </div>

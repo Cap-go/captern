@@ -1,7 +1,6 @@
-// Central links. Swap IOS_URL for the public TestFlight or App Store link once it exists.
 export const GITHUB_URL = "https://github.com/Cap-go/captern";
 export const RELAY_URL = "https://api.captern.app";
 export const SUPPORT_EMAIL = "support@capgo.app";
-export const IOS_URL = "mailto:support@capgo.app?subject=Captern%20TestFlight%20access";
-export const IOS_LABEL = "Request the iOS beta";
+export const IOS_URL = "https://apps.apple.com/fr/app/captern-on-call-alarm-push/id6847705899?l=en-GB";
+export const IOS_LABEL = "Download on the App Store";
 export const ANDROID_URL = "https://github.com/Cap-go/captern#build--verification";
