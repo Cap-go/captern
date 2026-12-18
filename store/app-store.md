@@ -98,6 +98,6 @@ The app does not use Critical Alerts, VoIP/PushKit or CallKit.
 
 ## Screenshots
 
-Use the opaque PNGs in `store/screenshots/captern/iphone-6.9/` (1320 × 2868) and `store/screenshots/captern/ipad-13/` (2064 × 2752). Each frames a native incident detail capture with its legacy toolbar cropped out.
+Use the opaque PNGs in `store/screenshots/captern/iphone-6.9/` (1320 × 2868) and `store/screenshots/captern/ipad-13/` (2064 × 2752). The iPhone gallery shows alarm permissions, incident actions and a lock-screen test. The iPad image shows incident details. The test preview uses the relay’s actual ring-test page with a sample countdown.
 
 The original simulator JPEGs in `store/screenshots/app-store/` are source material. They include obsolete branding and URLs. See [the asset guide](BRAND.md) for regeneration and validation.

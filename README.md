@@ -102,7 +102,7 @@ curl -X POST "https://api.captern.app/push" \
 
 | Android alarm | Android call | Android incident | iPhone incident |
 | :---: | :---: | :---: | :---: |
-| <img src="store/screenshots/captern/play/1-alarm.png" width="190" alt="Alarm for a database outage" /> | <img src="store/screenshots/captern/play/2-call.png" width="190" alt="Call-style checkout alert" /> | <img src="store/screenshots/captern/play/3-incident.png" width="190" alt="Android incident actions" /> | <img src="store/screenshots/captern/iphone-6.9/1-incident.png" width="190" alt="iPhone incident actions" /> |
+| <img src="store/screenshots/captern/play/1-alarm.png" width="190" alt="Alarm for a database outage" /> | <img src="store/screenshots/captern/play/2-call.png" width="190" alt="Call-style checkout alert" /> | <img src="store/screenshots/captern/play/3-incident.png" width="190" alt="Android incident actions" /> | <img src="store/screenshots/captern/iphone-6.9/2-incident.png" width="190" alt="iPhone incident actions" /> |
 
 ## Documentation & Store Submission
 
