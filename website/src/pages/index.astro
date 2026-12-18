@@ -5,7 +5,7 @@ import Bell from "heroicons/24/outline/bell-alert.svg";
 import Clock from "heroicons/24/outline/clock.svg";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Code from "../components/Code.astro";
-import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL } from "../config";
+import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL, ANDROID_LABEL } from "../config";
 
 import Shield from "heroicons/24/outline/shield-check.svg";
 import Source from "heroicons/24/outline/code-bracket.svg";
@@ -314,12 +314,12 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
       <div>
         <h2>Get Captern</h2>
         <p>
-          Download Captern for iPhone or iPad, or build it from source for Android. Page your own phone for free without an account.
+          Download Captern for iPhone, iPad, or Android. Page your own phone for free without an account.
         </p>
       </div>
       <div class="btn-row">
         <a class="btn btn-primary" href={IOS_URL}>{IOS_LABEL}</a>
-        <a class="btn btn-secondary" href={ANDROID_URL} rel="noopener noreferrer">Build for Android</a>
+        <a class="btn btn-primary" href={ANDROID_URL}>{ANDROID_LABEL}</a>
       </div>
     </div>
   </section>

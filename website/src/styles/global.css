@@ -1580,3 +1580,14 @@ body:not(.home) main {
   .site-header .brand { font-size: 1.15rem; }
   .get-app { padding-inline: 9px; gap: 5px; white-space: nowrap; }
 }
+
+.get-app { white-space: nowrap; }
+.get-app .short-label { display: none; }
+@media (max-width: 460px) {
+  .get-app span:first-child { display: none; }
+  .get-app .short-label { display: inline; }
+}
+@media (min-width: 1024px) and (max-width: 1150px) {
+  .nav-desktop a { padding-inline: 8px; }
+  .get-app { padding-inline: 12px; }
+}

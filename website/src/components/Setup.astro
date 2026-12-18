@@ -1,5 +1,5 @@
 ---
-import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
+import { ANDROID_URL, IOS_URL } from "../config";
 ---
 <section id="setup" hidden aria-labelledby="setup-title">
   <div class="beacon">
@@ -26,7 +26,7 @@ import { ANDROID_URL, IOS_URL, IOS_LABEL } from "../config";
       <p>Allow notifications in the app’s Setup tab, then pair your phone below.</p>
       <div id="first-pair"></div>
       <p id="first-paired" role="status" hidden>✓ Phone paired. <button id="first-reset">Pair a different phone</button></p>
-      <details><summary>Need the app?</summary><p><a href={IOS_URL}>{IOS_LABEL}</a> or <a href={ANDROID_URL} target="_blank" rel="noopener">build the Android app</a>.</p></details>
+      <details><summary>Need the app?</summary><p>Get Captern on the <a href={IOS_URL}>App Store</a> or <a href={ANDROID_URL}>Google Play</a>.</p></details>
       <label id="name-label">Your name<input id="first-name" maxlength="60" placeholder="Alex" autocomplete="given-name" /></label>
       <details id="manual"><summary>On the same phone or using an older app?</summary>
       <p>In Integrate, tap Copy under your private push URL. Anyone with this URL can page your phone.</p>

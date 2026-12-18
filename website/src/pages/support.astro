@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL, IOS_URL } from "../config";
+import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL, IOS_URL, ANDROID_URL } from "../config";
 ---
 
 <BaseLayout title="Support: Captern" description="Setup checks, troubleshooting and contact details for Captern on iPhone and Android.">
@@ -8,7 +8,7 @@ import { GITHUB_URL, SUPPORT_EMAIL, RELAY_URL, IOS_URL } from "../config";
     <div class="container">
       <h1>Support</h1>
       <p>
-        <a href={IOS_URL}>Download Captern on the App Store</a>, then check alarm permissions and test your phone.
+        Download Captern from the <a href={IOS_URL}>App Store</a> or <a href={ANDROID_URL}>Google Play</a>, then check alarm permissions and test your phone.
       </p>
     </div>
   </header>

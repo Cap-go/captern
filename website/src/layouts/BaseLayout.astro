@@ -1,7 +1,7 @@
 ---
 import "@fontsource-variable/inter/index.css";
 import "../styles/global.css";
-import { GITHUB_URL, RELAY_URL, IOS_URL } from "../config";
+import { GITHUB_URL, RELAY_URL, IOS_URL, ANDROID_URL } from "../config";
 
 interface Props {
   title: string;
@@ -69,7 +69,8 @@ const socialAlt = "Captern — On-call alerts that wake you up. Open-source page
         </nav>
 
         <div class="header-actions">
-          <a class="get-app" href={IOS_URL}>App Store <span aria-hidden="true">↗</span></a>
+          <a class="get-app" href={IOS_URL} aria-label="App Store for iOS"><span>App Store</span><span class="short-label">iOS</span></a>
+          <a class="get-app" href={ANDROID_URL} aria-label="Google Play for Android"><span>Google Play</span><span class="short-label">Android</span></a>
           <button
             type="button"
             class="menu-toggle"
