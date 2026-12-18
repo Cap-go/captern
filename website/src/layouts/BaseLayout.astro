@@ -14,6 +14,9 @@ const {
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+// Include public content only. Team sessions, pairing and unknown paths stay private.
+const publicPage = ["/", "/pricing", "/privacy", "/support"].includes(path)
+  || /^\/(docs|compare)(\/|$)/.test(path);
 const nav = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/docs", label: "Docs" },
@@ -52,6 +55,16 @@ const socialAlt = "Captern — On-call alerts that wake you up. Open-source page
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={socialAlt} />
+    {import.meta.env.PROD && publicPage && (
+      <script
+        is:inline
+        defer
+        data-website-id="dfid_trbxe45PynRm2oLYDrhTs"
+        data-domain="captern.app"
+        data-allowed-hostnames="captern.app"
+        src="https://datafa.st/js/script.cookieless.js"
+      ></script>
+    )}
   </head>
   <body class:list={[{ home: path === "/" }]}>
     <a class="skip-link" href="#main">Skip to content</a>
