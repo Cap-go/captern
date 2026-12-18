@@ -415,6 +415,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
       data: { results: Array<{ device_key: string; channel: string; ok: boolean }> };
     };
     expect(v2Json.data.results).toHaveLength(2);
+    expect(JSON.stringify(fetchedCalls)).not.toContain("pager.example.com");
     expect(v2Json.data.results[0]).toMatchObject({ device_key: "ios-key", channel: "apns", ok: true });
     expect(v2Json.data.results[1]).toMatchObject({ device_key: "and-key", channel: "fcm", ok: true });
 
@@ -426,6 +427,63 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
         c.url.startsWith("https://fcm.googleapis.com/v1/projects/captern-test/messages:send"),
       ),
     ).toBe(true);
+  });
+
+  test("mobile acknowledgements trigger only the stored callback and keep keys private", async () => {
+    const store = new MemoryStore();
+    const calls: Request[] = [];
+    const handler = createAppHandler({
+      env: {}, store,
+      fetchFn: (async (url, init) => {
+        calls.push(new Request(url, init));
+        return new Response(null, { status: 503 });
+      }) as typeof fetch,
+    });
+    const post = (path: string, data: object) => handler(new Request("https://relay.example.com" + path, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data),
+    }));
+    const device_key = "private-phone-key";
+    await post("/register", { device_key, device_token: "sse-stream", device_type: "android" });
+    const connection = new AbortController();
+    const stream = await handler(new Request("https://relay.example.com/stream/" + device_key, {
+      signal: connection.signal,
+    }));
+    const reader = stream.body!.getReader();
+    await reader.read(); // connected
+    const callback = "https://dashboard.example.com/hooks/private-token";
+    for (const ack_url of [42, "http://dashboard.example.com", "https://localhost/"]) {
+      expect((await post("/push", { device_key, ack_url })).status).toBe(400);
+    }
+    for (const ack_url of [undefined, callback]) {
+      const push = await post("/push", { device_key, ack_url, body: "Database unavailable" });
+      expect(push.status).toBe(200);
+      const message = new TextDecoder().decode((await reader.read()).value);
+      expect(message).toContain("Database unavailable");
+      expect(message).not.toContain("private-token");
+      const { data } = await push.json() as { data: { incident_id: string } };
+      const path = "/ack/" + data.incident_id;
+      const status = async () => (await handler(new Request("https://relay.example.com" + path))).text();
+      expect(await status()).toContain('"status":"open"');
+      expect(await status()).not.toContain("private-");
+      expect(calls).toHaveLength(0);
+      const ack = await post(path, { source: "ringops-android", acked_by: device_key,
+        ack_url: "https://other.example.com/ignored" });
+      expect(ack.status).toBe(200);
+      const { data: state } = JSON.parse(await status());
+      expect(state.status).toBe("acknowledged");
+      expect(JSON.stringify(state)).not.toContain("private-");
+      expect(calls).toHaveLength(ack_url ? 1 : 0);
+      if (ack_url) {
+        expect(calls[0].url).toBe(callback);
+        expect(calls[0].method).toBe("POST");
+        expect(calls[0].redirect).toBe("manual");
+        expect(await calls[0].json()).toEqual({
+          event: "incident.acknowledged", incident_id: data.incident_id,
+          status: "acknowledged", acked_at: state.acked_at,
+        });
+      }
+    }
+    connection.abort();
   });
 
   test("records /ack/:incident_id and invokes incident + global webhooks", async () => {
@@ -466,7 +524,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
     );
     expect(ackResp.status).toBe(200);
     const ackJson = (await ackResp.json()) as {
-      data: { status: string; acked_by: string; webhooks: Array<{ url: string; ok: boolean }> };
+      data: { status: string; acked_by: string; webhooks: Array<{ ok: boolean }> };
     };
     expect(ackJson.data.status).toBe("acknowledged");
     expect(ackJson.data.acked_by).toBe("martin");
@@ -519,6 +577,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
         body: JSON.stringify({
           device_key: "degoogled-1",
           title: "Edge Down",
+          ack_url: "https://hooks.example.com/private",
           body: "eu-central unreachable",
           mode: "alarm",
         }),
@@ -530,6 +589,7 @@ describe("HTTP Router, Registration, Ack, Batch Push & SSE", () => {
     const secondText = decoder.decode(secondChunk.value);
     expect(secondText).toContain("event: push");
     expect(secondText).toContain("Edge Down");
+    expect(secondText).not.toContain("hooks.example.com");
     ac.abort();
   });
 

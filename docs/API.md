@@ -93,6 +93,43 @@ When `mode` is omitted:
 
 ---
 
+## Optional acknowledgement callback
+
+Add `ack_url` to a push to update a dashboard when someone taps **Acknowledge** or **Answer**. Delivery, opening the page and snoozing leave it open. Omit the field to skip the per-incident callback.
+
+```bash
+curl -X POST https://api.captern.app/push \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "device_key": "<device_key>",
+    "title": "Database unavailable",
+    "body": "Primary failed its health check",
+    "mode": "alarm",
+    "ack_url": "https://dashboard.example.com/hooks/captern/<random-token>"
+  }'
+```
+
+Replace the placeholders with your device key and a random token checked by your receiver. Use a public HTTPS domain on port 443. Save the returned `data.incident_id` against your dashboard record. If supplying your own ID, use a fresh, unpredictable UUID per incident. The first push sets the destination for that ID. Keep the ID private because anyone with it can acknowledge the incident.
+
+The relay keeps the URL off the phone. When the phone reports an acknowledgement, the relay sends an HTTP POST with `Content-Type: application/json` to the stored URL.
+
+```json
+{
+  "event": "incident.acknowledged",
+  "incident_id": "9545a751-e696-4f34-8397-e15b34e9d55f",
+  "status": "acknowledged",
+  "acked_at": 1797609600000
+}
+```
+
+Match the incident ID and record the first acknowledgement. The timestamp is Unix time in milliseconds. Ignore duplicates and respond with 2xx within six seconds. Callback delivery is best effort, with no redirects or automatic retries. If delivery fails, the acknowledgement remains recorded. Check `data.status` for `open` or `acknowledged` using your incident ID.
+
+```bash
+curl https://api.captern.app/ack/9545a751-e696-4f34-8397-e15b34e9d55f
+```
+
+---
+
 ## 3a. Monitoring platform webhooks (`POST /hook/:device_key/:platform`)
 
 Takes a monitoring tool's own webhook payload, so the tool needs only a URL. Setup steps for each tool: <https://captern.app/docs/integrations>.

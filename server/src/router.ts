@@ -1,3 +1,4 @@
+import { validAgentUrl as validCallbackUrl } from "./agent";
 import { sendApnsPush } from "./apns";
 import { resolveFcmCredentials, sendFcmPush } from "./fcm";
 import { HOOK_PLATFORMS, hookEventToPush, parseHookEvent, resolveHookPlatform } from "./hooks";
@@ -17,6 +18,7 @@ import type {
   DeliveryResult,
   DeviceRecord,
   DeviceType,
+  IncidentRecord,
   NormalizedPush,
   PushEnv,
   PushPayloadInput,
@@ -171,12 +173,33 @@ function isHttpUrl(raw?: string | null): raw is string {
   }
 }
 
+// Both apps identify responders with private device keys. Never forward them
+// or the callback URL to a dashboard or a public status lookup.
+function incidentStatus(incident: IncidentRecord) {
+  return {
+    incident_id: incident.incident_id,
+    status: incident.status,
+    created_at: incident.created_at,
+    acked_at: incident.acked_at,
+  };
+}
+
 export function createAppHandler(options: AppRouterOptions) {
   const { store, env, fetchFn = fetch } = options;
   const streamHub = options.streamHub ?? new StreamHub();
 
   async function dispatchPush(rawInput: PushPayloadInput): Promise<Response> {
-    const push = normalizePushPayload(rawInput);
+    // Older apps POST directly to ack_url as well as /ack. Only the relay
+    // needs the destination, including for pushes sent over SSE.
+    const { ack_url, ...payload } = rawInput;
+    if (ack_url != null && typeof ack_url !== "string") {
+      return jsonResponse({ code: 400, message: "ack_url must be a URL string" }, 400);
+    }
+    const callback = ack_url?.trim();
+    if (callback && !validCallbackUrl(callback)) {
+      return jsonResponse({ code: 400, message: "ack_url must be a public HTTPS URL on port 443" }, 400);
+    }
+    const push = normalizePushPayload(payload);
     if (push.device_keys.length === 0) {
       return jsonResponse({ code: 400, message: "device_key is required", timestamp: Date.now() }, 400);
     }
@@ -186,7 +209,7 @@ export function createAppHandler(options: AppRouterOptions) {
       device_key: push.device_keys[0] ?? null,
       status: "open",
       acked_by: null,
-      ack_url: push.ack_url ?? null,
+      ack_url: callback || null,
       note: null,
       created_at: push.timestamp,
       acked_at: null,
@@ -556,7 +579,7 @@ export function createAppHandler(options: AppRouterOptions) {
         if (!incident) {
           return jsonResponse({ code: 404, message: "incident not found" }, 404);
         }
-        return jsonResponse({ code: 200, message: "success", data: incident });
+        return jsonResponse({ code: 200, message: "success", data: incidentStatus(incident) });
       }
 
       if (request.method === "POST") {
@@ -571,37 +594,41 @@ export function createAppHandler(options: AppRouterOptions) {
 
         const webhookTargets = new Set<string>();
         if (isHttpUrl(env.ACK_WEBHOOK_URL)) webhookTargets.add(env.ACK_WEBHOOK_URL);
-        const bodyAckUrl = merged.ack_url as string | undefined;
-        if (isHttpUrl(bodyAckUrl)) webhookTargets.add(bodyAckUrl);
-        if (isHttpUrl(acked.ack_url)) webhookTargets.add(acked.ack_url);
+        if (acked.ack_url && validCallbackUrl(acked.ack_url)) webhookTargets.add(acked.ack_url);
 
-        const webhookResults: Array<{ url: string; ok: boolean; status?: number }> = [];
-        for (const target of webhookTargets) {
+        const event = {
+          event: "incident.acknowledged",
+          incident_id: acked.incident_id,
+          status: acked.status,
+          acked_at: acked.acked_at,
+        };
+        const webhooks = await Promise.all([...webhookTargets].map(async (target) => {
+          // Preserve the operator-configured integration's existing payload.
+          const payload = target === env.ACK_WEBHOOK_URL && target !== acked.ack_url
+            ? { ...event, device_key: acked.device_key, acked_by: acked.acked_by, note: acked.note }
+            : event;
           try {
             const resp = await fetchFn(target, {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                event: "incident.acknowledged",
-                incident_id: acked.incident_id,
-                device_key: acked.device_key,
-                acked_by: acked.acked_by,
-                note: acked.note,
-                acked_at: acked.acked_at,
-              }),
+              redirect: "manual",
+              signal: AbortSignal.timeout(6000),
+              body: JSON.stringify(payload),
             });
-            webhookResults.push({ url: target, ok: resp.ok, status: resp.status });
+            await resp.body?.cancel();
+            return { ok: resp.ok, status: resp.status };
           } catch {
-            webhookResults.push({ url: target, ok: false });
+            return { ok: false };
           }
-        }
+        }));
 
         return jsonResponse({
           code: 200,
           message: "acknowledged",
           data: {
-            ...acked,
-            webhooks: webhookResults,
+            ...incidentStatus(acked),
+            acked_by: merged.acked_by ?? null,
+            webhooks,
           },
         });
       }

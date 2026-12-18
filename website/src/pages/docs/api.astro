@@ -29,6 +29,22 @@ const v2Example = `curl -X POST "https://api.captern.app/push" \\
     "tts": "1"
   }'`;
 
+const callbackPush = `curl -X POST https://api.captern.app/push \\
+  -H 'Content-Type: application/json' \\
+  -d '{
+    "device_key": "<device_key>",
+    "title": "Database unavailable",
+    "body": "Primary failed its health check",
+    "mode": "alarm",
+    "ack_url": "https://dashboard.example.com/hooks/captern/<random-token>"
+  }'`;
+const callbackEvent = `{
+  "event": "incident.acknowledged",
+  "incident_id": "9545a751-e696-4f34-8397-e15b34e9d55f",
+  "status": "acknowledged",
+  "acked_at": 1797609600000
+}`;
+
 const encExample = `# Example AES-128-CBC encryption using OpenSSL
 KEY_HEX=$(printf '0123456789abcdef' | xxd -p -c 256)
 IV_STR="1234567890123456"
@@ -66,7 +82,7 @@ const capternFields: [string, string, string][] = [
   ["repeat", "seconds", "How long alarm and call modes ring. Defaults to 60."],
   ["snooze", "seconds", "Snooze interval. Defaults to 300."],
   ["incident_id", "string", "Unique incident ID, used for deduplication and POST /ack/:incident_id."],
-  ["ack_url", "URL", "Webhook that receives a POST when the responder taps Acknowledge or Answer."],
+  ["ack_url", "HTTPS URL", "Optional callback for Acknowledge or Answer. Set it on the original push."],
   ["tts", "\"1\" or string", "Speaks the title and body, or your custom text, when the alert is answered."],
 ];
 ---
@@ -88,6 +104,33 @@ const capternFields: [string, string, string][] = [
     <code>device_keys</code> to send the same alert to several.
   </p>
   <Code lang="bash" code={v2Example} label="POST /push" />
+
+  <h2 id="acknowledgement-callback">Optional acknowledgement callback</h2>
+  <p>
+    Add <code>ack_url</code> to a push to update your dashboard when someone taps
+    <strong>Acknowledge</strong> or <strong>Answer</strong>. Delivery, opening the alert and snoozing
+    leave the incident open. Omit the field to skip the callback.
+  </p>
+  <Code lang="bash" code={callbackPush} label="Send an alarm with a callback" />
+  <p>
+    Replace both placeholders. Use a public HTTPS domain on port 443 and a secret random token
+    that your receiver checks. Save <code>data.incident_id</code> from the push response with
+    your dashboard record. If you supply your own ID, use a fresh, unpredictable UUID for each incident.
+    The first push sets the callback for that ID.
+  </p>
+  <p>When the phone reports the acknowledgement, the Captern relay sends this JSON to your URL.</p>
+  <Code lang="json" code={callbackEvent} label="POST to your dashboard" />
+  <p>
+    Match <code>incident_id</code>, mark the incident acknowledged once and return a 2xx response
+    within six seconds. <code>acked_at</code> is Unix time in milliseconds. The callback contains
+    no device key. Treat repeat events for the same incident as duplicates.
+  </p>
+  <p>
+    Delivery is best effort, without automatic retries or redirects. If a callback is missing,
+    check <code>data.status</code> for <code>open</code> or <code>acknowledged</code> using your incident ID.
+    Keep the ID private because anyone with it can acknowledge the incident.
+  </p>
+  <Code lang="bash" code="curl https://api.captern.app/ack/9545a751-e696-4f34-8397-e15b34e9d55f" label="Check acknowledgement status" />
 
   <h2 id="bark-fields">Bark fields</h2>
   <p>These fields behave the same as in Bark.</p>
