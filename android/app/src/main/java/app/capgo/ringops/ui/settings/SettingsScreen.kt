@@ -55,11 +55,30 @@ import kotlinx.coroutines.delay
 fun SettingsScreen(state: AppState) {
     val context = LocalContext.current
     val settings by state.settings.collectAsStateWithLifecycle()
+    val registration by state.registration.collectAsStateWithLifecycle()
     var serverDraft by rememberSaveable { mutableStateOf(settings.serverUrl) }
     var confirmRotate by remember { mutableStateOf(false) }
     val serverChanged = serverDraft.trim() != settings.serverUrl
 
     TabPage(title = "Settings") {
+        item {
+            SectionHeader("Automatic escalation")
+            SectionCard {
+                SwitchRow(
+                    title = "Escalate unanswered notifications",
+                    detail = "By default, an alarm rings after 1 minute unless you acknowledge. Senders can change the delay or request a call.",
+                    checked = settings.autoUpgrade
+                ) { enabled ->
+                    state.updateSettings { it.copy(autoUpgrade = enabled) }
+                    state.register()
+                }
+            }
+            SectionFooter(when (registration) {
+                AppState.Registration.Registered -> "Turning this off cancels pending upgrades on this phone. Direct alarms and calls still ring."
+                AppState.Registration.Registering -> "Saving to the relay…"
+                else -> "Setting not synced. Check your connection and register in Setup."
+            })
+        }
         item {
             SectionHeader("Mute alerts")
             SectionCard { MuteControls(state) }

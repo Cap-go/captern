@@ -71,6 +71,7 @@ export function buildTestPush(run: TestRun): PushPayloadInput {
     return {
       ...base,
       mode: "notification",
+      auto_upgrade: false,
       level: "timeSensitive",
       title: "Captern test notification",
       body: "Test page from your Captern setup. Tap to open the incident.",

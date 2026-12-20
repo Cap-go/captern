@@ -98,6 +98,7 @@ data class RingOpsSettings(
     val encryptionAlgorithm: EncryptionAlgorithm = EncryptionAlgorithm.AES_CBC,
     val encryptionKey: String = "",
     val readAloudOnAcknowledge: Boolean = true,
+    val autoUpgrade: Boolean = true,
     val mutes: Map<String, Long> = emptyMap()
 ) {
     fun isMuted(alert: RingOpsAlert, now: Long = System.currentTimeMillis()): Boolean =

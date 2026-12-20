@@ -137,6 +137,7 @@ class AlertRepository(context: Context) {
                 putBoolean(KEY_ENCRYPTION_ENABLED, next.encryptionEnabled)
                 putString(KEY_ENCRYPTION_ALG, next.encryptionAlgorithm.name)
                 putString(KEY_ENCRYPTION_KEY, next.encryptionKey)
+                putBoolean("autoUpgrade", next.autoUpgrade)
                 putString("muteDeadlines", JSONObject(next.mutes).toString())
                 putBoolean(KEY_READ_ALOUD, next.readAloudOnAcknowledge)
             }
@@ -162,6 +163,7 @@ class AlertRepository(context: Context) {
             encryptionEnabled = prefs.getBoolean(KEY_ENCRYPTION_ENABLED, false),
             encryptionAlgorithm = alg,
             encryptionKey = prefs.getString(KEY_ENCRYPTION_KEY, "") ?: "",
+            autoUpgrade = prefs.getBoolean("autoUpgrade", true),
             mutes = JSONObject(prefs.getString("muteDeadlines", "{}") ?: "{}").let { json ->
                 json.keys().asSequence().associateWith { json.optLong(it) }
                     .filterValues { it > System.currentTimeMillis() }

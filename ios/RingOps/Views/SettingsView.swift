@@ -14,6 +14,25 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    Toggle("Escalate unanswered notifications", isOn: Binding(
+                        get: { appState.settings.autoUpgrade ?? true },
+                        set: { enabled in
+                            appState.settings.autoUpgrade = enabled
+                            appState.saveSettings()
+                            Task { await appState.registerWithServer() }
+                        }
+                    ))
+                    .disabled(appState.registration == .registering)
+                } header: {
+                    Text("Automatic escalation")
+                } footer: {
+                    Text("By default, an alarm rings after 1 minute unless you acknowledge. Senders can change the delay or request a call. Turning this off cancels pending upgrades on this phone. Direct alarms and calls still ring.")
+                    if appState.registration != .registered {
+                        Text(appState.registration == .registering ? "Saving to the relay…" : "Setting not synced. Check your connection and register in Setup.")
+                    }
+                }
+
+                Section {
                     MuteControls(alert: nil)
                 } header: {
                     Text("Mute alerts")

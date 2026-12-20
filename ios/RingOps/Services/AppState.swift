@@ -290,6 +290,7 @@ public final class AppState: ObservableObject {
             "device_key": settings.deviceKey,
             "device_token": settings.apnsToken,
             "device_type": "ios",
+            "auto_upgrade": settings.autoUpgrade ?? true,
         ])
         do {
             let (_, resp) = try await URLSession.shared.data(for: req)

@@ -1,4 +1,5 @@
 import { pairRequest, pairAction, type Pair } from "./pair";
+import { UpgradeQueue, type Upgrade } from "./upgrade";
 import { DurableObject } from "cloudflare:workers";
 import { createAppHandler } from "./router";
 import { CloudflareStore } from "./store/cloudflare";
@@ -9,6 +10,7 @@ import { teamRequest, type TeamEnv } from "./team-worker";
 export { RingOpsTeam } from "./team-worker";
 
 interface WorkerEnv extends TeamEnv {
+  UPGRADES: DurableObjectNamespace<PhoneUpgrades>;
   PAIRS: DurableObjectNamespace<PhonePair>;
   TEST_RUNS: DurableObjectNamespace<RingOpsTestRun>;
 }
@@ -87,6 +89,34 @@ export class PhonePair extends DurableObject<WorkerEnv> {
   }
 }
 
+export class PhoneUpgrades extends DurableObject<WorkerEnv> {
+  private queue = new UpgradeQueue((query, ...args) => this.ctx.storage.sql.exec(query, ...args).toArray());
+
+  async configure(key: string, enabled: boolean) {
+    this.queue.configure(key, enabled);
+    if (!enabled) await this.ctx.storage.deleteAlarm();
+  }
+
+  async update(key: string, incident: string, job: Upgrade | null) {
+    const scheduled = this.queue.update(key, incident, job);
+    await this.arm();
+    return scheduled;
+  }
+
+  private async arm() {
+    const next = this.queue.next();
+    if (next === undefined) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(next);
+  }
+
+  async alarm() {
+    const store = new CloudflareStore(this.env.RINGOPS_DB, this.env.RINGOPS_KV);
+    const handler = createAppHandler({ store, env: this.env, streamHub: deviceStreams(this.env.STREAMS) });
+    await this.queue.drain(store, pushViaHandler(handler, this.env));
+    await this.arm();
+  }
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     if (new URL(request.url).pathname === "/pair") {
@@ -99,7 +129,12 @@ export default {
     const handled = await teamRequest(request, env);
     if (handled) return handled;
     const store = new CloudflareStore(env.RINGOPS_DB, env.RINGOPS_KV);
+    const phone = (key: string) => env.UPGRADES.get(env.UPGRADES.idFromName(key));
     const handler = createAppHandler({
+      upgrades: {
+        configure: (key, enabled) => phone(key).configure(key, enabled),
+        update: (key, incident, job) => phone(key).update(key, incident, job),
+      },
       store,
       env,
       streamHub: deviceStreams(env.STREAMS),

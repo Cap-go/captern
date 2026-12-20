@@ -44,8 +44,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
         <li>
           <strong>Direct incident status.</strong> For each page, the relay keeps the incident ID, its status (open or
-          acknowledged), and who acknowledged it, so your monitoring and the test page can see the result. It does not
-          keep the alert title or body.
+          acknowledged), and who acknowledged it, so your monitoring and the test page can see the result. The incident status record excludes the alert title and body.
+        </li>
+        <li>
+          <strong>Automatic escalation.</strong> The relay stores your device preference. For a scheduled follow-up, it temporarily queues the alert content or ciphertext and delivery settings. It removes the queued copy when it checks for acknowledgement at the deadline (one minute by default, up to 24 hours), when you disable escalation on the device, or after service resumes following an outage.
         </li>
         <li>
           <strong>Delivery receipts.</strong> When a page reaches your phone, the app reports to the relay how it was

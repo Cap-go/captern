@@ -191,8 +191,8 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
       <div class="section-head">
         <h2>Choose how loud each alert is</h2>
         <p>
-          Set <code>mode</code> per request. A disk warning can stay a notification while a down database
-          rings like an alarm.
+          Send a notification first, or ring immediately for an outage. For a disk warning that can wait,
+          use <code>auto_upgrade=false</code>.
         </p>
       </div>
 
@@ -208,7 +208,7 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
         <tbody>
           <tr>
             <th scope="row">Notification <code>mode=notification</code></th>
-            <td>A normal push notification with the title and body you send.</td>
+            <td>Acknowledge within one minute or your phone rings. <a href="/docs/api#automatic-escalation">Change the delay or turn it off.</a></td>
             <td data-label="iPhone">Standard or Time-Sensitive notification, set with <code>level</code>.</td>
             <td data-label="Android">High-priority push on its own notification channel.</td>
           </tr>

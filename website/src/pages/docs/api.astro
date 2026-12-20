@@ -77,6 +77,9 @@ const barkFields: [string, string, string][] = [
 ];
 
 const capternFields: [string, string, string][] = [
+  ["auto_upgrade", "true or false", "Escalate unanswered direct notifications. Default true."],
+  ["upgrade_after", "1–86400 seconds", "Delay from the initial request. Default 60."],
+  ["upgrade_to", "alarm or call", "One follow-up. Default alarm."],
   ["mode", "notification, alarm, call", "How the phone presents the alert."],
   ["caller", "string", "Caller or service name shown in call mode."],
   ["repeat", "seconds", "How long alarm and call modes ring. Defaults to 60."],
@@ -104,6 +107,16 @@ const capternFields: [string, string, string][] = [
     <code>device_keys</code> to send the same alert to several.
   </p>
   <Code lang="bash" code={v2Example} label="POST /push" />
+
+  <h2 id="automatic-escalation">Escalate unanswered notifications</h2>
+  <p>By default, a direct push sends a notification first. If nobody acknowledges within 60 seconds, Captern sends one alarm for the same incident. The timer starts when the relay receives the request. For an immediate alarm, use <code>mode=alarm</code>.</p>
+  <Code lang="bash" label="Call after two minutes" code={`curl 'https://api.captern.app/<device_key>/Database%20down?upgrade_after=120&upgrade_to=call'`} />
+  <Code lang="bash" label="Notification only" code={`curl https://api.captern.app/push \
+  -H 'Content-Type: application/json' \
+  -d '{"device_key":"<device_key>","body":"Deploy finished","auto_upgrade":false}'`} />
+  <p>Tap <strong>Acknowledge</strong> or send <code>POST /ack/:incident_id</code> before the deadline. Opening or dismissing the notification does not count. One acknowledgement covers all devices in the batch. Omit <code>incident_id</code> for a fresh incident each time. Repeating an ID keeps its original pending timer.</p>
+  <p>On supported versions, turn off <strong>Settings → Escalate unanswered notifications</strong> to cancel pending upgrades on this phone and prevent new ones, even if a sender opts in. This takes effect once the phone registers with the relay. Direct alarms and calls still ring. Source mutes and phone permissions still apply.</p>
+  <p>Check <code>data.results[].upgrade_scheduled</code> for each device. A TTL that ends before or at the deadline prevents scheduling. Passive alerts, ring tests and Team policies skip this step. For encrypted pushes, keep mode and level outside the ciphertext.</p>
 
   <h2 id="mute-sources">Mute one source on your phone</h2>
   <p>

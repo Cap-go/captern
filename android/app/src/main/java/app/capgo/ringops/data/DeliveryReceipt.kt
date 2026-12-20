@@ -142,8 +142,7 @@ object RelayUrls {
             "device_key": "$deviceKey",
             "title": "Database down",
             "body": "Primary is not responding",
-            "mode": "alarm",
-            "incident_id": "db-primary-1"
+            "mode": "notification"
           }'
         """.trimIndent()
 

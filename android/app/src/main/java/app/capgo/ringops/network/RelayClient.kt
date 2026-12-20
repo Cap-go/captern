@@ -38,11 +38,12 @@ class RelayClient {
     }
 
     /** `POST /register` with this phone's FCM token. */
-    fun register(baseUrl: String, deviceKey: String, token: String): Result {
+    fun register(baseUrl: String, deviceKey: String, token: String, autoUpgrade: Boolean): Result {
         val body = JSONObject()
             .put("device_key", deviceKey)
             .put("device_token", token)
             .put("device_type", "android")
+            .put("auto_upgrade", autoUpgrade)
         return post(http, "$baseUrl/register", body, baseUrl)
     }
 

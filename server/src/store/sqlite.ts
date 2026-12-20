@@ -1,3 +1,4 @@
+import { UpgradeQueue } from "../upgrade";
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -6,6 +7,11 @@ import { mergeReceipts } from "./memory";
 
 export class SqliteStore implements StoreAdapter {
   private db: Database;
+
+  upgradeQueue() {
+    return new UpgradeQueue((query, ...args) =>
+      this.db.query(query).all(...args) as Record<string, unknown>[]);
+  }
 
   constructor(dbPath = "./data/ringops.sqlite") {
     if (dbPath !== ":memory:") {

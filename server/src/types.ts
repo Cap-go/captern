@@ -47,6 +47,9 @@ export interface PushPayloadInput {
   iv?: string;
   id?: string;
   delete?: string | number | boolean;
+  auto_upgrade?: boolean | string | number;
+  upgrade_after?: number | string;
+  upgrade_to?: string;
   // Captern on-call extensions
   mode?: string;
   caller?: string;
@@ -140,6 +143,7 @@ export interface PushEnv {
 }
 
 export interface DeliveryResult {
+  upgrade_scheduled?: boolean;
   device_key: string;
   channel: "apns" | "fcm" | "sse" | "none";
   ok: boolean;

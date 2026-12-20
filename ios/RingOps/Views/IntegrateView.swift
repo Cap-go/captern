@@ -28,8 +28,7 @@ struct IntegrateView: View {
             "device_key": "\(appState.settings.deviceKey)",
             "title": "Database down",
             "body": "Primary is not responding",
-            "mode": "alarm",
-            "incident_id": "db-primary-1"
+            "mode": "notification"
           }'
         """
     }
@@ -77,7 +76,7 @@ struct IntegrateView: View {
                 } header: {
                     Text("Quick test from a browser or script")
                 } footer: {
-                    Text("Path segments are the title and body. Add ?mode=alarm or ?mode=call to ring instead of a plain notification.")
+                    Text("Notifications escalate to an alarm after 1 minute unless acknowledged or disabled. Use ?auto_upgrade=false for notification only or ?mode=alarm to ring immediately.")
                 }
 
                 Section {
@@ -90,6 +89,9 @@ struct IntegrateView: View {
 
                 Section("Fields") {
                     FieldRow(name: "mode", detail: "notification, alarm, or call")
+                    FieldRow(name: "auto_upgrade", detail: "false for notification only")
+                    FieldRow(name: "upgrade_after", detail: "1–86400 seconds, default 60")
+                    FieldRow(name: "upgrade_to", detail: "alarm or call")
                     FieldRow(name: "title, body", detail: "What is wrong, shown on the lock screen")
                     FieldRow(name: "incident_id", detail: "Your ID for the incident, used for acknowledgement")
                     FieldRow(name: "ack_url", detail: "Called with a POST when someone acknowledges")

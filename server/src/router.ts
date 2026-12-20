@@ -25,7 +25,10 @@ import type {
   StoreAdapter,
 } from "./types";
 
+import { planUpgrade, upgradeFlag, type Upgrades } from "./upgrade";
+
 export interface AppRouterOptions {
+  upgrades?: Upgrades;
   store: StoreAdapter;
   env: PushEnv;
   streamHub?: {
@@ -204,6 +207,8 @@ export function createAppHandler(options: AppRouterOptions) {
       return jsonResponse({ code: 400, message: "device_key is required", timestamp: Date.now() }, 400);
     }
 
+    const upgrade = options.teamDelivery ? null : planUpgrade(payload, push);
+    if (typeof upgrade === "string") return jsonResponse({ code: 400, message: upgrade }, 400);
     if (!options.teamDelivery) await store.recordIncident({
       incident_id: push.incident_id,
       device_key: push.device_keys[0] ?? null,
@@ -262,6 +267,18 @@ export function createAppHandler(options: AppRouterOptions) {
       }
     }
 
+    const scheduler = options.upgrades;
+    if (scheduler && !options.teamDelivery) {
+      await Promise.all(results.map(async result => {
+        if (!result.ok && !push.delete) return;
+        try {
+          result.upgrade_scheduled = await scheduler.update(result.device_key, push.incident_id, upgrade);
+        } catch {
+          result.upgrade_scheduled = false;
+          console.error("Could not update automatic upgrade");
+        }
+      }));
+    }
     const anyOk = results.some((r) => r.ok);
     const allUnregistered = results.every((r) => r.channel === "none");
     const status = allUnregistered ? 400 : anyOk ? 200 : 502;
@@ -480,6 +497,11 @@ export function createAppHandler(options: AppRouterOptions) {
       const deviceType: DeviceType = rawType === "android" ? "android" : "ios";
       const now = Date.now();
 
+      if (merged.auto_upgrade !== undefined) {
+        const enabled = upgradeFlag(merged.auto_upgrade);
+        if (enabled === undefined) return jsonResponse({ code: 400, message: "Invalid auto_upgrade" }, 400);
+        await options.upgrades?.configure(deviceKey, enabled);
+      }
       const saved: DeviceRecord = await store.upsertDevice({
         device_key: deviceKey,
         device_token: String(rawToken).trim(),

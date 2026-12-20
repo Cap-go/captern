@@ -5,6 +5,9 @@ import { providers } from "../../../docs";
 
 const hookUrl = `https://api.captern.app/hook/<device_key>/<platform>`;
 const options: [string, string, string][] = [
+  ["auto_upgrade", "true or false", "Off by default for integrations. With mode=notification, set true to escalate unanswered firing alerts. A recovery does not acknowledge the original alert."],
+  ["upgrade_after", "1–86400 seconds", "Delay before escalation. Default 60."],
+  ["upgrade_to", "alarm or call", "Default alarm."],
   ["mode", "notification, alarm, call", "How firing alerts ring. Defaults to alarm. Recoveries are always plain notifications."],
   ["resolved", "notify, ignore", "Set to ignore to drop recovery events. Defaults to notify."],
   ["degraded", "notification, alarm, call", "OpenStatus only: how a degraded monitor rings. Defaults to notification."],

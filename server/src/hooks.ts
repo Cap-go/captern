@@ -330,7 +330,7 @@ export async function parseHookEvent(
 }
 
 /** Query options a hook URL may set on the page it sends, on top of the mode. */
-const PASSTHROUGH = ["sound", "volume", "level", "repeat", "snooze", "ack_url", "caller", "tts", "icon"] as const;
+const PASSTHROUGH = ["auto_upgrade", "upgrade_after", "upgrade_to", "sound", "volume", "level", "repeat", "snooze", "ack_url", "caller", "tts", "icon"] as const;
 
 export function hookEventToPush(
   event: Exclude<HookEvent, { kind: "ignore" }>,
@@ -343,6 +343,7 @@ export function hookEventToPush(
     title: event.title,
     body: event.body,
     subtitle: PLATFORM_LABELS[platform],
+    auto_upgrade: false,
     group: query.group?.trim() || platform,
     url: event.url,
   };

@@ -143,6 +143,7 @@ public struct RingOpsSettings: Codable, Equatable, Sendable {
     public var encryptionKey: String
     public var autoSpeakOnAnswer: Bool
     // Optional so an upgrade still decodes settings written before mutes existed.
+    public var autoUpgrade: Bool?
     public var mutes: [String: Date]?
 
     public func isMuted(_ alert: RingOpsAlert, at now: Date = Date()) -> Bool {

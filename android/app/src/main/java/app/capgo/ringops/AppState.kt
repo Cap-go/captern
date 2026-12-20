@@ -147,7 +147,7 @@ class AppState(private val app: RingOpsApplication) {
         }
         _registration.value = Registration.Registering
         val s = repo.getSettings()
-        _registration.value = when (val result = app.relay.register(s.baseUrl, s.deviceKey, token)) {
+        _registration.value = when (val result = app.relay.register(s.baseUrl, s.deviceKey, token, s.autoUpgrade)) {
             RelayClient.Result.Ok -> Registration.Registered
             is RelayClient.Result.Failed -> Registration.Failed(result.message)
         }

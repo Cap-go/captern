@@ -22,7 +22,7 @@ const test = `curl https://api.captern.app/push \\
   <p>Open <strong>Integrate</strong> and tap <strong>Show device key</strong>. Copy the key into the example below in place of <code>&lt;device_key&gt;</code>.</p>
   <div class="callout"><strong>Keep the key private.</strong> Anyone with the key or a complete webhook URL can page your phone. Leave it out of public repositories and screenshots.</div>
   <h2>3. Send an alarm</h2>
-  <p>Run this command from a terminal. For a quiet test, change <code>alarm</code> to <code>notification</code>.</p>
+  <p>Run this command from a terminal. For a notification only, replace <code>"mode": "alarm"</code> with <code>"mode": "notification", "auto_upgrade": false</code>. Otherwise a notification <a href="/docs/api#automatic-escalation">escalates after one minute</a> unless acknowledged.</p>
   <Code lang="bash" code={test} label="Terminal · cURL" />
   <p>Look for <strong>Captern test</strong> in Incidents and tap <strong>Acknowledge</strong>. If the phone stayed quiet, check the permissions in Setup and repeat the lock-screen test.</p>
   <h2>4. Connect your alerts</h2>

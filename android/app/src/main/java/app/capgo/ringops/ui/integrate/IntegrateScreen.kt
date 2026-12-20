@@ -109,7 +109,7 @@ fun IntegrateScreen(state: AppState) {
                 showKey = showKey,
                 onCopy = ::copy
             )
-            SectionFooter("Path segments are the title and body. Add ?mode=alarm or ?mode=call to ring instead of a plain notification.")
+            SectionFooter("Notifications escalate to an alarm after 1 minute unless acknowledged or disabled. Use ?auto_upgrade=false for notification only or ?mode=alarm to ring immediately.")
         }
         item {
             SectionHeader("JSON request")
@@ -128,6 +128,9 @@ fun IntegrateScreen(state: AppState) {
             SectionCard {
                 val fields = listOf(
                     "mode" to "notification, alarm, or call",
+                    "auto_upgrade" to "false for notification only",
+                    "upgrade_after" to "1–86400 seconds, default 60",
+                    "upgrade_to" to "alarm or call",
                     "title, body" to "What is wrong, shown on the lock screen",
                     "incident_id" to "Your ID for the incident, used for acknowledgement",
                     "ack_url" to "Called with a POST when someone acknowledges",

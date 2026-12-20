@@ -1,3 +1,4 @@
+import { pushViaHandler } from "./testrun";
 import { createAppHandler } from "./router";
 import { SqliteStore } from "./store/sqlite";
 import { StreamHub } from "./stream";
@@ -11,7 +12,27 @@ const store = new SqliteStore(dbPath);
 const streamHub = new StreamHub();
 const env: PushEnv = process.env as unknown as PushEnv;
 
-const handler = createAppHandler({ store, env, streamHub });
+const queue = store.upgradeQueue();
+const handler = createAppHandler({
+  store, env, streamHub,
+  upgrades: {
+    async configure(key, enabled) { queue.configure(key, enabled); },
+    async update(key, incident, job) { return queue.update(key, incident, job); },
+  },
+});
+const send = pushViaHandler(createAppHandler({ store, env, streamHub }), env);
+let busy = false;
+setInterval(async () => {
+  if (busy) return;
+  busy = true;
+  try {
+    await queue.drain(store, send);
+  } catch {
+    console.error("Automatic upgrade queue failed");
+  } finally {
+    busy = false;
+  }
+}, 1000);
 
 const server = Bun.serve({
   port,

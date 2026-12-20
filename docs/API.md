@@ -53,6 +53,20 @@ curl -X POST "https://relay.example.com/push" \
 
 ## 3. Payload Parameters
 
+### Automatic escalation
+
+Direct Bark URLs and `POST /push` start with a notification by default. If the relay has no acknowledgement after 60 seconds, it sends one alarm for the same incident. The clock starts at the relay. Viewing or dismissing a notification and sending a delivery receipt do not acknowledge it. Tap **Acknowledge** or send `POST /ack/:incident_id` before the deadline. An acknowledgement covers the entire batch. Use a fresh incident ID per outage or omit it. Repeating the same ID while pending keeps the original timer and payload.
+
+- `auto_upgrade=false` disables the follow-up for this request. On supported phones, turning off **Settings → Escalate unanswered notifications** sends `auto_upgrade: false` on registration, cancels pending upgrades for the device and overrides even explicit opt-ins. The change takes effect when registration succeeds.
+- `upgrade_after` is an integer in seconds from 1 to 86400 (default 60). `upgrade_to` accepts `alarm` (default) or `call` (call-style push). Both work in query strings or JSON.
+- Immediate alarms, calls, passive alerts, tests and Team policies have no extra step. Monitoring webhooks require explicit opt-in for firing notifications. A separate recovery is not an acknowledgement.
+- Each successful direct delivery result includes `upgrade_scheduled`. The relay checks incident status at the deadline. A TTL shorter than or equal to the delay prevents scheduling. A follow-up expires at the original TTL or one minute past the deadline, whichever comes first. Phone permissions and source mutes still apply. For encrypted messages leave mode and level outside the ciphertext.
+
+```bash
+curl 'https://api.captern.app/<device_key>/DB%20down?upgrade_after=120&upgrade_to=call'
+curl 'https://api.captern.app/<device_key>/Deploy%20finished?auto_upgrade=false'
+```
+
 ### Bark Standard Fields
 | Field | Type | Description |
 | --- | --- | --- |

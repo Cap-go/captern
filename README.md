@@ -39,7 +39,7 @@ The QR code expires after three minutes and works once. If you’re on the same 
 
 ## Quickstart (`curl`)
 
-Trigger a standard Bark-compatible alert:
+Send a notification that rings once as an alarm if nobody acknowledges within 60 seconds. Append `?auto_upgrade=false` for notification only. [Configure the delay and fallback](https://captern.app/docs/api#automatic-escalation).
 ```bash
 curl "https://api.captern.app/<device_key>/Database%20Down/Primary%20Postgres%20unreachable"
 ```
