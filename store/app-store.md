@@ -1,6 +1,6 @@
 # Captern: App Store Connect metadata
 
-This is what is live in App Store Connect for version 1.0.0 (app ID 6847705899). Update it here when you change it there.
+App Store Connect metadata for version 1.0.1 (app ID 6847705899). Update it here when you change it there.
 
 ## App information
 
@@ -96,8 +96,12 @@ Why the app uses these features:
 The app does not use Critical Alerts, VoIP/PushKit or CallKit.
 ```
 
+## What's new in 1.0.1
+
+Mute a noisy source for 1, 8, or 24 hours while other alerts keep ringing. Open an incident to mute its group or caller, or use Settings to mute all alerts on this device. Muted pages stay in Incidents without acknowledging them or stopping team escalation.
+
 ## Screenshots
 
-Use the opaque PNGs in `store/screenshots/captern/iphone-6.9/` (1320 × 2868) and `store/screenshots/captern/ipad-13/` (2064 × 2752). The iPhone gallery shows alarm permissions, incident actions and a lock-screen test. The iPad image shows incident details. The test preview uses the relay’s actual ring-test page with a sample countdown.
+Use the opaque PNGs in `store/screenshots/captern/iphone-6.9/` (1320 × 2868) and `store/screenshots/captern/ipad-13/` (2064 × 2752). The iPhone gallery shows alarm permissions, incident actions and a lock-screen test. The iPad gallery shows incident details and the feed. Both galleries include a source-muting caption over an existing incident list capture. The test preview uses the relay’s actual ring-test page with a sample countdown.
 
 The original simulator JPEGs in `store/screenshots/app-store/` are source material. They include obsolete branding and URLs. See [the asset guide](BRAND.md) for regeneration and validation.
