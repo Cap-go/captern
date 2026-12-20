@@ -93,6 +93,7 @@ struct IntegrateView: View {
                     FieldRow(name: "title, body", detail: "What is wrong, shown on the lock screen")
                     FieldRow(name: "incident_id", detail: "Your ID for the incident, used for acknowledgement")
                     FieldRow(name: "ack_url", detail: "Called with a POST when someone acknowledges")
+                    FieldRow(name: "group", detail: "Stable name for muting one source, such as staging")
                     FieldRow(name: "caller", detail: "Name shown for call pages")
                     FieldRow(name: "url", detail: "Runbook or dashboard link on the incident screen")
                     Link(destination: URL(string: "https://captern.app/docs/integrations")!) {

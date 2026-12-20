@@ -29,7 +29,9 @@ object PageNotifier {
 
     /** Shows a page and returns the channel it was posted to. */
     fun show(context: Context, alert: RingOpsAlert): String =
-        if (alert.mode.rings) {
+        if ((context.applicationContext as app.capgo.ringops.RingOpsApplication).repository.getSettings().isMuted(alert)) {
+            "muted"
+        } else if (alert.mode.rings) {
             postRinging(context, alert, loud = true)
         } else {
             postNotification(context, alert)

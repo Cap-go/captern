@@ -105,6 +105,22 @@ const capternFields: [string, string, string][] = [
   </p>
   <Code lang="bash" code={v2Example} label="POST /push" />
 
+  <h2 id="mute-sources">Mute one source on your phone</h2>
+  <p>
+    Use a stable, case-sensitive <code>group</code> for each service or environment.
+    Direct pushes without a group use <code>caller</code> when available. In call mode
+    the caller defaults to the title. Untagged alerts without a caller have no individual mute.
+  </p>
+  <Code lang="bash" label="Label a staging alarm" code={`curl https://api.captern.app/push \\
+  -H 'Content-Type: application/json' \\
+  -d '{"device_key":"<device_key>","group":"staging","title":"API down","mode":"alarm"}'`} />
+  <p>
+    In app versions with mute controls, open an incident and tap <strong>Mute this source</strong>
+    for 1, 8 or 24 hours. <strong>Settings → Mute alerts</strong> lets you mute all sources or
+    unmute early. New matching pages, including critical alarms and calls, stay in Incidents
+    without ringing. Muting does not acknowledge the incident or stop team escalation.
+  </p>
+
   <h2 id="acknowledgement-callback">Optional acknowledgement callback</h2>
   <p>
     Add <code>ack_url</code> to a push to update your dashboard when someone taps

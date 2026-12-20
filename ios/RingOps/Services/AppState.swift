@@ -88,7 +88,7 @@ public final class AppState: ObservableObject {
             // Opened from the system alarm's "Open" button.
         } else if presentedIncident == nil,
                   let recent = alerts.first(where: {
-                      !$0.isAcknowledged && ($0.mode == .alarm || $0.mode == .call)
+                      !settings.isMuted($0) && !$0.isAcknowledged && ($0.mode == .alarm || $0.mode == .call)
                           && Date().timeIntervalSince($0.createdAt) < 300
                   }),
                   !autoOpenedIncidentIds.contains(recent.id) {
@@ -185,6 +185,8 @@ public final class AppState: ObservableObject {
             "title": alert.title,
             "body": alert.body,
         ]
+        content.userInfo["group"] = alert.group
+        content.userInfo["caller"] = alert.caller
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(seconds), repeats: false)
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: "snooze-\(alert.incidentId)", content: content, trigger: trigger)
@@ -229,7 +231,7 @@ public final class AppState: ObservableObject {
     /// If the extension could not schedule the system alarm, the app schedules it here,
     /// where AlarmKit authorization is known to apply.
     public func ensureAlarm(for alert: RingOpsAlert) async {
-        guard alert.mode == .alarm || alert.mode == .call else { return }
+        guard !settings.isMuted(alert), alert.mode == .alarm || alert.mode == .call else { return }
         let receivedAt = Date()
         if DeliveryReceipts.receipt(for: alert.incidentId)?.rangAsAlarm == true { return }
         let outcome = await AlarmKitCoordinator.scheduleAlarm(for: alert, delaySeconds: 1.0)

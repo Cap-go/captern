@@ -137,6 +137,7 @@ class AlertRepository(context: Context) {
                 putBoolean(KEY_ENCRYPTION_ENABLED, next.encryptionEnabled)
                 putString(KEY_ENCRYPTION_ALG, next.encryptionAlgorithm.name)
                 putString(KEY_ENCRYPTION_KEY, next.encryptionKey)
+                putString("muteDeadlines", JSONObject(next.mutes).toString())
                 putBoolean(KEY_READ_ALOUD, next.readAloudOnAcknowledge)
             }
             _settings.value = next
@@ -161,6 +162,10 @@ class AlertRepository(context: Context) {
             encryptionEnabled = prefs.getBoolean(KEY_ENCRYPTION_ENABLED, false),
             encryptionAlgorithm = alg,
             encryptionKey = prefs.getString(KEY_ENCRYPTION_KEY, "") ?: "",
+            mutes = JSONObject(prefs.getString("muteDeadlines", "{}") ?: "{}").let { json ->
+                json.keys().asSequence().associateWith { json.optLong(it) }
+                    .filterValues { it > System.currentTimeMillis() }
+            },
             readAloudOnAcknowledge = prefs.getBoolean(KEY_READ_ALOUD, true)
         )
     }
@@ -183,6 +188,7 @@ class AlertRepository(context: Context) {
                     level = AlertLevel.fromWire(o.optString("level")) ?: AlertLevel.ACTIVE,
                     volume = o.optDouble("volume", 1.0).toFloat(),
                     sound = o.optString("sound", "chime"),
+                    group = o.optStringOrNull("group"),
                     caller = o.optStringOrNull("caller"),
                     url = o.optStringOrNull("url"),
                     copyText = o.optStringOrNull("copyText"),
@@ -212,6 +218,7 @@ class AlertRepository(context: Context) {
                     put("level", a.level.wireValue)
                     put("volume", a.volume.toDouble())
                     put("sound", a.sound)
+                    put("group", a.group ?: JSONObject.NULL)
                     put("caller", a.caller ?: JSONObject.NULL)
                     put("url", a.url ?: JSONObject.NULL)
                     put("copyText", a.copyText ?: JSONObject.NULL)

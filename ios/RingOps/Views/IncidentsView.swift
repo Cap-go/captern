@@ -22,6 +22,21 @@ struct IncidentsView: View {
                     list
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let rules = appState.settings.mutes, !rules.isEmpty {
+                    TimelineView(.periodic(from: .now, by: 15)) { context in
+                        let active = rules.filter { $0.value > context.date }
+                        if !active.isEmpty {
+                            let scope = active[""] != nil ? "All alerts" : active.count == 1 ? "1 source" : "\(active.count) sources"
+                            Label("\(scope) muted · Manage in Settings", systemImage: "bell.slash.fill")
+                                .font(.footnote.weight(.medium))
+                                .padding(12)
+                                .frame(maxWidth: .infinity)
+                                .background(.orange.opacity(0.14))
+                        }
+                    }
+                }
+            }
             .navigationTitle("Incidents")
             .toolbar {
                 if !appState.alerts.isEmpty {
@@ -148,6 +163,9 @@ private struct IncidentRow: View {
                     Text(alert.createdAt, format: .relative(presentation: .named))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if let source = alert.muteSource {
+                    Text(source).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Text(alert.title)
                     .font(.headline)

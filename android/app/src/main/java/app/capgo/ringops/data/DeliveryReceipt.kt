@@ -47,6 +47,7 @@ data class DeliveryReceipt(
     /** One sentence for the incident screen. */
     val deliveredAs: String
         get() = when {
+            alarm == "muted" -> "Muted on this phone"
             !mode.rings -> "Notification"
             rangAsAlarm && fullScreenAllowed -> "Alarm on the lock screen. Rings when the phone is on silent."
             rangAsAlarm -> "Alarm as a banner. Allow full-screen alerts in Setup to show it on the lock screen."
@@ -56,6 +57,7 @@ data class DeliveryReceipt(
     /** Why an alarm or call page did not ring, with the fix. Null when it rang. */
     val problem: String?
         get() = when (alarm) {
+            "muted" -> "Muted on this phone."
             SKIPPED_NOTIFICATIONS_OFF -> "Notifications are off for Captern. Turn them on in Setup, then test again."
             SKIPPED_CHANNEL_OFF -> "The ${if (mode == AlertMode.CALL) "Call pages" else "Alarm pages"} notification category is off or silent. Turn it on in Setup, then test again."
             SKIPPED_VOLUME_ZERO -> "The alarm volume is at zero. Turn it up in Setup, then test again."
@@ -111,10 +113,10 @@ data class DeliveryReceipt(
             incidentId = alert.incidentId,
             source = source,
             mode = alert.mode,
-            alarm = alarmOutcome(alert.mode, readiness),
+            alarm = if (channel == "muted") "muted" else alarmOutcome(alert.mode, readiness),
             fullScreenAllowed = readiness.fullScreenAllowed,
             notificationsEnabled = readiness.notificationsEnabled,
-            sound = alert.sound,
+            sound = if (channel == "muted") "none" else alert.sound,
             channel = channel,
             os = os,
             receivedAtMs = receivedAtMs

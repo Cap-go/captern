@@ -181,6 +181,7 @@ object BarkPayloadParser {
             volume = normalizeVolume(merged["volume"]),
             sound = normalizeSound(merged["sound"], mode),
             caller = caller,
+            group = merged["group"],
             url = merged["url"]?.takeIf { it.isNotBlank() },
             copyText = merged["copy"]?.takeIf { it.isNotBlank() },
             autoCopy = isTruthy(merged["autoCopy"]),

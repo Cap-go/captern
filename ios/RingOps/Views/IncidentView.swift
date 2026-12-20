@@ -19,6 +19,7 @@ struct IncidentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
+                    MuteControls(alert: alert)
                     if !alert.body.isEmpty {
                         Text(alert.body)
                             .font(.body)
@@ -82,6 +83,7 @@ struct IncidentView: View {
         guard let receipt = DeliveryReceipts.receipt(for: alert.incidentId) else {
             return "Notification"
         }
+        if receipt.alarm == "muted" { return "Muted on this phone" }
         if receipt.rangAsAlarm {
             return "System alarm (rings through Silent mode)"
         }

@@ -11,6 +11,25 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BarkPayloadParserTest {
+    @Test
+    fun timedMutesIsolateGroupsAndCallers() {
+        val page = BarkPayloadParser.parseMap(mapOf("group" to " staging ", "caller" to "Grafana", "mode" to "alarm"))
+        val prod = page.copy(group = "production")
+        val caller = page.copy(group = null)
+        val anonymous = page.copy(group = " ", caller = null)
+        val settings = app.capgo.ringops.data.RingOpsSettings(mutes = mapOf(page.muteSource!! to 200L))
+        assertTrue(settings.isMuted(page, 100))
+        assertFalse(settings.isMuted(prod, 100))
+        assertFalse(settings.isMuted(caller, 100))
+        assertFalse(settings.isMuted(anonymous, 100))
+        assertFalse(settings.isMuted(page, 200))
+        val both = settings.copy(mutes = settings.mutes + ("" to 150L))
+        assertTrue(both.isMuted(anonymous, 100))
+        assertFalse(both.isMuted(prod, 150))
+        assertTrue(both.isMuted(page, 150))
+        assertTrue(settings.copy(mutes = mapOf(caller.muteSource!! to 300L)).isMuted(caller, 100))
+    }
+
 
     @Test
     fun infersModeAndLevelCorrectly() {

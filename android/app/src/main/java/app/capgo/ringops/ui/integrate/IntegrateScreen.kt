@@ -131,6 +131,7 @@ fun IntegrateScreen(state: AppState) {
                     "title, body" to "What is wrong, shown on the lock screen",
                     "incident_id" to "Your ID for the incident, used for acknowledgement",
                     "ack_url" to "Called with a POST when someone acknowledges",
+                    "group" to "Stable name for muting one source, such as staging",
                     "caller" to "Name shown for call pages",
                     "url" to "Runbook or dashboard link on the incident screen"
                 )

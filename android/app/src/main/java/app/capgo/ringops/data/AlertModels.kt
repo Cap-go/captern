@@ -48,6 +48,7 @@ data class RingOpsAlert(
     val volume: Float = 1.0f,
     val sound: String = "chime",
     val caller: String? = null,
+    val group: String? = null,
     val url: String? = null,
     val copyText: String? = null,
     val autoCopy: Boolean = false,
@@ -58,6 +59,10 @@ data class RingOpsAlert(
     val acknowledgedAtMs: Long? = null,
     val snoozedUntilMs: Long? = null
 ) {
+    val muteSource: String?
+        get() = group?.trim()?.takeIf { it.isNotEmpty() }?.let { "Group · $it" }
+            ?: caller?.trim()?.takeIf { it.isNotEmpty() }?.let { "Caller · $it" }
+
     val isAcknowledged: Boolean
         get() = acknowledgedAtMs != null
 
@@ -92,8 +97,12 @@ data class RingOpsSettings(
     val encryptionEnabled: Boolean = false,
     val encryptionAlgorithm: EncryptionAlgorithm = EncryptionAlgorithm.AES_CBC,
     val encryptionKey: String = "",
-    val readAloudOnAcknowledge: Boolean = true
+    val readAloudOnAcknowledge: Boolean = true,
+    val mutes: Map<String, Long> = emptyMap()
 ) {
+    fun isMuted(alert: RingOpsAlert, now: Long = System.currentTimeMillis()): Boolean =
+        (mutes[""] ?: 0L) > now || (alert.muteSource?.let { mutes[it] } ?: 0L) > now
+
     /** Server URL without trailing slashes or spaces. */
     val baseUrl: String
         get() = serverUrl.trim().trimEnd('/')

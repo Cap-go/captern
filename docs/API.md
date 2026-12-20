@@ -93,6 +93,12 @@ When `mode` is omitted:
 
 ---
 
+## Mute one infrastructure
+
+Give each environment a stable, case-sensitive `group`, for example `"group": "staging"` in a push or `/hook/<device_key>/openstatus?group=staging` for OpenStatus. Use a separate URL with `?group=production` for production. Webhooks otherwise share a group per platform. Direct pushes fall back to `caller` when no group is supplied. Call mode defaults the caller to the title.
+
+Open an incident and choose **Mute this source** for 1, 8 or 24 hours. Use **Settings → Mute alerts** to mute everything or unmute early. Muting applies to new pages on this phone, including critical alarms, and leaves them in Incidents. It does not acknowledge a page, invoke the callback or stop escalation.
+
 ## Optional acknowledgement callback
 
 Add `ack_url` to a push to update a dashboard when someone taps **Acknowledge** or **Answer**. Delivery, opening the page and snoozing leave it open. Omit the field to skip the per-incident callback.

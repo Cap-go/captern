@@ -14,6 +14,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    MuteControls(alert: nil)
+                } header: {
+                    Text("Mute alerts")
+                } footer: {
+                    Text("Muted pages stay in Incidents without ringing or acknowledging. Open an incident to mute its group or caller.")
+                }
+
+                Section {
                     TextField("https://api.captern.app", text: $serverDraft)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -117,5 +125,52 @@ struct SettingsView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return "\(version) (\(build))"
+    }
+}
+
+struct MuteControls: View {
+    @EnvironmentObject private var appState: AppState
+    let alert: RingOpsAlert?
+    @State private var choosing = false
+
+    var body: some View {
+        let source = alert?.muteSource
+        let key = source ?? ""
+        let label = alert == nil ? "Mute all alerts" : "Mute this source"
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            let active = (appState.settings.mutes ?? [:]).filter { $0.value > context.date }
+            VStack(alignment: .leading, spacing: 8) {
+                if let source { Text(source).font(.subheadline.weight(.medium)) }
+                if alert != nil && source == nil {
+                    Text("Set group or caller on a push to mute its source. Mute all alerts in Settings.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if active[key] == nil {
+                    Button { choosing = true } label: { Label(label, systemImage: "bell.slash") }
+                }
+                ForEach(active.keys.sorted(), id: \.self) { name in
+                    if let until = active[name], alert == nil || name.isEmpty || name == source {
+                        Text("\(name.isEmpty ? "All alerts" : name) muted until \(until.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.subheadline)
+                        Button("Unmute now") { change(name, hours: 0) }
+                    }
+                }
+            }
+            .buttonStyle(.borderless)
+        }
+        .confirmationDialog(label, isPresented: $choosing, titleVisibility: .visible) {
+            Button("1 hour") { change(key, hours: 1) }
+            Button("8 hours") { change(key, hours: 8) }
+            Button("24 hours") { change(key, hours: 24) }
+        } message: {
+            Text("Silence new pages on this phone, including critical alarms and calls. Other responders are unaffected.")
+        }
+    }
+
+    private func change(_ key: String, hours: Int) {
+        let now = Date()
+        var mutes = (appState.settings.mutes ?? [:]).filter { $0.value > now }
+        mutes[key] = hours == 0 ? nil : now.addingTimeInterval(Double(hours) * 3600)
+        appState.settings.mutes = mutes
+        appState.saveSettings()
     }
 }

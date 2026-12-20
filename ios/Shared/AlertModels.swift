@@ -58,6 +58,16 @@ public struct RingOpsAlert: Identifiable, Codable, Equatable, Sendable {
     public var acknowledgedAt: Date?
     public var snoozedUntil: Date?
 
+    public var muteSource: String? {
+        if let name = group?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            return "Group · \(name)"
+        }
+        if let name = caller?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            return "Caller · \(name)"
+        }
+        return nil
+    }
+
     public var isAcknowledged: Bool {
         acknowledgedAt != nil
     }
@@ -132,6 +142,15 @@ public struct RingOpsSettings: Codable, Equatable, Sendable {
     public var encryptionAlgorithm: EncryptionAlgorithm
     public var encryptionKey: String
     public var autoSpeakOnAnswer: Bool
+    // Optional so an upgrade still decodes settings written before mutes existed.
+    public var mutes: [String: Date]?
+
+    public func isMuted(_ alert: RingOpsAlert, at now: Date = Date()) -> Bool {
+        guard let mutes else { return false }
+        if let until = mutes[""], until > now { return true }
+        guard let key = alert.muteSource, let until = mutes[key] else { return false }
+        return until > now
+    }
 
     public init(
         serverURL: String = RingOpsConstants.defaultServerURL,

@@ -133,7 +133,7 @@ class RingingActivity : ComponentActivity() {
     }
 
     private fun unanswered(id: String): RingOpsAlert? =
-        app.repository.findAlert(id)?.takeIf { !it.isAcknowledged && !it.isSnoozed }
+        app.repository.findAlert(id)?.takeIf { !it.isAcknowledged && !it.isSnoozed && !app.repository.getSettings().isMuted(it) }
 
     /** After a page is answered, show another page this screen silenced, if any. */
     private fun showNextOrFinish() {

@@ -106,9 +106,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let userInfo = notification.request.content.userInfo
+        let alert = Self.parseAlert(notification.request.content.userInfo)
+        if SharedAlertStore.shared.loadSettings().isMuted(alert) {
+            Task { @MainActor in AppState.shared.ingest(alert) }
+            completionHandler([.list])
+            return
+        }
         Task { @MainActor in
-            let alert = Self.parseAlert(userInfo)
             if alert.mode == .alarm || alert.mode == .call {
                 AppState.shared.openIncident(alert)
                 await AppState.shared.ensureAlarm(for: alert)

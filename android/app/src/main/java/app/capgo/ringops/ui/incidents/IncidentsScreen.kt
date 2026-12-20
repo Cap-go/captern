@@ -1,5 +1,6 @@
 package app.capgo.ringops.ui.incidents
 
+import app.capgo.ringops.ui.components.activeMutes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +69,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun IncidentsScreen(state: AppState) {
     val alerts by state.alerts.collectAsStateWithLifecycle()
+    val settings by state.settings.collectAsStateWithLifecycle()
+    val active = activeMutes(settings.mutes)
+    val muteNotice = when {
+        "" in active -> "All alerts muted"
+        active.isEmpty() -> null
+        active.size == 1 -> "1 source muted"
+        else -> "${active.size} sources muted"
+    }
     var showTest by rememberSaveable { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -76,6 +85,7 @@ fun IncidentsScreen(state: AppState) {
 
     if (alerts.isEmpty()) {
         TabPage(title = "Incidents") {
+            if (muteNotice != null) item { SectionHeader("$muteNotice · Manage in Settings") }
             item { EmptyState(onTest = { showTest = true }) }
         }
     } else {
@@ -97,6 +107,7 @@ fun IncidentsScreen(state: AppState) {
                 }
             }
         ) {
+            if (muteNotice != null) item { SectionHeader("$muteNotice · Manage in Settings") }
             if (open.isNotEmpty()) {
                 item { SectionHeader("Open (${open.size})") }
                 items(open, key = { it.id }) { alert -> SwipeRow(state, alert) }
@@ -252,6 +263,10 @@ private fun IncidentRow(alert: RingOpsAlert, onClick: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
+                }
+                alert.muteSource?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(alert.title, style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)

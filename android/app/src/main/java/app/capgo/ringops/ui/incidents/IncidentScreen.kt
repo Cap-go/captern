@@ -1,5 +1,6 @@
 package app.capgo.ringops.ui.incidents
 
+import app.capgo.ringops.ui.components.MuteControls
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,6 +125,7 @@ fun IncidentScreen(state: AppState, idOrIncidentId: String) {
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Header(alert)
+            MuteControls(state, alert)
             if (alert.body.isNotBlank()) {
                 SelectionContainer { Text(alert.body, style = MaterialTheme.typography.bodyLarge) }
             }

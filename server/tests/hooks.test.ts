@@ -214,6 +214,9 @@ describe("monitoring webhook adapters", () => {
 
     const resolved = await parseHookEvent("openstatus", { ...openstatusError, status: "recovered" }, {});
     if (resolved.kind === "ignore") throw new Error("expected a resolution");
+    for (const event of [page, resolved]) {
+      expect(hookEventToPush(event, "openstatus", "key-1", { group: "staging" }).group).toBe("staging");
+    }
     const note = hookEventToPush(resolved, "openstatus", "key-1", { mode: "call", sound: "siren" });
     expect(note).toMatchObject({ mode: "notification", level: "active" });
     expect(note.id).toBeUndefined();

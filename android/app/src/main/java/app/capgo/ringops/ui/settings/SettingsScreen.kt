@@ -1,5 +1,6 @@
 package app.capgo.ringops.ui.settings
 
+import app.capgo.ringops.ui.components.MuteControls
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,11 @@ fun SettingsScreen(state: AppState) {
     val serverChanged = serverDraft.trim() != settings.serverUrl
 
     TabPage(title = "Settings") {
+        item {
+            SectionHeader("Mute alerts")
+            SectionCard { MuteControls(state) }
+            SectionFooter("Muted pages stay in Incidents without ringing or acknowledging. Open an incident to mute its group or caller.")
+        }
         item {
             SectionHeader("Relay server")
             SectionCard {

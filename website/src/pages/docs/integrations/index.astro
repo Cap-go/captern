@@ -13,6 +13,7 @@ const options: [string, string, string][] = [
   ["volume", "0 to 10", "Page volume."],
   ["repeat", "seconds", "How long a page rings. Defaults to 60."],
   ["snooze", "seconds", "Snooze interval. Defaults to 300."],
+  ["group", "string", "Source name for alerts and recoveries. Defaults to the platform name."],
   ["caller", "string", "Caller name shown in call mode."],
   ["ack_url", "URL", "Webhook that receives a POST when you acknowledge the page."],
   ["tts", "\"1\"", "Reads the page aloud when you answer it."],
@@ -79,6 +80,19 @@ const platforms: [string, string][] = [
     The relay answers <code>200</code> when the page was delivered, or when it deliberately ignored the event
     (a pending or maintenance state, for example). It answers <code>400</code> when no device key is registered
     and <code>502</code> when Apple or Google refused the push, so tools that retry failed webhooks will retry.
+  </p>
+
+  <h2 id="mute-sources">Keep staging and production separate</h2>
+  <p>
+    Give each infrastructure its own webhook URL. For example, use the same device key
+    in two OpenStatus integrations and change the <code>group</code> on each.
+  </p>
+  <Code code={`${hookUrl.replace("<platform>", "openstatus")}?group=staging`} label="Staging" />
+  <Code code={`${hookUrl.replace("<platform>", "openstatus")}?group=production`} label="Production" />
+  <p>
+    In app versions with mute controls, open a staging incident and tap <strong>Mute this source</strong>.
+    Production still rings. Without a group, all OpenStatus webhooks share the same source.
+    <a href="/docs/api#mute-sources">See how mutes work</a>.
   </p>
 
   <h2 id="options">Options</h2>

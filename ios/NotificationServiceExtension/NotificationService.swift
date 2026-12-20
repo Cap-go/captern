@@ -67,8 +67,13 @@ final class NotificationService: UNNotificationServiceExtension {
         if let tts = alert.tts { updatedUserInfo["tts"] = tts }
         mutableContent.userInfo = updatedUserInfo
 
+        let muted = settings.isMuted(alert)
+        if muted {
+            mutableContent.sound = nil
+            mutableContent.interruptionLevel = .passive
+        }
         let shouldLoop = alert.mode == .alarm || alert.mode == .call || BarkPayloadParser.isTruthy(userInfo["call"])
-        let soundFile = shouldLoop
+        let soundFile = muted ? "none" : shouldLoop
             ? AudioLooper.ensureLoopingSound(named: alert.sound)
             : "\(alert.sound).caf"
 
@@ -78,37 +83,40 @@ final class NotificationService: UNNotificationServiceExtension {
         UNUserNotificationCenter.current().getNotificationSettings { notifSettings in
             let soundName = UNNotificationSoundName(rawValue: soundFile)
 
-            switch alert.level {
-            case .critical:
-                if notifSettings.criticalAlertSetting == .enabled {
-                    mutableContent.interruptionLevel = .critical
-                    mutableContent.sound = UNNotificationSound.criticalSoundNamed(
-                        soundName,
-                        withAudioVolume: Float(max(0.1, alert.volume))
-                    )
-                } else {
-                    // Graceful degradation when Apple Critical Alerts entitlement isn't yet granted
+            if !muted {
+                switch alert.level {
+                case .critical:
+                    if notifSettings.criticalAlertSetting == .enabled {
+                        mutableContent.interruptionLevel = .critical
+                        mutableContent.sound = UNNotificationSound.criticalSoundNamed(
+                            soundName,
+                            withAudioVolume: Float(max(0.1, alert.volume))
+                        )
+                    } else {
+                        // Graceful degradation when Apple Critical Alerts entitlement isn't yet granted
+                        mutableContent.interruptionLevel = .timeSensitive
+                        mutableContent.sound = UNNotificationSound(named: soundName)
+                    }
+                case .timeSensitive:
                     mutableContent.interruptionLevel = .timeSensitive
                     mutableContent.sound = UNNotificationSound(named: soundName)
+                case .passive:
+                    mutableContent.interruptionLevel = .passive
+                    mutableContent.sound = UNNotificationSound(named: soundName)
+                case .active:
+                    mutableContent.interruptionLevel = .active
+                    mutableContent.sound = UNNotificationSound(named: soundName)
                 }
-            case .timeSensitive:
-                mutableContent.interruptionLevel = .timeSensitive
-                mutableContent.sound = UNNotificationSound(named: soundName)
-            case .passive:
-                mutableContent.interruptionLevel = .passive
-                mutableContent.sound = UNNotificationSound(named: soundName)
-            case .active:
-                mutableContent.interruptionLevel = .active
-                mutableContent.sound = UNNotificationSound(named: soundName)
             }
-
             let interruption = String(describing: mutableContent.interruptionLevel.rawValue)
             Task {
                 // Alarm and call pages also go through AlarmKit (iOS 26+): a system alarm is the only
                 // way, besides Apple's Critical Alerts entitlement, to ring through Silent mode.
                 // The notification keeps its own sound as a fallback in case the alarm cannot fire.
                 var alarmOutcome = "skipped: mode \(alert.mode.rawValue)"
-                if alert.mode == .alarm || alert.mode == .call {
+                if muted {
+                    alarmOutcome = "muted"
+                } else if alert.mode == .alarm || alert.mode == .call {
                     alarmOutcome = await AlarmKitCoordinator.scheduleAlarm(for: alert, delaySeconds: 1.0).summary
                 }
                 let receipt = DeliveryReceipt(

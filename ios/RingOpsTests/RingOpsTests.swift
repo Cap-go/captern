@@ -2,6 +2,28 @@ import XCTest
 @testable import RingOps
 
 final class RingOpsTests: XCTestCase {
+    func testTimedMutes() throws {
+        let now = Date(timeIntervalSince1970: 100)
+        let staging = RingOpsAlert(title: "DB", body: "", mode: .alarm, caller: "Grafana", group: " staging ")
+        let prod = RingOpsAlert(title: "DB", body: "", mode: .alarm, caller: "Grafana", group: "production")
+        let caller = RingOpsAlert(title: "Call", body: "", caller: "Grafana")
+        let anonymous = RingOpsAlert(title: "Page", body: "")
+        var settings = RingOpsSettings()
+        XCTAssertFalse(settings.isMuted(anonymous, at: now))
+        settings.mutes = [try XCTUnwrap(staging.muteSource): now.addingTimeInterval(60)]
+        XCTAssertTrue(settings.isMuted(staging, at: now))
+        XCTAssertFalse(settings.isMuted(prod, at: now))
+        XCTAssertFalse(settings.isMuted(caller, at: now))
+        XCTAssertFalse(settings.isMuted(staging, at: now.addingTimeInterval(60)))
+        settings.mutes?[""] = now.addingTimeInterval(10)
+        XCTAssertTrue(settings.isMuted(anonymous, at: now))
+        XCTAssertFalse(settings.isMuted(prod, at: now.addingTimeInterval(10)))
+        XCTAssertTrue(settings.isMuted(staging, at: now.addingTimeInterval(10)))
+        settings.mutes = [try XCTUnwrap(caller.muteSource): now.addingTimeInterval(60)]
+        XCTAssertTrue(settings.isMuted(caller, at: now))
+    }
+
+
     @MainActor func testPairingFormat() {
         let id = String(repeating: "ab", count: 32)
         XCTAssertEqual(PhonePairingView.pairingID("captern:pair:v1:" + id), id)
