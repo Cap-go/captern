@@ -645,14 +645,17 @@ kbd {
   isolation: isolate;
   min-height: max(764px, 53vw);
 }
+/* The lower 120 of 966 SVG units carry the sea into the logo row. */
 .landscape {
+  --scene-height: min(max(680px, 47.17vw), max(59vw, 585px));
   position: absolute;
-  inset: auto 0 0;
+  top: calc(100% - var(--scene-height));
   width: 100%;
-  height: min(max(680px, 47.17vw), max(59vw, 585px));
-  mask-image: linear-gradient(transparent, black 17%);
+  height: calc(var(--scene-height) * 966 / 846);
   object-fit: cover;
-  object-position: 72% bottom;
+  object-position: 72% top;
+  mask-image: linear-gradient(transparent, black 15%, black 87.6%, #0006 93%, transparent);
+  pointer-events: none;
   z-index: -1;
 }
 @media (min-width: 761px) {
@@ -738,16 +741,7 @@ kbd {
 
 .project-band {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   padding-block: clamp(42px, 5vw, 86px) 36px;
-  background: var(--bg);
-}
-
-.project-band .reflection {
-  top: -1px;
-  transform: scaleY(-1);
-  mask-image: linear-gradient(to top, black, #0006 6%, transparent 14%);
 }
 
 .project-band h2 {
@@ -821,7 +815,7 @@ kbd {
 
 @media (max-width: 1023px) {
   .hero-example, .hero-lead { max-width: 59vw; }
-  .landscape { object-position: 80% bottom; }
+  .landscape { object-position: 80% top; }
 }
 @media (max-width: 760px) {
   :root { --header-h: 72px; }
@@ -838,9 +832,8 @@ kbd {
   .example-line code { font-size: .76rem; padding-inline: 5px; line-height: 1.5; }
   .example-line button { padding-inline: 6px; font-size: .8rem; }
   .landscape {
-    height: clamp(312px, 78vw, 420px);
-    object-position: 87% bottom;
-    mask-image: linear-gradient(transparent, black 21%);
+    --scene-height: clamp(312px, 78vw, 420px);
+    object-position: 87% top;
   }
   .assurances .container { padding-block: 18px; }
   .assurances a {
@@ -1521,18 +1514,27 @@ body:not(.home) main {
 .home #team li::before { top: 7px; left: -5px; }
 .home .assurances { background: transparent; }
 .home .cta {
-  background: linear-gradient(var(--bg), transparent 40%),
+  --coast: url(/images/lighthouse.svg);
+  /* The lens is 291 units from the top of the 1860-unit-wide artwork. */
+  background: linear-gradient(var(--bg), transparent 28%),
     linear-gradient(90deg, #081a42 5%, #081a42e6 37%, transparent 80%),
-    url(/images/lighthouse.webp) center 72% / cover;
+    var(--coast) center calc(90px - 15.65vw) / cover no-repeat, var(--bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .cta { --coast: url(/images/lighthouse.svg#still); }
 }
 .home .cta p { color: #ebf3ff; }
+@media (min-width: 761px) and (max-width: 1023px) {
+  .home .cta-inner > div:first-child { max-width: 64vw; }
+}
 
 .site-footer { background: #04112f; border: 0; }
 @media (max-width: 760px) {
   .home .cta {
-    background: linear-gradient(var(--bg) 26%, transparent 78%),
-      url(/images/lighthouse.webp) 86% bottom / auto 310px no-repeat, var(--bg);
-    padding-bottom: 240px;
+    --coast-height: max(288px, 52vw);
+    background: linear-gradient(var(--bg) calc(100% - var(--coast-height)), transparent calc(100% - var(--coast-height) * .7)),
+      var(--coast) 86% bottom / auto var(--coast-height) no-repeat, var(--bg);
+    padding-bottom: calc(var(--coast-height) * .85);
   }
 }
 .home .cta-inner { grid-template-columns: 1fr; }

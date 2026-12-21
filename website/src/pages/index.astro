@@ -52,7 +52,10 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
 
 <BaseLayout title="Captern: on-call alarms for iPhone and Android">
   <section class="hero">
-    <img class="landscape" src="/images/lighthouse.webp" alt="" fetchpriority="high" />
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="/images/lighthouse.svg#still" />
+      <img class="landscape" src="/images/lighthouse.svg" alt="" fetchpriority="high" />
+    </picture>
     <div class="container hero-copy">
       <h1>On-call alerts that<br />wake you up.</h1>
       <p class="hero-lead">Turn a webhook into a ringing alarm on iPhone or Android. Page your own phone for free or escalate to your team.</p>
@@ -88,7 +91,6 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
   </script>
 
   <section class="project-band" aria-labelledby="projects-heading">
-    <img class="landscape reflection" src="/images/lighthouse.webp" alt="" />
     <div class="container">
       <h2 id="projects-heading">We use Captern for our own projects</h2>
       <ul class="project-logos">

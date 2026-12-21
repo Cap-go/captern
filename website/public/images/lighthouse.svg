@@ -1,0 +1,1155 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 1860 966" width="1860" height="966" focusable="false">
+  <title>Captern at dusk</title>
+  <style>
+    :root { --turn: 24s linear -2.3s infinite; }
+    /* The embedding page can select #still even when its motion preference
+       isn't forwarded to the image document. */
+    :root:target * { animation: none !important; }
+
+    .sweep { transform: rotate(-11deg); }
+    .beam-far { opacity: 0; }
+    .lantern-flare { opacity: .42; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .sweep { animation: beacon-turn var(--turn); }
+      .beam-near { animation: beacon-front var(--turn); }
+      .beam-far { animation: beacon-back var(--turn); }
+      .lantern-flare { animation: beacon-flare var(--turn); }
+      .dusk-high { animation: cloud-passage 480s linear infinite; }
+      .dusk-low { animation: cloud-passage 890s linear infinite; }
+      .tufts { animation: rustle 8s ease-in-out var(--breeze) infinite; }
+      .tufts.middle { animation-delay: calc(var(--breeze) + .28s); }
+      .tufts.lower { animation-delay: calc(var(--breeze) + .65s); }
+      .wave { animation: swell var(--cycle) linear var(--phase) infinite; }
+      .wave .foam { animation: spill var(--cycle) ease-in-out var(--phase) infinite; }
+      .ripple { animation: riffle 4.7s ease-in-out infinite; }
+      .incoming { animation: shoreward 5s ease-in-out var(--delay) infinite; }
+      .glint { animation: refraction 5.2s ease-in-out infinite; }
+      .reflected-light { animation: lantern-pass var(--turn); }
+      .surf { animation: break-wave 5s ease-in-out var(--delay) infinite; }
+      .spray { animation: sea-spray 5s ease-in-out var(--delay) infinite; }
+      .wash { animation: foam-wash 5s ease-out var(--delay) infinite; }
+    }
+
+    /* Project a horizontal orbit onto the sky. The beam shortens and widens
+       toward the viewer at 25%, then disappears behind the tower at 75%. */
+    @keyframes beacon-turn {
+      0%     { transform: rotate(0deg) scale(1,1); }
+      8.33%  { transform: rotate(-9deg) scale(1.02,1.16); }
+      12.5%  { transform: rotate(-15deg) scale(.91,1.25); }
+      16.67% { transform: rotate(-25deg) scale(.73,1.32); }
+      20.83% { transform: rotate(-46deg) scale(.51,1.37); }
+      25%    { transform: rotate(-90deg) scale(.38,1.39); }
+      29.17% { transform: rotate(-134deg) scale(.51,1.37); }
+      33.33% { transform: rotate(-155deg) scale(.73,1.32); }
+      37.5%  { transform: rotate(-165deg) scale(.91,1.25); }
+      41.67% { transform: rotate(-171deg) scale(1.02,1.16); }
+      50%    { transform: rotate(-180deg) scale(1,1); }
+      58.33% { transform: rotate(-189deg) scale(.77,.88); }
+      62.5%  { transform: rotate(-195deg) scale(.61,.83); }
+      66.67% { transform: rotate(-205deg) scale(.45,.8); }
+      70.83% { transform: rotate(-226deg) scale(.29,.79); }
+      75%    { transform: rotate(-270deg) scale(.22,.78); }
+      79.17% { transform: rotate(-314deg) scale(.29,.79); }
+      83.33% { transform: rotate(-335deg) scale(.45,.8); }
+      87.5%  { transform: rotate(-345deg) scale(.61,.83); }
+      91.67% { transform: rotate(-351deg) scale(.77,.88); }
+      100%   { transform: rotate(-360deg) scale(1,1); }
+    }
+    @keyframes beacon-front {
+      0%, 50%, 100% { opacity: .46; }
+      3%, 47% { opacity: 1; }
+      22%, 28% { opacity: .94; }
+      25% { opacity: .48; }
+      53%, 97% { opacity: 0; }
+    }
+    @keyframes beacon-back {
+      0%, 50%, 100% { opacity: .54; }
+      3%, 47%, 72%, 78% { opacity: 0; }
+      53%, 97% { opacity: .82; }
+    }
+    @keyframes beacon-flare {
+      0%, 50%, 100% { opacity: .33; }
+      20%, 30% { opacity: .5; }
+      24%, 26% { opacity: .9; }
+      25% { opacity: 1; }
+      70%, 80% { opacity: .12; }
+    }
+
+    @keyframes cloud-passage { to { transform: translateX(1860px); } }
+
+    /* Just the outermost needles stir, with a pause between breezes. */
+    @keyframes rustle {
+      0%, 6%, 39%, 53%, 82%, 100% { transform: translate(0,0); }
+      15% { transform: translate(1.5px,-1px); }
+      20% { transform: translate(.6px,.65px); }
+      26% { transform: translate(1.3px,-.65px); }
+      32% { transform: translate(.5px,.35px); }
+      61% { transform: translate(1px,-.65px); }
+      67% { transform: translate(.4px,.45px); }
+      72% { transform: translate(.75px,-.3px); }
+    }
+
+    /* Local coordinates are centred on the waterline of each crest. A low
+       ridge steepens, spills over its face and spreads into the foreground. */
+    .foam { opacity: .48; }
+    @keyframes swell {
+      0% { transform: translateY(-17px) scale(.8,.22); opacity: 0; }
+      18% { transform: translateY(-13px) scale(.87,.53); opacity: .63; }
+      35% { transform: translateY(-8px) scale(.94,.93); opacity: .94; }
+      48% { transform: translateY(-3px) scale(.98,1.05); opacity: 1; }
+      60% { transform: translateY(2px) scale(1.02,.92); opacity: 1; }
+      76% { transform: translateY(11px) scale(1.09,.57); opacity: .84; }
+      90% { transform: translateY(20px) scale(1.16,.33); opacity: .37; }
+      100% { transform: translateY(28px) scale(1.2,.26); opacity: 0; }
+    }
+    @keyframes spill {
+      0%, 27% { transform: translateY(0) scaleX(.85); opacity: 0; }
+      49% { transform: translateY(0) scaleX(1); opacity: .81; }
+      62% { transform: translateY(3px) scaleX(1.06); opacity: .93; }
+      83% { transform: translateY(9px) scaleX(1.26); opacity: .35; }
+      96%, 100% { transform: translateY(18px) scaleX(1.41); opacity: 0; }
+    }
+    @keyframes riffle {
+      0%, 100% { transform: translateY(-1px); opacity: .12; }
+      45% { transform: translateY(1.5px); opacity: .91; }
+      77% { transform: translateY(.5px); opacity: .33; }
+    }
+    /* The leading edge reaches the rock just before the spray peaks. */
+    @keyframes shoreward {
+      0% { transform: translateY(11px) scale(1.07,.6); opacity: .56; }
+      24% { transform: translateY(0) scale(.9,1.1); opacity: .86; }
+      33%, 64% { opacity: 0; }
+      64% { transform: translateY(26px) scale(1.18,.4); }
+      100% { transform: translateY(11px) scale(1.07,.6); opacity: .56; }
+    }
+    @keyframes refraction {
+      0%, 100% { transform: scaleX(.82) translateY(-1px); opacity: .46; }
+      36% { transform: scaleX(1.04) translateY(1px); opacity: 1; }
+      72% { transform: scaleX(.65) translateY(2px); opacity: .18; }
+    }
+    @keyframes lantern-pass {
+      0%, 50%, 100% { opacity: .83; }
+      24%, 26% { opacity: 1; }
+      75% { opacity: .37; }
+    }
+
+    @keyframes break-wave {
+      0%, 100% { transform: scale(1.2,.38); opacity: .62; }
+      30% { transform: scale(.88,1.1); opacity: 1; }
+      57% { transform: scale(1.07,.65); opacity: .85; }
+    }
+    @keyframes sea-spray {
+      0%, 16% { transform: translate(-8px,20px); opacity: 0; }
+      32% { transform: translate(2px,-3px); opacity: 1; }
+      53%, 100% { transform: translate(21px,10px); opacity: 0; }
+    }
+    @keyframes foam-wash {
+      0%, 28% { transform: scaleX(.3); opacity: 0; }
+      48% { opacity: .85; }
+      100% { transform: translate(-15px,4px) scaleX(1.15); opacity: 0; }
+    }
+  </style>
+
+  <!-- The beam is drawn behind and in front of the lantern on successive half-turns. -->
+  <defs>
+    <linearGradient id="lantern-gold">
+      <stop stop-color="#fffdd5"/>
+      <stop offset=".08" stop-color="#ffdb83" stop-opacity=".85"/>
+      <stop offset=".33" stop-color="#ffbb6c" stop-opacity=".47"/>
+      <stop offset=".7" stop-color="#ffc282" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ffdda5" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lantern-halo">
+      <stop stop-color="#fff9cc"/>
+      <stop offset=".14" stop-color="#ffcd5e" stop-opacity=".78"/>
+      <stop offset=".41" stop-color="#ff8744" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#fa5d25" stop-opacity="0"/>
+    </radialGradient>
+    <g id="lantern-beam" fill="url(#lantern-gold)">
+      <path opacity="0.24" d="M0 -5L1060 -24v48L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -38v76L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -52v104L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -66v132L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -80v160L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -94v188L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -108v216L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -122v244L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -136v272L0 5Z"/>
+      <path opacity="0.105" d="M0 -5L1060 -150v300L0 5Z"/>
+      <path opacity=".32" d="M0 -1L920 -56V-48L0 2ZM0 0L850 18V23Z"/>
+    </g>
+  </defs>
+
+  <!-- Sunset, drifting clouds and distant islands -->
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#123583"/>
+      <stop offset=".48" stop-color="#16398b"/>
+      <stop offset=".71" stop-color="#24479e"/>
+      <stop offset=".84" stop-color="#6368bf"/>
+      <stop offset=".94" stop-color="#d282a6"/>
+      <stop offset="1" stop-color="#ffac7a"/>
+    </linearGradient>
+    <radialGradient id="dusk-afterglow">
+      <stop stop-color="#fff5a8"/>
+      <stop offset=".28" stop-color="#ffae7a" stop-opacity=".85"/>
+      <stop offset=".71" stop-color="#ff8187" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#fa4674" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dusk-vapor" x2="0" y2="1">
+      <stop stop-color="#f8c3d2"/>
+      <stop offset=".46" stop-color="#ad99d8"/>
+      <stop offset="1" stop-color="#777bc8"/>
+    </linearGradient>
+    <linearGradient id="dusk-edge" x2="0" y2="1">
+      <stop stop-color="#ffce91"/>
+      <stop offset=".52" stop-color="#ff997e"/>
+      <stop offset="1" stop-color="#c475a7"/>
+    </linearGradient>
+    <pattern id="dusk-grain" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#cfa8ed" opacity=".19"/>
+    </pattern>
+    <linearGradient id="dusk-twilight" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".56" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".18"/>
+    </linearGradient>
+    <mask id="dusk-haze">
+      <path fill="url(#dusk-twilight)" d="M0 386H1860V713H0Z"/>
+    </mask>
+    <g id="dusk-wisp">
+      <path fill="url(#dusk-vapor)" d="M0 0h17v-3h28v-4h14v-3h11v-6h23v-5h12v-4h30v5h13v6h18v2h26v5h-9v3h39v4h34v3H93v-2H38v2H0Z"/>
+      <path fill="#6268b6" d="M14 0h45v-5h18v-4h17v4h11v-5h26v-5h14v7h20v4h21v4h25v3H58v-2Z"/>
+      <path fill="#ffb5a2" d="M36 3h91v2H36zM159-1h43v2h-43zM211 5h25v2h-25zM86 10h87v2H86Z"/>
+    </g>
+    <g id="dusk-cumulus">
+      <path fill="url(#dusk-edge)" d="M0 0h21v-4h31v-5h12v-5h12v-5h19v3h12v-7h16v-7h12v-6h11v-6h28v4h9v8h13v3h10v9h21v4h37v5h27v4h26v4h-65v4H29v-2H0Z"/>
+      <path fill="#a177b5" d="M44 0h30v-6h18v-6h16v4h24v-8h8v-5h18v-5h12v-7h11v8h14v4h9v7h-16v4h53v4h24v6h-46v3H74Z"/>
+      <path fill="#7169b8" d="M88 0h28v-5h33v-7h14v3h9v4h14v-3h15v5h47v-4h22v3h22v5H149v4H88Z"/>
+      <path fill="#ffbf86" d="M4 3h83v3H4ZM68-12h14v3H68ZM142-37h12v-3h16v3h-10v4h-18ZM104-2h22v3h-22ZM181-14h20v2h-20ZM145 6h56v3h-56Z"/>
+      <path fill="#9567a1" d="M38 10h87v3H38ZM227 4h50v3h-50ZM182 15h73v2h-73Z"/>
+    </g>
+    <g id="dusk-high-clouds" opacity=".67">
+      <use href="#dusk-wisp" transform="translate(-65 576) scale(1.46 1.5)"/>
+      <use href="#dusk-wisp" transform="translate(178 598) scale(.96 .74)"/>
+      <use href="#dusk-wisp" transform="translate(659 585) scale(.85 .88)"/>
+      <use href="#dusk-wisp" transform="translate(1012 591) scale(1.13 .8)"/>
+      <use href="#dusk-wisp" transform="translate(1517 526) scale(.96 .76)"/>
+      <use href="#dusk-wisp" transform="translate(1309 564) scale(.57 .33)"/>
+      <path fill="#c0afe0" opacity=".82" d="M2 588h120v3H2zM344 588h81v2h-81zM566 577h44v2h-44zM845 586h39v2h-39zM945 603h67v2h-67zM1042 569h86v2h-86zM1575 493h68v3h-68z"/>
+    </g>
+    <g id="dusk-low-clouds">
+      <use href="#dusk-cumulus" transform="translate(2 640) scale(.67 .57)"/>
+      <use href="#dusk-cumulus" transform="translate(322 653) scale(.72 .64)"/>
+      <use href="#dusk-wisp" transform="translate(492 624) scale(.93 .68)" opacity=".8"/>
+      <use href="#dusk-cumulus" transform="translate(752 631) scale(.99 .83)"/>
+      <use href="#dusk-cumulus" transform="translate(990 660) scale(.77 .5)"/>
+      <use href="#dusk-wisp" transform="translate(1306 614) scale(.86 .8)"/>
+      <use href="#dusk-cumulus" transform="translate(1520 640) scale(.87 .97)"/>
+      <path fill="#bd79ad" d="M0 661h221v4H0zM46 653h88v4H46zM244 645h61v3h-61zM496 660h85v-6h40v-4h18v-5h20v4h13v5h58v4h-48v3H496zM780 646h109v4H780zM860 658h177v4H860z"/>
+      <path fill="#ffd28f" opacity=".84" d="M71 667h105v2H71zM193 637h67v2h-67zM248 668h83v3h-83zM510 662h127v2H510zM643 646h24v2h-24zM723 655h95v2h-95zM681 634h60v2h-60zM905 642h84v2h-84zM1160 634h47v3h-47z"/>
+    </g>
+    <path id="dusk-isle" d="M0 0v-4h25v-6h19v-5h13v-5h26v-3h15v-5h14v-6h15v-4h21v3h14v-5h12v-6h24v4h13v6h18v3h12v6h12v5h20v3h19v6h12v5h16v6h10v4Z"/>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0H1860V716H0Z"/>
+  <ellipse cx="751" cy="729" rx="783" ry="192" fill="url(#dusk-afterglow)"/>
+  <path fill="url(#dusk-grain)" mask="url(#dusk-haze)" d="M0 386H1860V713H0Z"/>
+  <g fill="#fff5c9">
+    <path transform="translate(834 329) scale(0.25)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1163 224) scale(0.325)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1248 302) scale(1)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1096 423) scale(0.4)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1315 233) scale(1.05)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1657 207) scale(0.425)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1698 324) scale(1)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1772 143) scale(0.375)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1519 132) scale(0.275)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(970 185) scale(0.25)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1357 382) scale(0.45)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1812 280) scale(0.275)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1012 379) scale(0.55)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1137 339) scale(0.325)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(858 223) scale(0.3)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1050 272) scale(0.35)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+    <path transform="translate(1234 172) scale(0.275)" d="M-1-5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>
+  </g>
+  <g class="dusk-high">
+    <use href="#dusk-high-clouds" x="-1860"/>
+    <use href="#dusk-high-clouds"/>
+    <use href="#dusk-high-clouds" x="1860"/>
+  </g>
+  <g class="dusk-low">
+    <use href="#dusk-low-clouds" x="-1860"/>
+    <use href="#dusk-low-clouds"/>
+  </g>
+  <path fill="#c67095" opacity=".5" d="M0 675h147v3H0zM275 680h156v2H275zM446 670h192v3H446zM762 679h228v3H762zM864 671h60v3h-60zM1040 677h83v2h-83z"/>
+  <g fill="#92669f" opacity=".66">
+    <use href="#dusk-isle" transform="translate(-144 714) scale(1.26 .5)"/>
+    <use href="#dusk-isle" transform="translate(223 714) scale(.93 .42)"/>
+    <use href="#dusk-isle" transform="translate(797 714) scale(1.47 .69)"/>
+  </g>
+  <g fill="#303e86">
+    <use href="#dusk-isle" transform="translate(43 714)"/>
+    <use href="#dusk-isle" transform="translate(393 714) scale(.3 .27)"/>
+    <use href="#dusk-isle" transform="translate(595 714) scale(.73 .56)"/>
+    <use href="#dusk-isle" transform="translate(866 714) scale(.77 .65)"/>
+  </g>
+  <g transform="translate(1455 291)">
+    <g class="beam-far">
+      <use class="sweep" href="#lantern-beam"/>
+    </g>
+    <circle r="134" fill="url(#lantern-halo)" opacity=".55"/>
+  </g>
+
+  <!-- Open sea -->
+  <defs>
+    <linearGradient id="sea-horizon" x2="0" y2="1">
+      <stop stop-color="#ffb38a"/>
+      <stop offset=".012" stop-color="#8f79ab"/>
+      <stop offset=".048" stop-color="#30498f"/>
+      <stop offset=".12" stop-color="#1b357a"/>
+      <stop offset=".25" stop-color="#102966"/>
+      <stop offset=".45" stop-color="#0e2152"/>
+      <stop offset=".71" stop-color="#091a44"/>
+      <stop offset="1" stop-color="#071737"/>
+    </linearGradient>
+    <linearGradient id="sea-shimmer">
+      <stop stop-color="#ee7236" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#ff8d48" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#fff5a9"/>
+      <stop offset=".74" stop-color="#ffae4c" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ea452e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wave-face" x2="0" y2="1">
+      <stop stop-color="#4562ac"/>
+      <stop offset=".15" stop-color="#193775"/>
+      <stop offset=".6" stop-color="#04123b" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#020e2e" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="sea-glow">
+      <stop stop-color="#ffba58" stop-opacity=".65"/>
+      <stop offset=".5" stop-color="#ff713c" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#fe623f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="sea-ripples" width="399" height="33" patternUnits="userSpaceOnUse">
+      <path d="M22 1h39m-20 21h82m28-16h64m88 11h29m8-11h55m-169 8h34M3 16h15m150 6h12m23 9h43m-147-23h13m251 17h12" stroke="#738fe0" stroke-width="2" opacity=".39"/>
+      <path d="M9 10h52m56 2h45m94-7h34m-82 14h58m49 4h41m-237 6h35m196-15h45M40 28h39" stroke="#071a4f" stroke-width="4" opacity=".71"/>
+    </pattern>
+
+    <!-- Wave faces and the foam above them share a local origin. -->
+    <g id="long-wave">
+      <path d="M-166 2h30v-2h31v-2h19v-2h21v-2h13v-3h12v-2h10v-3h11v-2h14v-2h27v2h11v2h6v-2h8v3h15v3h11v2h26v3h14v2h39v2h18v2h-49v3h-21v3h-22v2h-19v4H-61v-2h-26v-4h-19v-3h-32v-3h-28Z" fill="url(#wave-face)"/>
+      <path d="M-155 2h20V0h29v-2h18m8-2h14v-2h11m3-2h13v-3h10v-3h10v-2h14v-2h27v2h11v2h7v-2h6v3h16v3h10m3 2h13m8 0h8v3h9m8 2h31m6 2h19" stroke="#6986cb" stroke-width="2.5" opacity=".69" fill="none"/>
+      <path d="M-92 4h26m20-6h22m32-5h32m8 4h11m6 3h16M-114 10h47m8 0h26m14-4h52m37 5h31" stroke="#071640" stroke-width="4" opacity=".72"/>
+      <path d="M-63-2h14m14-5h13m26-3h9m29 4h19m37 4h16m-56 4h10M-140 6h17" stroke="#4a69ad" stroke-width="2"/>
+    </g>
+    <path id="long-foam" stroke="#a2c3ff" stroke-width="3" d="M-49-9h9m4-2h8m-4-3h10m4-2h6m4-2h12m4 0h15v2h7m-13 3h4m12 0h5m5-2h4v2h10m6 4h7M-22-9h6m45 0h9"/>
+    <g id="short-wave">
+      <path fill="url(#wave-face)" d="M-136 1h25v-2h22v-3h14v-2h12v2h14v-3h9v-2h8v-3h8v-3h4v-3h9v-3h18v3h20v2h9v2h9v3h11v3h17v-2h9v3h10v2h14v2h18v2h26v3h-39v3H72v3H52v3H18v2H-49v-3h-19v-3h-13v-3h-36v-3h-19Z"/>
+      <path d="M-134 1h21m8-2h16v-3h14v-2h12v2h9m4-2h9v-3h8v-3h8v-3h5v-3h9v-3h17v3h19v2h10v2h11v3h10v3h17v-2h8v3h10m5 2h9v2h18m7 2h15" stroke="#7894d5" stroke-width="2.5" opacity=".6" fill="none"/>
+      <path d="M-60 2h19m10-4h16m17-6h16m8 3h20m10 3h13m12 4h28M-102 6h47m30 7h64m19-4h20" stroke="#05123b" opacity=".73" stroke-width="4"/>
+      <path d="M-55-1h7m18-6h9m6-4h9m15-3h9m16 6h13m18 4h12M-121 7h15m78-4h9m5 0h14" stroke="#5576bb" stroke-width="2"/>
+    </g>
+    <path id="short-foam" stroke="#b0ccff" stroke-width="3" d="M-37-9h7m4-6h6v-3h6m2-3h5m4 0h10v3h12m4 0h5m4 3h10m6 4h7m19 2h7M-20-11h4m7-5h6m24 3h5m6 3h4"/>
+    <g id="low-wave">
+      <path fill="url(#wave-face)" opacity=".8" d="M-156-2h23v-2h27v-3h23v2h20v-3h16v-3h8v-3h34v3h9v3h15v-2h16v-3h21v2h10v2h27v2h8v3h24v3h38v3h-54v4h-28v3h-39v4H-62v-2h-22v-3h-42v-4h-30Z"/>
+      <path d="M-154-2h21v-2h26v-3h23m7 2h14v-3h17v-3h8v-3h32v3h10v3h11m11-2h9v-3h20v2h12v2h18m7 0h2v2h7v3h24m12 3h24" stroke="#6484cd" stroke-width="2.5" opacity=".6" fill="none"/>
+      <path d="M-83 2h33m17-6h25m12 4h19m6-4h22m18 3h28M-143 6h24m42 3h84m43 2h59" stroke="#031338" stroke-width="4" opacity=".78"/>
+      <path d="M-61-4h11m15-3h12m10-1h9m39 1h13m46 4h12M-119 3h15m121 1h16" stroke="#4d6db4" stroke-width="2"/>
+    </g>
+    <path id="low-foam" stroke="#93b9ff" stroke-width="3" d="M-107-7h13m34-1h9m6-3h7v-3h12m9 0h11m4 3h5m9 3h5m9-2h7m6-3h5m4 0h8m6 2h4m6 2h17M-46-5h5m41 1h7m40-4h6"/>
+    <g id="incoming-foam">
+      <path d="M-111 2h46v-2h25v-2h17v-2h37v2h27v2h15m8 0h18v2h29" stroke="#819de0" fill="none" stroke-width="3"/>
+      <path d="M-61 0h13m7-2h10m5-2h22m9 0h6m13 2h12m9 2h7" stroke="#c7d7fd" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#sea-horizon)" d="M0 713H1860V966H0Z"/>
+  <path stroke="#354084" stroke-width="3" d="M0 714H1860M49 718h295m55 0h94m115 0h212m45 0h122M100 722h191m356 0h131"/>
+
+  <path fill="url(#sea-ripples)" opacity=".53" d="M0 718H1860V963H0Z"/>
+  <g fill="none" stroke="#b0b7ec" stroke-width="2" opacity=".53">
+    <path d="M0 723h38m13 0h64m11 1h17m71 1h51m8-4h39m21 0h9m54-1h74m21 6h59m7-1h15m64 0h42m9-3h75m28 0h20m93 2h17m9-3h40" opacity=".64"/>
+    <path class="ripple" d="M14 731h41m5 0h22m81-3h18m21 0h38m23 4h9m38-2h72m9 0h7m41-2h26m7 0h18m73-6h41m82 8h31m26-2h15m46 3h15m11 0h24m40-1h12m36-3h37"/>
+    <path class="ripple" style="animation-delay:-2.2s" d="M48 726h17m37-4h7m27 6h33m62-6h22m92 3h31m76 1h49m114-3h12m2 0h6m34 1h30m51 0h12m42-2h36m8 0h16m17 3h53"/>
+  </g>
+  <g>
+    <g transform="translate(1026 734)"><use class="incoming" href="#incoming-foam" style="--delay:0s"/></g>
+    <g transform="translate(1136 737)"><use class="incoming" href="#incoming-foam" style="--delay:-1.77s"/></g>
+    <g transform="translate(1328 739)"><use class="incoming" href="#incoming-foam" style="--delay:-3.54s"/></g>
+    <g transform="translate(1542 738)"><use class="incoming" href="#incoming-foam" style="--delay:-5.31s"/></g>
+    <g transform="translate(1793 741)"><use class="incoming" href="#incoming-foam" style="--delay:-7.08s"/></g>
+  </g>
+  <!-- Short reflections form between the swells, each at a fixed longitude. -->
+  <g stroke="#7ea1ef" opacity=".54" stroke-width="2">
+    <path class="ripple" style="animation-delay:-.43s; animation-duration:3.5s" d="M22 759h18m5 0h8M164 741h13m7 0h27M285 784h33m-16 4h9M437 756h12m4 0h22M646 780h15M842 804h39m7 0h9M972 767h20M1123 816h11m7 0h19M1316 779h26m3 0h6M1577 761h19M1695 822h22m8 0h11M1817 778h15"/>
+    <path class="ripple" style="animation-delay:-1.55s" d="M17 786h33M114 817h25m13 0h7M249 749h17m4 0h5M363 775h10m3 0h18M479 812h28M560 754h16m5 0h8M706 787h19m11 1h9M817 745h11M999 787h31m11-1h12M1175 763h18m4 0h9M1250 809h28m5 0h6M1560 787h23M1667 762h27M1712 850h34m16 0h9M1748 794h25"/>
+    <path class="ripple" style="animation-delay:-3.24s; animation-duration:4.3s" d="M109 771h12m6 0h17M219 806h33m-14 3h7M307 758h21M519 830h44m10 0h13M723 765h17m7 0h5M891 779h26m3 1h7M1008 806h26m8-1h12M1166 788h24m9 0h18M1271 750h17M1398 813h25M1620 797h17m8 0h11M1728 780h21M1814 855h34"/>
+    <path class="ripple" style="animation-delay:-2.7s; animation-duration:5.7s" stroke-width="3" d="M-19 852h72m21 0h17M227 870h18m6 0h60M375 817h18m6 0h9M511 868h33m5 0h19M716 814h37m9-1h11M829 845h46m9 0h16M928 883h38m7 0h26M1096 856h44m11 0h7M1165 870h24M1289 822h38M1596 841h27m9 0h29M1717 882h48m13 0h18M1804 817h18"/>
+  </g>
+
+  <!-- Scale increases with depth. Each row has its own mix of phases. -->
+  <g>
+    <g opacity="0.64">
+      <g transform="translate(15 729) scale(0.64 0.26)">
+        <g class="wave" style="--cycle:7.1s; --phase:-2.1s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(169 730) scale(-0.72 0.29)">
+        <g class="wave" style="--cycle:5.9s; --phase:-4.7s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(353 732) scale(0.74 0.28)">
+        <g class="wave" style="--cycle:6.6s; --phase:-0.45s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(483 729) scale(0.56 0.27)">
+        <g class="wave" style="--cycle:7.3s; --phase:-3.8s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(648 731) scale(-0.77 0.27)">
+        <g class="wave" style="--cycle:5.6s; --phase:-5.25s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(824 731) scale(0.75 0.3)">
+        <g class="wave" style="--cycle:7.1s; --phase:-2.1s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(959 730) scale(0.53 0.27)">
+        <g class="wave" style="--cycle:6.6s; --phase:-6.1s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.74">
+      <g transform="translate(54 743) scale(-0.71 0.41)">
+        <g class="wave" style="--cycle:5.7s; --phase:-5.1s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(236 743) scale(0.87 0.39)">
+        <g class="wave" style="--cycle:6.6s; --phase:-2.2s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(409 742) scale(0.74 0.38)">
+        <g class="wave" style="--cycle:6.2s; --phase:-4.1s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(591 741) scale(-0.81 0.42)">
+        <g class="wave" style="--cycle:7.2s; --phase:-0.62s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(743 742) scale(0.65 0.43)">
+        <g class="wave" style="--cycle:6.7s; --phase:-3.66s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(937 742) scale(0.84 0.38)">
+        <g class="wave" style="--cycle:6.5s; --phase:-2.3s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.81">
+      <g transform="translate(-9 761) scale(0.82 0.59)">
+        <g class="wave" style="--cycle:6.7s; --phase:-3.1s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(146 758) scale(0.85 0.58)">
+        <g class="wave" style="--cycle:6.4s; --phase:-0.61s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(344 761) scale(-0.78 0.52)">
+        <g class="wave" style="--cycle:6s; --phase:-5.56s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(486 757) scale(0.84 0.62)">
+        <g class="wave" style="--cycle:5.9s; --phase:-2s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(670 758) scale(1 0.59)">
+        <g class="wave" style="--cycle:7.1s; --phase:-4.22s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(863 759) scale(-0.74 0.61)">
+        <g class="wave" style="--cycle:6.6s; --phase:-5.77s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1027 762) scale(0.76 0.53)">
+        <g class="wave" style="--cycle:6.2s; --phase:-3.31s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1205 765) scale(-0.78 0.46)">
+        <g class="wave" style="--cycle:6.8s; --phase:-1.67s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1357 764) scale(0.81 0.56)">
+        <g class="wave" style="--cycle:6.6s; --phase:-5.96s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1550 765) scale(0.78 0.56)">
+        <g class="wave" style="--cycle:5.7s; --phase:-2.4s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1706 766) scale(-0.66 0.47)">
+        <g class="wave" style="--cycle:6.3s; --phase:-0.51s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1849 761) scale(0.84 0.49)">
+        <g class="wave" style="--cycle:6.4s; --phase:-4.7s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.96">
+      <g transform="translate(60 786) scale(0.92 0.72)">
+        <g class="wave" style="--cycle:6.8s; --phase:-6.1s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(286 784) scale(-0.92 0.76)">
+        <g class="wave" style="--cycle:6.3s; --phase:-3.33s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(484 783) scale(0.93 0.8)">
+        <g class="wave" style="--cycle:6.9s; --phase:-0.16s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(693 781) scale(-1.07 0.76)">
+        <g class="wave" style="--cycle:6.9s; --phase:-2.67s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(894 785) scale(0.8 0.82)">
+        <g class="wave" style="--cycle:6.4s; --phase:-4.12s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1078 785) scale(1.02 0.71)">
+        <g class="wave" style="--cycle:6.8s; --phase:-6.55s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1326 786) scale(-0.92 0.77)">
+        <g class="wave" style="--cycle:7.2s; --phase:-3.42s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1523 784) scale(0.88 0.71)">
+        <g class="wave" style="--cycle:6.7s; --phase:-5.87s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1750 783) scale(1.1 0.81)">
+        <g class="wave" style="--cycle:6.3s; --phase:-3.08s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1908 789) scale(-0.82 0.76)">
+        <g class="wave" style="--cycle:7.4s; --phase:-1.31s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.95">
+      <g transform="translate(-75 812) scale(-1.06 0.96)">
+        <g class="wave" style="--cycle:6.4s; --phase:-3.41s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(145 816) scale(1.18 0.89)">
+        <g class="wave" style="--cycle:6.7s; --phase:-1.84s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(386 815) scale(0.98 0.89)">
+        <g class="wave" style="--cycle:6.6s; --phase:-5.81s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(607 813) scale(1.1 1.13)">
+        <g class="wave" style="--cycle:7.6s; --phase:-4.35s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(845 816) scale(-1.14 0.91)">
+        <g class="wave" style="--cycle:6.9s; --phase:-0.76s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1050 811) scale(0.93 0.88)">
+        <g class="wave" style="--cycle:7.5s; --phase:-5.28s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1259 815) scale(1.21 0.95)">
+        <g class="wave" style="--cycle:6.7s; --phase:-1.52s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1492 812) scale(-1.08 0.94)">
+        <g class="wave" style="--cycle:7.2s; --phase:-4.17s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1739 817) scale(1.29 0.96)">
+        <g class="wave" style="--cycle:7.4s; --phase:-6.87s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1945 817) scale(-1.08 0.96)">
+        <g class="wave" style="--cycle:7.7s; --phase:-2.52s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.88">
+      <g transform="translate(38 856) scale(1.18 1.14)">
+        <g class="wave" style="--cycle:7.2s; --phase:-4.14s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(295 851) scale(1.25 1.25)">
+        <g class="wave" style="--cycle:7.8s; --phase:-6.92s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(553 850) scale(-1.29 1.15)">
+        <g class="wave" style="--cycle:7.2s; --phase:-2.7s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(809 854) scale(1.25 1.12)">
+        <g class="wave" style="--cycle:6.9s; --phase:-5.19s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1056 854) scale(1.27 1.31)">
+        <g class="wave" style="--cycle:7.6s; --phase:-3.46s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1301 850) scale(-1.32 1.13)">
+        <g class="wave" style="--cycle:7.1s; --phase:-6.48s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1568 855) scale(1.22 1.21)">
+        <g class="wave" style="--cycle:6.7s; --phase:-1.64s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1846 850) scale(-1.43 1.11)">
+        <g class="wave" style="--cycle:7.8s; --phase:-4.94s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+    </g>
+    <g opacity="0.8">
+      <g transform="translate(84 899) scale(-1.43 1.5)">
+        <g class="wave" style="--cycle:7.1s; --phase:-0.25s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(420 903) scale(1.6 1.51)">
+        <g class="wave" style="--cycle:7.5s; --phase:-3.64s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(726 899) scale(1.54 1.46)">
+        <g class="wave" style="--cycle:8.2s; --phase:-6.53s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+      <g transform="translate(1042 902) scale(-1.52 1.4)">
+        <g class="wave" style="--cycle:7.6s; --phase:-1.13s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1348 897) scale(1.67 1.58)">
+        <g class="wave" style="--cycle:7.7s; --phase:-4.11s"><use href="#short-wave"/><use class="foam" href="#short-foam"/></g>
+      </g>
+      <g transform="translate(1629 902) scale(1.54 1.42)">
+        <g class="wave" style="--cycle:7.3s; --phase:-5.01s"><use href="#long-wave"/><use class="foam" href="#long-foam"/></g>
+      </g>
+      <g transform="translate(1922 897) scale(-1.48 1.47)">
+        <g class="wave" style="--cycle:7.1s; --phase:-2.33s"><use href="#low-wave"/><use class="foam" href="#low-foam"/></g>
+      </g>
+    </g>
+  </g>
+
+  <!-- The lantern reflection brightens in sync with the near pass. -->
+  <g transform="translate(1455 744)">
+    <g class="reflected-light">
+      <ellipse cx="0" cy="53" rx="162" ry="127" fill="url(#sea-glow)"/>
+      <g transform="translate(0 0)" opacity="0.95">
+        <path class="glint" style="animation-delay: 0s" d="M-116 0h232m9 0h5m-13 3h10M-129 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: 0s" d="M-30 0h61m9 0h5m-13 3h10M-43 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 4)" opacity="0.938">
+        <path class="glint" style="animation-delay: -1.4s" d="M-45 0h118m9 0h6m-13 3h11M-58 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -1.7s" d="M-1 0h31m9 0h6m-13 3h11M-14 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 8)" opacity="0.926">
+        <path class="glint" style="animation-delay: -2.8s" d="M-38 0h35m9 0h7m-13 3h12M-51 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -3.4s" d="M-25 0h9m9 0h7m-13 3h12M-38 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 12)" opacity="0.914">
+        <path class="glint" style="animation-delay: -4.2s" d="M-71 0h175m9 0h8m-13 3h13M-84 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -5.1s" d="M-6 0h46m9 0h8m-13 3h13M-19 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 16)" opacity="0.902">
+        <path class="glint" style="animation-delay: -5.6s" d="M-117 0h228m9 0h9m-13 3h14M-130 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -6.8s" d="M-34 0h60m9 0h9m-13 3h14M-47 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 21)" opacity="0.89">
+        <path class="glint" style="animation-delay: -7s" d="M-51 0h79m9 0h10m-13 3h15M-64 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -8.5s" d="M-22 0h21m9 0h10m-13 3h15M-35 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 26)" opacity="0.878">
+        <path class="glint" style="animation-delay: -8.4s" d="M-15 0h70m9 0h11m-13 3h16M-28 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -10.2s" d="M11 0h18m9 0h11m-13 3h16M-2 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 30)" opacity="0.866">
+        <path class="glint" style="animation-delay: -9.8s" d="M-132 0h226m9 0h12m-13 3h10M-145 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -11.9s" d="M-48 0h59m9 0h12m-13 3h10M-61 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 35)" opacity="0.854">
+        <path class="glint" style="animation-delay: -11.2s" d="M-93 0h200m9 0h13m-13 3h11M-106 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -13.6s" d="M-19 0h53m9 0h13m-13 3h11M-32 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 40)" opacity="0.842">
+        <path class="glint" style="animation-delay: -12.6s" d="M-20 0h56m9 0h5m-13 3h12M-33 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -15.3s" d="M1 0h15m9 0h5m-13 3h12M-12 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 45)" opacity="0.83">
+        <path class="glint" style="animation-delay: -14s" d="M-81 0h124m9 0h6m-13 3h13M-94 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -17s" d="M-35 0h33m9 0h6m-13 3h13M-48 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 50)" opacity="0.818">
+        <path class="glint" style="animation-delay: -15.4s" d="M-108 0h256m9 0h7m-13 3h14M-121 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -18.7s" d="M-14 0h67m9 0h7m-13 3h14M-27 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 56)" opacity="0.806">
+        <path class="glint" style="animation-delay: -16.8s" d="M-90 0h159m9 0h8m-13 3h15M-103 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -20.4s" d="M-31 0h42m9 0h8m-13 3h15M-44 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 61)" opacity="0.794">
+        <path class="glint" style="animation-delay: -18.2s" d="M-33 0h57m9 0h9m-13 3h16M-46 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -22.1s" d="M-12 0h15m9 0h9m-13 3h16M-25 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 66)" opacity="0.782">
+        <path class="glint" style="animation-delay: -19.6s" d="M-75 0h185m9 0h10m-13 3h10M-88 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -23.8s" d="M-7 0h49m9 0h10m-13 3h10M-20 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 72)" opacity="0.77">
+        <path class="glint" style="animation-delay: -21s" d="M-150 0h259m9 0h11m-13 3h11M-163 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -25.5s" d="M-55 0h68m9 0h11m-13 3h11M-68 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 78)" opacity="0.758">
+        <path class="glint" style="animation-delay: -22.4s" d="M-45 0h117m9 0h12m-13 3h12M-58 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -27.2s" d="M-2 0h31m9 0h12m-13 3h12M-15 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 84)" opacity="0.746">
+        <path class="glint" style="animation-delay: -23.8s" d="M-42 0h85m9 0h13m-13 3h13M-55 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -28.9s" d="M-10 0h22m9 0h13m-13 3h13M-23 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 90)" opacity="0.734">
+        <path class="glint" style="animation-delay: -25.2s" d="M-135 0h241m9 0h5m-13 3h14M-148 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -30.6s" d="M-46 0h63m9 0h5m-13 3h14M-59 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 96)" opacity="0.722">
+        <path class="glint" style="animation-delay: -26.6s" d="M-98 0h238m9 0h6m-13 3h15M-111 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -32.3s" d="M-10 0h63m9 0h6m-13 3h15M-23 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 102)" opacity="0.71">
+        <path class="glint" style="animation-delay: -28s" d="M-60 0h88m9 0h7m-13 3h16M-73 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -34s" d="M-28 0h23m9 0h7m-13 3h16M-41 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 108)" opacity="0.698">
+        <path class="glint" style="animation-delay: -29.4s" d="M-64 0h134m9 0h8m-13 3h10M-77 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -35.7s" d="M-15 0h35m9 0h8m-13 3h10M-28 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 114)" opacity="0.686">
+        <path class="glint" style="animation-delay: -30.8s" d="M-127 0h277m9 0h9m-13 3h11M-140 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -37.4s" d="M-25 0h73m9 0h9m-13 3h11M-38 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 121)" opacity="0.674">
+        <path class="glint" style="animation-delay: -32.2s" d="M-120 0h199m9 0h10m-13 3h12M-133 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -39.1s" d="M-47 0h52m9 0h10m-13 3h12M-60 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 128)" opacity="0.662">
+        <path class="glint" style="animation-delay: -33.6s" d="M-22 0h81m9 0h11m-13 3h13M-35 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -40.8s" d="M8 0h21m9 0h11m-13 3h13M-5 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 134)" opacity="0.65">
+        <path class="glint" style="animation-delay: -35s" d="M-104 0h195m9 0h12m-13 3h14M-117 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -42.5s" d="M-32 0h51m9 0h12m-13 3h14M-45 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 141)" opacity="0.638">
+        <path class="glint" style="animation-delay: -36.4s" d="M-153 0h289m9 0h13m-13 3h15M-166 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -44.2s" d="M-47 0h76m9 0h13m-13 3h15M-60 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 148)" opacity="0.626">
+        <path class="glint" style="animation-delay: -37.8s" d="M-59 0h156m9 0h5m-13 3h16M-72 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -45.9s" d="M-1 0h41m9 0h5m-13 3h16M-14 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 155)" opacity="0.614">
+        <path class="glint" style="animation-delay: -39.2s" d="M-71 0h102m9 0h6m-13 3h10M-84 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -47.6s" d="M-33 0h27m9 0h6m-13 3h10M-46 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+      <g transform="translate(0 162)" opacity="0.602">
+        <path class="glint" style="animation-delay: -40.6s" d="M-117 0h254m9 0h7m-13 3h11M-130 1h-9" stroke="url(#sea-shimmer)" stroke-width="5"/>
+        <path class="glint" style="animation-delay: -49.3s" d="M-24 0h67m9 0h7m-13 3h11M-37 1h-9" stroke="#ffac4f" stroke-width="4"/>
+      </g>
+      <g transform="translate(0 170)" opacity="0.59">
+        <path class="glint" style="animation-delay: -42s" d="M-132 0h274m9 0h8m-13 3h12M-145 1h-9" stroke="url(#sea-shimmer)" stroke-width="3"/>
+        <path class="glint" style="animation-delay: -51s" d="M-31 0h72m9 0h8m-13 3h12M-44 1h-9" stroke="#ffdf80" stroke-width="2"/>
+      </g>
+      <g transform="translate(0 177)" opacity="0.578">
+        <path class="glint" style="animation-delay: -43.4s" d="M-79 0h122m9 0h9m-13 3h13M-92 1h-9" stroke="url(#sea-shimmer)" stroke-width="4"/>
+        <path class="glint" style="animation-delay: -52.7s" d="M-34 0h32m9 0h9m-13 3h13M-47 1h-9" stroke="#ffac4f" stroke-width="3"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Windward pines -->
+  <defs>
+    <g id="coastal-fir">
+      <path d="M-2 0V-24H-27V-29H-22V-34H-17V-39H-25V-42H-17V-46H-11V-52H-20V-56H-15V-61H-10V-66H-15V-70H-9V-75H-6V-80H-11V-84H-6V-89H-3V-99H1V-114H4V-99H7V-91H10V-85H14V-81H9V-75H14V-69H17V-65H11V-60H16V-56H23V-52H14V-46H19V-41H26V-38H19V-33H24V-30H31V-24H4V0Z"/>
+      <path d="M-1 -84h-5v7h-5v3h-5v-6h5v-3h10zM-16 -46h-6v8h-8v-3h6v-8h8zM-22 -63h8v3h-8zM2 -50h5v5h-5zM22 -57h6v3h-6zM16 -79h4v4h-4zM-6 -22h9v4h-9z"/>
+    </g>
+    <path id="pine-bough" d="M0 0h8v-4h5v-3h7v-4h-4v-3h7v4h8v-5h7v-4h5v5h9v-3h8v-4h13v-3h6v4h5v-3h6v-4h5v8h-4v5h-6v4H73v3H58v-3h-6v5H41v3H31v-4h-5v5h-7v3H7v2H0ZM14 6h6v3h-6zM32-20h4v3h-4zM65-25h4v3h-4zM81-6h6v3h-6z"/>
+    <path id="tufts-tips" d="M-16-89v-4h4v-3h-3v-3h6v5h5v5ZM11-104h5v-6h5v3h4v5h-8v2h-6ZM24-105v-5h7v4h3v3h-6ZM44-112v-5h6v-2h3v7ZM65-117v-6h5v-4h4v7h6v3ZM80-119v-4h5v-3h3v5h-2v4ZM82-111h7v-4h4v6h-5v4h-6Z"/>
+    <path id="tufts-middle" d="M-32-71v-4h5v-4h4v7h9v5h-9v-3ZM-9-81v-4h4v-3h3v6ZM41-76v-5h4v-3h6v7h-5ZM60-83v-5h6v3h4v4ZM77-81h7v-4h4v5h-4v3h-7ZM92-83h7v-4h3v8h-10ZM67-74h5v6h-7v-3h2Z"/>
+    <path id="tufts-lower" d="M-51-49h6v-6h6v-3h3v7h-3v4h-12ZM-29-57v-6h5v7ZM-18-52h7v5h-7ZM-3-60v-5h5v7ZM32-46v-6h6v4h5v5ZM46-49v-5h6v4h6v4H46ZM64-51v-6h4v-4h3v9h-3v3Z"/>
+    <g id="pine-trunk">
+      <path d="M-5 0L-1-31L10-58L17-59L7-32L4 0Z"/>
+      <path d="M-4 0L0-32L11-58L14-57L3-30V0Z" fill="#964555"/>
+      <path d="M5-28L34-48L46-48L29-41L4-19ZM9-35L-25-47L-27-50L11-39Z"/>
+    </g>
+    <g id="pine-fork">
+      <path d="M9-55L15-80L27-96L39-106L35-95L21-81L17-55Z"/>
+      <path d="M10-56L15-76L14-56Z" fill="#964555"/>
+      <path d="M12-59L-7-74L-23-76L-14-73L16-51L43-65L69-77L49-71L16-58ZM22-80L51-91L56-98L69-99L52-87L19-72Z"/>
+    </g>
+    <g id="pine-tips">
+      <use href="#pine-bough" transform="translate(5 -94) scale(.93 1.18)"/>
+      <use href="#pine-bough" transform="translate(-19 -88) scale(.85 .8)"/>
+      <path fill="#283773" d="M13-99h9v3h-9zM66-119h9v3h-9z"/>
+    </g>
+    <g id="pine-middle">
+      <use href="#pine-bough" transform="translate(31 -75) scale(.56 .53)"/>
+      <use href="#pine-bough" transform="translate(-36 -69) scale(.7 .87)"/>
+      <use href="#pine-bough" transform="translate(20 -67) scale(.82 .82)"/>
+      <path fill="#283773" d="M-37-72h11v3h-11z"/>
+    </g>
+    <g id="pine-lower">
+      <use href="#pine-bough" transform="translate(-52 -47) scale(.69 .82)"/>
+      <use href="#pine-bough" transform="translate(20 -39) scale(.55 .7)"/>
+      <use href="#pine-bough" transform="translate(-17 -33) scale(.55 .72)"/>
+      <path fill="#283773" d="M-50-47h6v4h-6zM40-48h8v3h-8z"/>
+    </g>
+  </defs>
+  <path fill="#253478" d="M1530 592l60-50 38-14 29-8 43-21 25-2 36-22 60-8 39-21v172h-334z"/>
+  <g fill="#111f52">
+    <use href="#coastal-fir" transform="translate(1214 635) scale(0.34)"/>
+    <use href="#coastal-fir" transform="translate(1237 624) scale(0.52)"/>
+    <use href="#coastal-fir" transform="translate(1301 623) scale(0.31)"/>
+    <use href="#coastal-fir" transform="translate(1342 614) scale(0.28)"/>
+    <use href="#coastal-fir" transform="translate(1368 613) scale(0.44)"/>
+    <use href="#coastal-fir" transform="translate(1390 608) scale(0.37)"/>
+    <use href="#coastal-fir" transform="translate(1523 606) scale(0.47)"/>
+    <use href="#coastal-fir" transform="translate(1614 604) scale(0.55)"/>
+    <use href="#coastal-fir" transform="translate(1669 594) scale(0.74)"/>
+    <use href="#coastal-fir" transform="translate(1707 562) scale(0.88)"/>
+    <use href="#coastal-fir" transform="translate(1732 555) scale(0.67)"/>
+    <use href="#coastal-fir" transform="translate(1765 528) scale(1.05)"/>
+    <use href="#coastal-fir" transform="translate(1805 510) scale(1.32)"/>
+    <use href="#coastal-fir" transform="translate(1852 519) scale(1.17)"/>
+  </g>
+  <path fill="#0c1743" d="M1194 638l14-17 26-9 12-10 14 4 22-4 15-8 15 3 35-6 10-10 18 2 22-8 18 40-68 17-70 27Z   M1500 610v-39l14-6 25 4 28-13 37 2 27-9 23 0 15-17 28-8 10-10 15 1 32-27 21 3 32-17 19-1 34-23v202Z"/>
+  <g fill="#081339">
+    <g transform="translate(1265 618) scale(1 1.08)" style="--breeze:-1s">
+      <use href="#pine-trunk"/>
+      <use href="#pine-lower"/>
+      <use class="tufts lower" href="#tufts-lower"/>
+      <use href="#pine-fork"/>
+      <use href="#pine-middle"/>
+      <use class="tufts middle" href="#tufts-middle"/>
+      <use href="#pine-tips"/>
+      <use class="tufts" href="#tufts-tips"/>
+    </g>
+    <g transform="translate(1615 553) scale(1.02 1.22)" style="--breeze:-.25s">
+      <use href="#pine-trunk"/>
+      <use href="#pine-lower"/>
+      <use class="tufts lower" href="#tufts-lower"/>
+      <use href="#pine-fork"/>
+      <use href="#pine-middle"/>
+      <use class="tufts middle" href="#tufts-middle"/>
+      <use href="#pine-tips"/>
+      <use class="tufts" href="#tufts-tips"/>
+    </g>
+    <use href="#coastal-fir" transform="translate(1750 543) scale(.7 .78)"/>
+    <use href="#coastal-fir" transform="translate(1834 500) scale(.79 .82)"/>
+  </g>
+  <path fill="#1e2960" d="M1646 596l63-64 28-5 10-12 21-1 32-24 24-9 13 3 23-10v130Z"/>
+  <path fill="#36407a" d="M1661 591l50-57 28-6 7-11 20-2 34-24 23-9 17 2-23 5-6 6-7 12 0-10-28 15-12 15-3 15v-16l-12-5-8 19-9 5-4 15 1-24-11 2-14 22-6 2Z"/>
+  <path fill="#101b4d" d="M1679 586l37-33-4 17 40-36-14 32 40-15 33-38 12-3-15 21-8 23 25-32 19-13 16-21v119h-182Z"/>
+
+  <!-- Headland -->
+  <g id="cape-headland">
+    <defs>
+      <linearGradient id="cape-basalt" x2=".28" y2="1">
+        <stop stop-color="#343c78"/>
+        <stop offset=".48" stop-color="#161f51"/>
+        <stop offset="1" stop-color="#080f32"/>
+      </linearGradient>
+      <linearGradient id="cape-face" x1=".12" x2=".47" y2=".94">
+        <stop stop-color="#6662a1"/>
+        <stop offset=".42" stop-color="#384482"/>
+        <stop offset="1" stop-color="#121c4e"/>
+      </linearGradient>
+      <linearGradient id="cape-rim" x1=".04" x2=".55" y2=".84">
+        <stop stop-color="#ffbf80"/>
+        <stop offset=".28" stop-color="#ed8a76"/>
+        <stop offset=".65" stop-color="#99628b"/>
+        <stop offset="1" stop-color="#3b3e78"/>
+      </linearGradient>
+      <linearGradient id="cape-turf" x2=".035" y2=".94">
+        <stop stop-color="#575640"/>
+        <stop offset=".41" stop-color="#394036"/>
+        <stop offset=".75" stop-color="#1f2c39"/>
+        <stop offset="1" stop-color="#101b3c"/>
+      </linearGradient>
+      <linearGradient id="cape-grass" x2=".1" y2=".96">
+        <stop stop-color="#ffb562"/>
+        <stop offset=".45" stop-color="#af8141"/>
+        <stop offset="1" stop-color="#474138"/>
+      </linearGradient>
+      <pattern id="cape-grain" width="36" height="28" patternUnits="userSpaceOnUse">
+        <path fill="#f3cfb6" opacity=".22" d="M1 7h3v2H1zM4 4h3v3H4zM14 12h2v2h-2zM22 18h5v2h-5zM30 2h2v2h-2zM6 22h3v3H6z"/>
+        <path fill="#04082b" opacity=".4" d="M14 3h4v3h-4zM16 7h3v3h-3zM31 14h3v2h-3zM9 18h3v3H9zM18 23h6v2h-6z"/>
+      </pattern>
+      <!-- A splintered ledge and a fluted column, reused along the fault lines. -->
+      <g id="cape-ledge">
+        <path fill="url(#cape-basalt)" d="M0 51l6-14 4-2 2-9 10-10 4-8 9-5 24-3 15 1 11 8 3 19-4 9-1 16-69 7Z"/>
+        <path fill="url(#cape-face)" d="M0 51l6-14 4-2 2-9 10-10 4-8 9-5 24-3-7 6-16 7-5 17-11 13-3 10-7 2Z"/>
+        <path fill="#101946" d="M10 49l5-12 5-2 3-13 9-11 10-3-8 5-6 10-4 15-6 2Z"/>
+        <path fill="url(#cape-rim)" d="M4 42l8-16 8-7 3-7 9-8L51 1l17 1-27 4-9 6-8 4-5 7-5 2-4 10Zm27-25 3-5 9-3-5 4-5 12Z"/>
+        <path fill="#5862a3" d="M42 14l5-6 12-4-10 7-4 12-7 4Zm-29 18 2-5 4-1-3 6Z"/>
+        <path fill="#0c1235" d="M25 51l11-12 6-2 8-12-5 15-8 4-6 5-4 8Zm29-23 4-19 8-5-5 6-1 12-4 7-3 15Z"/>
+        <path fill="url(#cape-grain)" d="M4 45L15 25L33 5L61 1L83 9L62 22L37 46L15 51Z"/>
+        <path fill="#e99a86" d="M17 20h5v-5h4v-3h4v5h-5v2h-3v3h-5zM34 4h6V2h11v2h-7v2H34zM9 31h4v3H9z"/>
+      </g>
+      <g id="cape-pillar">
+        <path fill="url(#cape-basalt)" d="m0 71 4-33 10-18 2-10 9-6 15-4 14 2 6 8-3 13-7 6-4 22-10 12-2 11-27 2Z"/>
+        <path fill="url(#cape-face)" d="m0 71 4-33 10-18 2-10 9-6 15-4-8 9-5 16-6 4-4 11-6 6-3 17Z"/>
+        <path fill="#232b64" d="m23 47 5-6 5-17 1-13 8-7-2 15-3 6-2 13-11 15-4 16Z"/>
+        <path fill="#101642" d="m7 39 5-3 6-11 5-4 6-14-2 12-5 7-7 19-6 5 4-10Zm34-27-1 16-5 18 9-17 2-15 7-7-8 3Z"/>
+        <path fill="#6a64a1" d="m2 47 3-10 6-8-3 8-3 2Zm14-27 3-10 9-4-6 6-3 8Zm7 14 2-6 4-3-3 8Z"/>
+        <path fill="url(#cape-grain)" d="M3 53L8 32L18 11L40 1L54 8L44 33L16 57L7 72Z"/>
+      </g>
+      <path id="cape-blades" d="M0 1l4-1-1-3 4 3 2-1 1-6 2 6 4-2-1 2 4 1 3-2-1 3 8 1 2-4 1 3 4-2-1 3 4 1-15 1-8-2Z"/>
+      <path id="cape-flecks" d="M0 0l8-2-3 3Zm10-4 7-1-2 2h-4Zm3 6 9-2-2 3h-5Zm14-5 3-1 1 2h-4Zm8 2 8-2-2 2-6 1Zm10 4 5-1-1 2h-5Z"/>
+    </defs>
+    <!-- Western spur, rising from distant stacks at the waterline. -->
+    <path fill="#0b133a" d="M943 734l29-8 15-14 10-4 19 5 9 10 16-23 15-12 7-11 15-6 7-19 14-4 12-4 22 3 9-15 18-9 35-1 13 3 16 15 40-6 68-15 44-7 32-13 53-2 68 7 62-4 53-6 67 5L1790 589L1840 557L1860 557V736L1780 741L1650 744L1540 739L1440 737L1330 741L1160 738Z"/>
+    <path fill="url(#cape-basalt)" d="M1034 723l20-31 13-14 17-2 17-22 34-4 17-19 35-8 23 5 7 12 51-6-50 69-64 25-64 5Z"/>
+    <use href="#cape-ledge" transform="translate(965 708) scale(.66 .4)"/>
+    <use href="#cape-pillar" transform="translate(1042 675) scale(.84 .73)"/>
+    <use href="#cape-pillar" transform="translate(1063 645) scale(1.02 .95)"/>
+    <use href="#cape-pillar" transform="translate(1126 622) scale(1.19 .86)"/>
+    <path fill="url(#cape-rim)" d="M1032 713l22-24 8-12 17-6-13 10-8 10-6 2Zm42-38 10-26 22-5 21 3-20 1-10 4-5 11 1-12-6 3-8 20Zm49-8 18-35 15-9 22-2 26 2-14 4-16-2-15 4-5 9-4 3 1-11-8 5-12 25Z"/>
+    <path fill="#fcb17f" d="m978 721 9-11 10-2 3 2-11 2Zm109-71 15-5h11l-16 3-6 5Zm64-23 9-5 19-1-20 4-8 8Z"/>
+    <use href="#cape-ledge" transform="translate(1090 664) scale(.94 .96)"/>
+    <path fill="#0d173d" d="M1099 728l22-17 15-25 26-21 6-13 26-9 17 3 2 37-41 45Z"/>
+    <path fill="#323a72" d="m1118 715 14-24 18-15-10 15-9 4-6 16Zm32-37 12-14 11-11 24-8-8 6-14 4-8 14-9 2Z"/>
+    <!-- The long, grassy shelf and diagonal joints below the tower. -->
+    <path fill="url(#cape-basalt)" d="M1181 733l22-43 14-28 24-10 27-21 39-9 102-23 51 3 69 5 90-7 85-2 92-8 64-35v178l-78 6-119 3-120-5-99-2-103 4Z"/>
+    <path fill="url(#cape-turf)" d="m1244 645 19-11 22-5 23-10 36-8 25-5 29-8 68-2 58 8 56-3 34-2 34-6 33 2 30-2 35 6 38-3 4 17-81 17-49 14-62-4-91 8-54-12-77 1-66-1Z"/>
+    <path fill="url(#cape-grass)" d="m1261 635 43-16 64-13 30-9 23 1-28 5-19 8-36 4-30 9-5 5Zm109-16 50-8 22 1-21 6-20-1-13 5Zm52 14 46-9 6-5 56-4-21 5-11 5-26 1-14 7Zm139-7 35-10 53-3 5-5 58-3-56 12-28 1-22 5Z"/>
+    <path fill="#151d38" d="m1310 632 32-8 9 2 48-6-17 6 46-3 13-4 35-2-21 8-13-1-36 11-19-3-22 8Zm95-26 47-5 59 1 21 6 69-4 11-3 85 1-45 5-22 8-32-3-16 4-33-2-45 4 18-8-28-3-11 3Zm65 31 39-10 52-4-31 8-7 6-28 5Zm128-9 71-9 39-8 55-2-56 15-76 9Z"/>
+    <path fill="url(#cape-grain)" d="M1267 635L1385 603L1515 605L1650 598L1779 600L1740 615L1554 642L1446 636L1366 628Z"/>
+    <g fill="#92743f">
+      <use href="#cape-blades" transform="translate(1310 618) rotate(-13)"/>
+      <use href="#cape-blades" transform="translate(1360 608) rotate(-16) scale(.82 .9)"/>
+      <use href="#cape-blades" transform="translate(1419 611) scale(.72 .58)"/>
+      <use href="#cape-blades" transform="translate(1520 619) rotate(-6)"/>
+      <use href="#cape-blades" transform="translate(1465 616) rotate(-4) scale(.8 .64)"/>
+      <use href="#cape-blades" transform="translate(1574 615) scale(.56 .76)"/>
+      <use href="#cape-blades" transform="translate(1632 597) rotate(-4) scale(1.1 .94)"/>
+      <use href="#cape-blades" transform="translate(1683 595) scale(.6 .62)"/>
+    </g>
+    <path fill="#ebb05c" d="M1272 629h11v-3h8v3h-5v3h-14zM1320 616h8v-3h9v2h-5v3h-12zM1369 605h8v-3h4v4h-12zM1400 613h6v2h-6zM1446 629h8v-3h6v4h-14zM1518 617h9v2h-9zM1653 610h6v-2h10v3h-16zM1692 605h5v3h-5z"/>
+    <g fill="#ffbe63">
+      <use href="#cape-flecks" transform="translate(1296 624) rotate(-15)"/>
+      <use href="#cape-flecks" transform="translate(1353 610) rotate(-11) scale(.83)"/>
+      <use href="#cape-flecks" transform="translate(1370 618) rotate(-7) scale(.57)"/>
+      <use href="#cape-flecks" transform="translate(1463 624) rotate(-10) scale(.7)"/>
+      <use href="#cape-flecks" transform="translate(1596 619) rotate(-6) scale(.9)"/>
+      <use href="#cape-flecks" transform="translate(1648 594) scale(.52)"/>
+    </g>
+    <path fill="#0c163a" d="M1177 732l23-46 17-23 20-9 16-16 32-6 40-6 33 4 18-5 26 7 42 3 22 3 20-4 41 1 66 8 107-20 60-7 48-27 52 22v124l-68 1-138 6-108-4-95-2-117 4Z"/>
+    <use href="#cape-pillar" transform="translate(1197 656) scale(.91 .97)"/>
+    <use href="#cape-ledge" transform="translate(1213 631) scale(1.25 1.07)"/>
+    <use href="#cape-pillar" transform="translate(1280 623) scale(1.24 .98)"/>
+    <path fill="url(#cape-rim)" d="m1205 684 10-23 17-6 4 3-15 6-3 13-6 4 4-11Zm27-23 18-23 17-7 27 1-22 4-7 9v-9l-10 8-6 16-1-14Zm55-27 16-11 24-2 23 4-31-1-10 6-8 13 1-13Z"/>
+    <path fill="#2f3972" d="m1252 710 27-38 11-6 12-1-16 11-4 13-13 10-3 9Zm98-25 7-49 16-4-9 6-2 19-6 8-2 14Zm17-34 7-14 12-3-9 8-2 7Z"/>
+    <path fill="#060d2a" d="m1205 730 24-31 17-17 9-2-3 14-13 18 3-14-16 15-1 17Zm62-4 21-40 9-3 7-15 20-10-12 21-8 4-3 22-9 7 2-19-9 14-5 22Zm49-32 19-44 4-21 6 7-6 23-14 29-2 21-10 13Z"/>
+    <use href="#cape-ledge" transform="translate(1132 691) scale(1.13 .71)"/>
+    <use href="#cape-pillar" transform="translate(1224 677) scale(.84 .74)"/>
+    <!-- Cooler buttresses and a tumble of rocks below the wood. -->
+    <use href="#cape-ledge" transform="translate(1323 652) scale(1.22 1.14)"/>
+    <use href="#cape-pillar" transform="translate(1371 633) scale(1.41 1.18)"/>
+    <path fill="#585184" d="m1348 680 6-10 23-16 25-1-17 4-15 8Zm40-21 18-21 10-5 43 1-16 4-19-1-12 8 4-8-11 7-7 13Z"/>
+    <path fill="url(#cape-basalt)" d="m1400 723 20-30 12-9 14-34 12-6 18-3 11 5 8 14-19 47-26 24Z"/>
+    <path fill="#252e65" d="m1396 724 24-33 13-5 7-17 9-5-8 22 7-4-5 14-16 11-2 10 7-23-8 3-16 25Zm54-55 6-24 22-5-14 7-3 12-8 3Z"/>
+    <path fill="#080d2c" d="m1308 731 37-22 16-19 8-2-8 30 18-24 16-18 14-7-8 12-2 21-15 19-6 14Zm93 0 42-31 10-2 8-18 9-13 1 25 49-9-56 51Z"/>
+    <use href="#cape-pillar" transform="translate(1453 663) scale(1.35 .93)"/>
+    <use href="#cape-ledge" transform="translate(1473 642) scale(1.61 1.23)"/>
+    <path fill="url(#cape-basalt)" d="m1506 724 25-46 8-20 22-10 28-4 20-9 26-3 10 5 34 1 57-21-19 62-62 38Z"/>
+    <path fill="#2b346c" d="m1532 689 6-21 8-12 18-9 25-3-22 9-12 1-5 6-8 22Zm48-23 11-22 9-2 9-8 34-2-28 7-5 11-4-8-7 6-3 10-10 2Zm71 4 11-29 12 1-7 4-1 10-6 3Z"/>
+    <path fill="#080e2d" d="m1479 732 41-45 4-9 10-2-8 17-3 16 14-11 18-28 20-8-16 18-4 19 14-9 14-18 9 4-4 10 20-15 39-9-20 23 46-12 45 12 68 14 32-8 42-25v69l-92 3-134 5-107-6Z"/>
+    <use href="#cape-ledge" transform="translate(1696 650) scale(.92 .81)" opacity=".55"/>
+    <use href="#cape-pillar" transform="translate(1720 612) scale(1.25 .9)"/>
+    <use href="#cape-pillar" transform="translate(1762 563) scale(1.15 1.43)"/>
+    <use href="#cape-pillar" transform="translate(1800 551) scale(1.25 1.14)"/>
+    <path fill="url(#cape-rim)" opacity=".65" d="m1764 628 9-28 12-6 10-18 14-11 21-3-10 4-8 9-3 18-1-20-11 9-7 14-12 6-4 17Zm59-42 6-26 15-10h16l-14 5-9 11-6 19Z"/>
+    <use href="#cape-pillar" transform="translate(1802 656) scale(1.35 1.01)"/>
+    <!-- Low outcrop in the foreground catches the last of the direct light. -->
+    <path fill="#090e2b" d="m1541 737 28-25 18-4 16 3 22-6 10-10 22-5 17-8 33-1 10 6 22 4 18 16 6 13 22 12 4 7-135 5Z"/>
+    <use href="#cape-ledge" transform="translate(1574 708) scale(.83 .54)"/>
+    <use href="#cape-ledge" transform="translate(1611 682) scale(1.52 .96)"/>
+    <path fill="#161c4b" d="m1619 739 13-18 24-10 13-10 24-4 28 3 20-6 17 17-20-8-24 5-11 5-16-2-9 5-11 13-10 11Z"/>
+    <path fill="#342e60" d="m1605 736 12-12 18-4 9-10 13-2-14 11-11 5-5 10 2-9-8 4Zm49-10 14-15 14-5-6 3-12 18-15 8Zm31-24 14-9 19 2-11 1-2 6-3-5Zm10 15 14-5 13 5-9 6-1-6-9 2Z"/>
+    <path fill="url(#cape-rim)" d="m1569 731 26-21 22-2 11-10 20-8 11 1 15-9 24-1 19 5-24-2-19 2-4 6-3-4-12 7-14 3-8 10-16 6-11-2-10 3-9 11 1-7Z"/>
+    <path fill="#f9aa76" d="m1590 716 10-6 12-1-9 3-4 4Zm33-11 7-10 12-3-10 6-3 5Zm24-12 23-10 8-1-16 6-4 7-3-5Z"/>
+  </g>
+
+  <!-- Light station -->
+  <g>
+    <defs>
+      <linearGradient id="station-limewash">
+        <stop stop-color="#fff5c8"/>
+        <stop offset=".08" stop-color="#ffdfb4"/>
+        <stop offset=".24" stop-color="#ffcad0"/>
+        <stop offset=".43" stop-color="#c5b7e5"/>
+        <stop offset=".55" stop-color="#908fd1"/>
+        <stop offset=".85" stop-color="#5155a0"/>
+        <stop offset=".96" stop-color="#444988"/>
+        <stop offset="1" stop-color="#7276bf"/>
+      </linearGradient>
+      <linearGradient id="station-vermilion">
+        <stop stop-color="#ff9059"/>
+        <stop offset=".11" stop-color="#ff5430"/>
+        <stop offset=".33" stop-color="#da2935"/>
+        <stop offset=".55" stop-color="#9c1b42"/>
+        <stop offset=".84" stop-color="#501439"/>
+        <stop offset="1" stop-color="#622550"/>
+      </linearGradient>
+      <linearGradient id="station-deck">
+        <stop stop-color="#ffa955"/>
+        <stop offset=".18" stop-color="#ab5244"/>
+        <stop offset=".52" stop-color="#452339"/>
+        <stop offset=".94" stop-color="#100f2b"/>
+        <stop offset="1" stop-color="#473562"/>
+      </linearGradient>
+      <linearGradient id="station-shade" x2="0" y2="1">
+        <stop stop-color="#1b164a" stop-opacity=".85"/>
+        <stop offset="1" stop-color="#423b85" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="station-glass" r=".66">
+        <stop stop-color="#fffff8"/>
+        <stop offset=".26" stop-color="#fffac6"/>
+        <stop offset=".55" stop-color="#ffcb56"/>
+        <stop offset=".84" stop-color="#ed7331"/>
+        <stop offset="1" stop-color="#a53329"/>
+      </radialGradient>
+      <radialGradient id="station-window-light">
+        <stop stop-color="#ffbd43"/>
+        <stop offset="1" stop-color="#ff8131" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="station-slates" x2=".28" y2="1">
+        <stop stop-color="#b2323a"/>
+        <stop offset=".38" stop-color="#85213b"/>
+        <stop offset="1" stop-color="#421630"/>
+      </linearGradient>
+      <pattern id="station-stipple" width="4" height="4" patternUnits="userSpaceOnUse">
+        <path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#171344" opacity=".15"/>
+        <path d="M0 2h2v2H0z" fill="#ffc9b7" opacity=".1"/>
+      </pattern>
+      <g id="station-tower-window">
+        <ellipse rx="23" ry="25" fill="url(#station-window-light)" opacity=".68"/>
+        <path d="M-9-13Q0-18 9-13V14H-9Z" fill="#6d334a"/>
+        <path d="M-8-12Q0-16 8-12V12H-8Z" fill="#211332"/>
+        <path d="M-4-10Q1-12 6-10V10H-4Z" fill="url(#station-glass)"/>
+        <path d="M-4 0H6M1-11V10" fill="none" stroke="#ad4427" stroke-width="1.25"/>
+        <path d="M-4 11V-10Q1-12 6-10" fill="none" stroke="#ffb553"/>
+        <path d="M-10-12Q0-18 10-12M-10 13H10" fill="none" stroke="#432443" stroke-width="2"/>
+        <path d="M-10 14H10V16H-10Z" fill="#ffb882"/>
+        <path d="M-10 16H10L8 19H-7Z" fill="#563561" opacity=".48"/>
+      </g>
+      <g id="station-cottage-window">
+        <ellipse rx="18" ry="17" fill="url(#station-window-light)" opacity=".56"/>
+        <path d="M-7-10H7V10H-7Z" fill="#1d1233"/>
+        <path d="M-5-8H5V8H-5Z" fill="url(#station-glass)"/>
+        <path d="M-5-1H5M0-8V8" fill="none" stroke="#a43b25" stroke-width="1.3"/>
+        <path d="M-8-10H8M-8 10H8" stroke="#321e42" stroke-width="2"/>
+        <path d="M-8 11H7" stroke="#fcaa6a"/>
+      </g>
+    </defs>
+    <!-- Tapered limewashed tower and stone foot -->
+    <g transform="translate(1455 0)">
+      <path d="M-34 343H34L54 591H-55Z" fill="url(#station-limewash)"/>
+      <path d="M-41.5 430Q0 424 41.5 430L47 494Q0 489-47 494Z" fill="url(#station-vermilion)"/>
+      <path d="M-34 344L-54 587L-51 584L-31 344Z" fill="#ffe5ab" opacity=".5"/>
+      <path d="M-22 345L-34 588H-30L-20 345ZM-4 345L-8 588H4L3 345Z" fill="#fff3e1" opacity=".16"/>
+      <path d="M18 345L27 588H43L28 345Z" fill="#2c1d69" opacity=".16"/>
+      <path d="M-34 344H34L37 381Q5 355-36 368Z" fill="url(#station-shade)"/>
+      <path d="M-24 345H-19L-29 586H-37ZM-8 345H-4L-8 586H-14ZM3 345H8L12 586H6ZM16 345H22L32 586H23ZM29 345H33L52 586H44Z" fill="url(#station-stipple)"/>
+      <g fill="none" stroke-width="1.8">
+        <path d="M-29 369h5m-8 5h4m-7 32h7m8 10h3m-17 26h6m-12 33h8m-4 38h7m-13 6h6m-7 44h5m8-3h4m-15 14h8m-12 5h4" stroke="#ffad87" opacity=".64"/>
+        <path d="M4 375h8m-5 5h9m11 13h7m-7 4h3m-22 9h6m-3 5h2m17 26h8m-16 16h6m-8 25h10m-3 5h8m-24 23h6m16 2h10m-6 7h3m-35 7h6m-4 4h10m4 10h8m-18 15h4m23 6h4m-9 5h11m-22 13h9" stroke="#3b2a74" opacity=".29"/>
+        <path d="M-22 401h2m-13 19h8m-11 38h5m3 20h4m-15 27h6m-14 40h8m5 21h7m3 11h7M2 394h4m2 32h6m-7 34h6m7 39h3m5 17h8m-23 22h3m17 13h9m-45 19h9m14 11h5" stroke="#ffe0bf" opacity=".35"/>
+      </g>
+      <use href="#station-tower-window" x="-13" y="389"/>
+      <use href="#station-tower-window" x="-15" y="460"/>
+      <use href="#station-tower-window" x="-17" y="537"/>
+      <path d="M-65 589Q-10 585 56 589L60 605H-67Z" fill="url(#station-limewash)"/>
+      <path d="M-65 591Q-8 587 57 591L60 605H-67Z" fill="#232452" opacity=".42"/>
+      <path d="M-66 589Q-11 584 56 589L56 592Q-9 589-66 593Z" fill="url(#station-limewash)"/>
+      <path d="M-49 593V605M-34 592V605M-16 591V605M3 591V605M21 592V605M38 593V605" stroke="#191d50" opacity=".55" stroke-width="1.6"/>
+      <path d="M-65 589L-66 604H-64L-63 593H-37V589Z" fill="#ffe4ac" opacity=".7"/>
+      <path d="M-61 596h8v2h-8zm19 4h6v2h-6zm14-6h10v2h-10zm19 7h8v3h-8zm45-4h5v2h-5z" fill="#302b68" opacity=".38"/>
+      <!-- Gallery supports, iron deck and curved railing -->
+      <path d="M-46 342L-34 357L-33 352L-37 343H-33L-27 358H-24L-27 343H-19L-16 358H-13L-14 343H-3L-2 359H1L3 343H14L13 358H16L19 343H27L24 358H27L33 343H37L33 352L34 357L46 342Z" fill="#121334"/>
+      <path d="M-46 342L-35 356M-33 344L-28 357M-19 344L-16 357" stroke="#b26252" stroke-width="1.5"/>
+      <path d="M-31 318H31V340H-31Z" fill="url(#station-deck)"/>
+      <path d="M-31 324H31V328H-31Z" fill="#140f2b" opacity=".55"/>
+      <path d="M-48 338Q0 332 48 338V344Q0 349-48 344Z" fill="#0b102c"/>
+      <path d="M-48 338Q0 332 48 338V342Q0 338-48 343Z" fill="url(#station-deck)"/>
+      <g fill="none" stroke="url(#station-deck)" stroke-width="2">
+        <path d="M-46 341V320M-41 340V321M-33 339V320M-23 339V319M-12 338V319M0 338V319M12 338V319M23 339V319M33 339V320M41 340V321M46 341V320"/>
+        <path d="M-46 331Q0 326 46 331M-48 323Q0 318 48 323"/>
+      </g>
+      <path d="M-46 341V320M-48 323Q-31 320-12 321M-48 340Q-28 337-12 337" fill="none" stroke="#ffba6f" stroke-width="1.5"/>
+      <path d="M-46 317L-44 320L-46 322L-48 320ZM46 317L48 320L46 322L44 320Z" fill="#ffd491"/>
+      <!-- Lantern panes and the concentric prisms of the Fresnel lens -->
+      <path d="M-31 271H31V317H-31Z" fill="url(#station-glass)"/>
+      <path d="M-30 300L-12 274H-6L-28 310ZM9 313L27 283V292L15 313Z" fill="#fffbe0" opacity=".4"/>
+      <g fill="none" stroke="#fffbed" opacity=".8">
+        <circle cy="291" r="15" stroke-width="1.5"/>
+        <circle cy="291" r="12"/>
+        <circle cy="291" r="9" stroke-width="1.5"/>
+        <path d="M-11 275H11M-12 308H12M-11 311H11"/>
+      </g>
+      <circle cy="291" r="7" fill="#fff"/>
+      <path d="M-31 272V317M-25 272V317M-14 271V316M14 271V316M25 272V317M31 272V317" fill="none" stroke="url(#station-deck)" stroke-width="2.8"/>
+      <path d="M-30 274V313M-13 273V314M13 273V314" stroke="#ffe697" stroke-width="1.4"/>
+      <path d="M-34 316Q0 314 34 316L35 321Q0 318-35 321Z" fill="url(#station-deck)"/>
+      <path d="M-35 317Q-10 315 13 316" fill="none" stroke="#ffb852" stroke-width="2"/>
+      <!-- Copper cap and finial -->
+      <path d="M-36 271v-3h4v-3h5v-4h5v-3h4v-3h4v-3h4v-4h4v-4H6v4h4v4h4v3h4v3h4v3h5v4h5v3h4v3Z" fill="url(#station-vermilion)"/>
+      <path d="M-35 270v-2h4v-3h5v-4h5v-3h4v-3h4v-3h4v-4h3v-3h4l-13 22ZM-20 270L-5 251L-13 269Z" fill="#ff9461"/>
+      <path d="M-5 250H6L30 268H-13Z" fill="url(#station-stipple)"/>
+      <path d="M-8 251L-28 269M-4 250L-11 269M4 250L11 269M8 251L28 269" fill="none" stroke="#6b1730" stroke-width="1.7" opacity=".65"/>
+      <path d="M-37 270Q0 265 37 270V275Q0 271-37 275Z" fill="url(#station-deck)"/>
+      <path d="M-35 270Q-15 267 8 268" fill="none" stroke="#ffae56" stroke-width="2"/>
+      <path d="M-1.6 237L0 199L1.6 237Z" fill="#ffc261"/>
+      <path d="M-5 251L-3 239H3L5 251Z" fill="#581837"/>
+      <circle cy="238" r="7.5" fill="url(#station-vermilion)"/>
+      <path d="M-6 239Q-6 232-1 232" fill="none" stroke="#ffbd62" stroke-width="2.4"/>
+    </g>
+    <!-- Keeper's cottage -->
+    <g transform="translate(1548 0)">
+      <path d="M-29 570L0 532L31 570V608H-29Z" fill="url(#station-limewash)"/>
+      <path d="M-29 571L0 534L30 571V608H-29Z" fill="#ffdfca" opacity=".65"/>
+      <path d="M30 569H97V609H30Z" fill="#393e7b"/>
+      <path d="M-28 571L0 537L28 571V602H-28ZM31 571H96V602H31Z" fill="url(#station-stipple)" opacity=".55"/>
+      <path d="M30 570H97V589L30 583Z" fill="url(#station-shade)"/>
+      <path d="M31 576V606M94 576V607" fill="none" stroke="#8580b3" stroke-width="2" opacity=".62"/>
+      <path d="M-30 602H30V608H-30Z" fill="#695980"/>
+      <path d="M30 602H98V609H30Z" fill="#14193f"/>
+      <path d="M-30 573L0 531L31 571V579L0 539L-30 580Z" fill="#713e54" opacity=".48"/>
+      <use href="#station-cottage-window" x="-11" y="588"/>
+      <use href="#station-cottage-window" x="13" y="588"/>
+      <use href="#station-cottage-window" x="51" y="588"/>
+      <use href="#station-cottage-window" x="77" y="588"/>
+      <use href="#station-cottage-window" transform="translate(1 558) scale(.8)"/>
+      <path d="M-29 580V604M-28 603H-21M0 578V600M23 583V601" stroke="#944953" opacity=".45"/>
+      <path d="M-35 571L0 526L72 528L105 573H30L0 533L-34 576Z" fill="#26132e"/>
+      <path d="M0 528H73v4h3v4h3v4h3v4h3v4h3v4h3v4h3v4h3v4h3v4h3v4H31Z" fill="url(#station-slates)"/>
+      <path d="M5 534L76 535M9 540L80 541M14 546L85 547M18 552L89 553M23 558L94 559M27 564L98 565" stroke="#300f2e" stroke-width="2.2" opacity=".65"/>
+      <path d="M-35 571L0 528L31 570M1 528L72 529" fill="none" stroke="#fa8054" stroke-width="2.5"/>
+      <path d="M-34 570v-5h4v-5h4v-5h4v-5h4v-5h4v-5h4v-5h4v-5h4v-3H9v2H0v4h-4v5h-4v5h-4v5h-4v5h-4v5h-4v5h-4v5h-4v2Z" fill="#ffac67"/>
+      <path d="M-33 574L0 533L30 572H104" fill="none" stroke="#33152d" stroke-width="3"/>
+      <path d="M46 538L56 527L82 552L56 550Z" fill="#280f2f" opacity=".7"/>
+      <path d="M43 514H60V548H50L43 538Z" fill="#333364"/>
+      <path d="M43 514H51V546L43 538Z" fill="#cd9b94"/>
+      <path d="M43 521H49M46 527H51M43 533H48M54 531H59M52 542H57" stroke="#482c49" stroke-width="2"/>
+      <path d="M38 508H63V515H38Z" fill="#211c45"/>
+      <path d="M38 510H62V513H38Z" fill="#de8f74"/>
+      <path d="M38 510H51" stroke="#ffe1ae" stroke-width="2"/>
+    </g>
+  </g>
+
+  <!-- Lantern and flare -->
+  <g transform="translate(1455 291)">
+    <g class="beam-near">
+      <use class="sweep" href="#lantern-beam"/>
+    </g>
+    <g class="lantern-flare">
+      <circle r="153" fill="url(#lantern-halo)"/>
+      <ellipse rx="186" ry="15" fill="url(#lantern-halo)"/>
+      <path fill="#fffeda" d="M-112 0L-8-2L0-33L5-2L103 0L5 2L0 28L-6 2Z"/>
+    </g>
+    <circle r="45" fill="url(#lantern-halo)"/>
+    <circle r="7" fill="#ffffec"/>
+  </g>
+
+  <!-- Breakers at the foot of the rocks -->
+  <defs>
+    <g id="surf">
+      <path d="M-65 0h19v-3h12v-2h10v-4h5v-6h10v-7h4v-7h5v8h6v-4h6v-9h7v10h-3v6h12v-6h6v10h-4v4h12v4h14v4h17v4H-65Z" fill="#7478bb"/>
+      <path d="M-56 0h26v-4h12v-4h10v-3h5v-8h4v-6h3v11h7v-4h9v-2h5v5h-6v8h19v4h9v4H-56Z" fill="#bcbce9"/>
+      <path d="M-57 0h24v-2h10v-5h11v-4h6v-6h4v11h-7v3h-14v4h-34ZM-4-7h6v-4h8v-4h5v6h-5v6H-4ZM19-8h9v3h12v3H25v-3h-6Z" fill="#fff3eb"/>
+    </g>
+    <path id="spindrift" fill="#e1e2ff" d="M-19-24h4v4h-4zM-12-34h3v3h-3zM-3-31h4v5h-4zM3-38h3v3H3zM15-31h3v4h-3zM27-44h3v3h-3zM35-35h4v4h-4zM47-24h3v3h-3zM21-19h4v3h-4z"/>
+  </defs>
+  <path stroke="#939ce1" stroke-width="3" stroke-dasharray="17 5 31 1 11 2 6 8 38 3" fill="none" d="M911 735h143l79 3h80l102 3h74l49-4h93l97 7h66l110-3 56-4"/>
+  <path stroke="#fff1d2" stroke-width="2.5" stroke-dasharray="9 3 6 17 2 5 21 5" d="M879 736h17m9-1h12m9 0h61m94 2h30m10 1h38m31 1h67m42 2h62m29-2h9m8-1h39m68 0h35m12 4h31m35 1h66m47-2h11m6 0h33"/>
+  <g transform="translate(1026 734) scale(0.9 0.9)" style="--delay:-0s">
+    <use class="surf" href="#surf"/>
+    <use class="spray" href="#spindrift"/>
+    <path class="wash" stroke="#cbcafa" stroke-width="2" d="M-89 2h14m6 2h31m12-2h5m8 3h32m5-2h34m10 2h19"/>
+  </g>
+  <g transform="translate(1136 737) scale(0.41 0.41)" style="--delay:-1.77s">
+    <use class="surf" href="#surf"/>
+    <use class="spray" href="#spindrift"/>
+    <path class="wash" stroke="#cbcafa" stroke-width="2" d="M-89 2h14m6 2h31m12-2h5m8 3h32m5-2h34m10 2h19"/>
+  </g>
+  <g transform="translate(1328 739) scale(1.1 1.1)" style="--delay:-3.54s">
+    <use class="surf" href="#surf"/>
+    <use class="spray" href="#spindrift"/>
+    <path class="wash" stroke="#cbcafa" stroke-width="2" d="M-89 2h14m6 2h31m12-2h5m8 3h32m5-2h34m10 2h19"/>
+  </g>
+  <g transform="translate(1542 738) scale(0.62 0.62)" style="--delay:-5.31s">
+    <use class="surf" href="#surf"/>
+    <use class="spray" href="#spindrift"/>
+    <path class="wash" stroke="#cbcafa" stroke-width="2" d="M-89 2h14m6 2h31m12-2h5m8 3h32m5-2h34m10 2h19"/>
+  </g>
+  <g transform="translate(1793 741) scale(-0.87 0.87)" style="--delay:-7.08s">
+    <use class="surf" href="#surf"/>
+    <use class="spray" href="#spindrift"/>
+    <path class="wash" stroke="#cbcafa" stroke-width="2" d="M-89 2h14m6 2h31m12-2h5m8 3h32m5-2h34m10 2h19"/>
+  </g>
+</svg>
