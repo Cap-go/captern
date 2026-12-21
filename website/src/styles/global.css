@@ -1521,7 +1521,7 @@ body:not(.home) main {
     var(--coast) center calc(90px - 15.65vw) / cover no-repeat, var(--bg);
 }
 @media (prefers-reduced-motion: reduce) {
-  .home .cta { --coast: url(/images/lighthouse.svg#still); }
+  .home .cta { --coast: url(/images/lighthouse.svg?motion=reduce#still); }
 }
 .home .cta p { color: #ebf3ff; }
 @media (min-width: 761px) and (max-width: 1023px) {
