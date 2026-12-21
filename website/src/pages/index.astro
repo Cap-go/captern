@@ -53,8 +53,7 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
 <BaseLayout title="Captern: on-call alarms for iPhone and Android">
   <section class="hero">
     <picture>
-      {/* A distinct URL lets Chromium switch images when the motion preference changes. */}
-      <source media="(prefers-reduced-motion: reduce)" srcset="/images/lighthouse.svg?motion=reduce#still" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="/images/lighthouse-still.svg" />
       <img class="landscape" src="/images/lighthouse.svg" alt="" fetchpriority="high" />
     </picture>
     <div class="container hero-copy">

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 1860 966" width="1860" height="966" focusable="false">
   <title>Captern at dusk</title>
   <style>
-    :root { --turn: 24s linear -2.3s infinite; }
-    /* The embedding page can select #still even when its motion preference
-       isn't forwarded to the image document. */
-    :root:target * { animation: none !important; }
-
     .sweep { transform: rotate(-11deg); }
     .beam-far { opacity: 0; }
     .lantern-flare { opacity: .42; }
+    .foam { opacity: .48; }
+  </style>
+  <style id="motion">
+    :root { --turn: 24s linear -2.3s infinite; }
+    :root:target * { animation: none !important; }
 
     @media (prefers-reduced-motion: no-preference) {
       .sweep { animation: beacon-turn var(--turn); }
@@ -92,7 +92,6 @@
 
     /* Local coordinates are centred on the waterline of each crest. A low
        ridge steepens, spills over its face and spreads into the foreground. */
-    .foam { opacity: .48; }
     @keyframes swell {
       0% { transform: translateY(-17px) scale(.8,.22); opacity: 0; }
       18% { transform: translateY(-13px) scale(.87,.53); opacity: .63; }
