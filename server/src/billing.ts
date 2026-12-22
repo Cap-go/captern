@@ -2,6 +2,18 @@ const links = new Set(["plink_1UnOuqL3LOdgivG1ixFZeH5t", "plink_1UnOurL3LOdgivG1
 const prices = new Set(["price_1UnOtyL3LOdgivG1vDf366C6", "price_1UnOtyL3LOdgivG1RIKHGV3R"]);
 const encoder = new TextEncoder();
 
+const paymentLinks = {
+  month: "https://buy.stripe.com/dRmfZi5QB77m84ZfWq83C00",
+  year: "https://buy.stripe.com/bJeeVe7YJ77mbhb39E83C01",
+};
+
+export function checkout(workspace: string, interval: unknown, verified: boolean, until: number) {
+  if (interval !== "month" && interval !== "year") return null;
+  if (until > Date.now()) return { active: true };
+  if (!verified) return { verificationRequired: true };
+  return { url: paymentLinks[interval] + "?client_reference_id=ro_" + workspace };
+}
+
 export async function digest(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");

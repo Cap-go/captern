@@ -26,4 +26,5 @@
 
 ## Customer sign-in
 - Sign in with email and password. Never send an email code, PIN or link for login, including as a fallback or second step. Keep passkeys limited to existing workspaces.
-- Use email links only for address confirmation during registration or workspace linking, and for user-requested password resets. Neither action may start a session. Test that regular sign-in works with email delivery disabled.
+- Open the dashboard immediately after signup. Signup, login and free dashboard access must work with email delivery disabled. Test these flows with an unverified account.
+- Offer email confirmation in Settings and require it only for paid checkout or linking a legacy workspace. Confirmation and password reset links never create sessions.

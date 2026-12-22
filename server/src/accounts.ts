@@ -5,7 +5,7 @@ import {
 } from "@simplewebauthn/server";
 import { digest } from "./billing";
 import { confirmEmail, normalizeEmail, requestLink, resetPassword } from "./email";
-import { invalidLogin, passwordAccount, validPassword } from "./passwords";
+import { hashPassword, invalidLogin, passwordAccount, validPassword } from "./passwords";
 
 export const site = "https://captern.app";
 export const legacySite = "https://ringops.link";
@@ -35,8 +35,14 @@ export async function account(req: Request, db: D1Database) {
     .bind(hash, Date.now())
     .first<string>("workspace");
 }
-export function customerEmail(db: D1Database, workspace: string) {
-  return db.prepare("SELECT email FROM team_emails WHERE workspace=?").bind(workspace).first<string>("email");
+export function customer(db: D1Database, workspace: string) {
+  return db
+    .prepare("SELECT email,verified_at FROM team_emails WHERE workspace=?")
+    .bind(workspace)
+    .first<{ email: string; verified_at: number }>();
+}
+async function customerEmail(db: D1Database, workspace: string) {
+  return (await customer(db, workspace))?.email ?? null;
 }
 export async function enrolled(db: D1Database, workspace: string) {
   return !!(await db
@@ -75,6 +81,34 @@ async function startSession(
   );
 }
 
+async function signup(req: Request, db: D1Database, email: string, password: string, ip: string) {
+  // Signup has its own budget. No email delivery is involved in creating an account.
+  const source = "signup:" + (await digest(ip));
+  const now = Date.now();
+  const [, reservation] = await db.batch([
+    db.prepare("DELETE FROM team_login_attempts WHERE attempted<=?").bind(now - 15 * 60_000),
+    db
+      .prepare(
+        `INSERT INTO team_login_attempts(destination,source,attempted)
+      SELECT 'signup',?1,?2 WHERE (SELECT COUNT(*) FROM team_login_attempts WHERE source=?1)<30`,
+      )
+      .bind(source, now),
+  ]);
+  if (!reservation.meta.changes) return fail("Too many signup attempts. Try again in 15 minutes.", 429);
+  const workspace = random();
+  const passwordHash = await hashPassword(password);
+  const created = await db
+    .prepare(
+      `INSERT INTO team_emails(workspace,email,verified_at,password_hash)
+     VALUES (?,?,0,?) ON CONFLICT(email) DO NOTHING`,
+    )
+    .bind(workspace, email, passwordHash)
+    .run();
+  if (!created.meta.changes)
+    return fail("This email already has an account. Sign in or reset your password.", 409);
+  return startSession(req, db, workspace, email, passwordHash);
+}
+
 export async function authenticate(req: Request, db: D1Database, mailer?: SendEmail) {
   const rpID = relyingParty(req);
   if (!rpID || !req.headers.get("content-type")?.startsWith("application/json"))
@@ -105,6 +139,13 @@ export async function authenticate(req: Request, db: D1Database, mailer?: SendEm
     const owner = await passwordAccount(db, email, input.password, ip);
     if (owner instanceof Response) return owner;
     return startSession(req, db, owner.workspace, email, owner.passwordHash);
+  }
+  if (action === "request-verification") {
+    const workspace = await account(req, db);
+    const owner = workspace && (await customer(db, workspace));
+    if (!workspace || !owner) return fail("Sign in to verify your email.", 401);
+    if (owner.verified_at > 0) return Response.json({ verified: true });
+    return requestLink(db, mailer, owner.email, rpID, ip, { purpose: "verify", workspace });
   }
   if (action === "confirm-email") return confirmEmail(db, rpID, input.token, await sessionHash(req));
   if (action === "forgot-password") {
@@ -140,8 +181,10 @@ export async function authenticate(req: Request, db: D1Database, mailer?: SendEm
       )
         return fail("No unlinked subscription for this key.");
     }
+    if (!workspace) return signup(req, db, email, input.password, ip);
+    // Linking a pre-existing workspace transfers access to a new address.
     return requestLink(db, mailer, email, rpID, ip, {
-      purpose: "verify",
+      purpose: "link",
       password: input.password,
       workspace,
       session,

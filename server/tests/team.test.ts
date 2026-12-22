@@ -2,7 +2,7 @@ import { dispatchAgent, parseReport, validAgentUrl, type AgentTask } from "../sr
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { applyBilling, paidThrough, validSignature } from "../src/billing";
+import { applyBilling, checkout, paidThrough, validSignature } from "../src/billing";
 import { Escalations } from "../src/escalation";
 import { validConfig, parsePage, plan } from "../src/policy";
 import type { Config } from "../src/team-types";
@@ -163,6 +163,19 @@ test("Stripe signature requires an exact body and recent timestamp", async () =>
   expect(await validSignature(raw + " ", h, "fixture", Date.now())).toBeFalse();
   expect(await validSignature(raw, h, "fixture", Date.now() + 301000)).toBeFalse();
 });
+test("checkout requires verification only when starting a new paid plan", () => {
+  for (const interval of ["month", "year"]) {
+    expect(checkout(workspace, interval, false, 0)).toEqual({ verificationRequired: true });
+    expect(checkout(workspace, interval, false, Date.now() + 60000)).toEqual({ active: true });
+    const result = checkout(workspace, interval, true, 0);
+    const url = new URL(result!.url!);
+    expect(url.origin).toBe("https://buy.stripe.com");
+    expect(url.searchParams.get("client_reference_id")).toBe("ro_" + workspace);
+  }
+  expect(checkout(workspace, "month", true, 0)).not.toEqual(checkout(workspace, "year", true, 0));
+  expect(checkout(workspace, "other", true, 0)).toBeNull();
+});
+
 test("billing grants access only for paid Team periods, independent of webhook order", async () => {
   const db = new Database(":memory:");
   db.exec(await Bun.file(new URL("../migrations/0002_team_billing.sql", import.meta.url)).text());

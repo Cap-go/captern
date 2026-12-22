@@ -1,8 +1,8 @@
 import { deviceStreams, type DeviceStream } from "./device-stream";
-import { account, authenticate, customerEmail, legacySite, site } from "./accounts";
+import { account, authenticate, customer, legacySite, site } from "./accounts";
 import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
-import { applyBilling, paidThrough, validSignature } from "./billing";
+import { applyBilling, checkout, paidThrough, validSignature } from "./billing";
 import { Escalations } from "./escalation";
 import type { Config } from "./team-types";
 import { parsePage, validConfig, type Page } from "./policy";
@@ -235,12 +235,17 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
     // Old admin keys may link their workspace through /team/auth only.
     const workspace = await account(request, env.RINGOPS_DB);
     if (!workspace || request.headers.has("authorization")) return error("Sign in with your email.", 401);
-    const email = await customerEmail(env.RINGOPS_DB, workspace);
-    if (!email) return error("Verify your email to open this workspace.", 403);
+    const owner = await customer(env.RINGOPS_DB, workspace);
+    if (!owner) return error("Link this existing workspace to your account.", 403);
+    const verified = owner.verified_at > 0;
     const input = await parseRequestBody(request);
     const action = String(input.action ?? "read");
     const until = await paidThrough(env.RINGOPS_DB, workspace);
-    if (action === "billing") return response({ workspace, until, email });
+    if (action === "billing") return response({ workspace, until, email: owner.email, verified });
+    if (action === "checkout") {
+      const result = checkout(workspace, input.interval, verified, until);
+      return result ? response(result) : error("Choose monthly or annual billing.");
+    }
     if (until <= Date.now() && action !== "clear") return error("Team subscription required", 402);
     if (!["read", "save", "cancel", "clear", "viewer"].includes(action)) return error("Unknown action");
     return team(workspace).manage(action, input);

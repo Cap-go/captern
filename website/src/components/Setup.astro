@@ -11,6 +11,11 @@ import { ANDROID_URL, IOS_URL } from "../config";
     <div id="purchase" hidden>
       <p>One subscription covers your team. After checkout, connect your phone and choose who gets alerted next.</p>
       <div class="row"><button type="button" id="month" class="strong">$9 monthly</button><button type="button" id="year">$90 annually · save $18</button></div>
+      <div id="checkout-verification" class="notice" hidden>
+        <h3>Verify your email before checkout</h3>
+        <p id="checkout-note" role="status">Confirm your address to upgrade to Team. You can keep using the free plan without verification.</p>
+        <button type="button" id="verify-checkout">Send verification link</button>
+      </div>
       <p>Renews automatically until cancelled. Tax is calculated at checkout.</p>
       <p>Already paid? Check your payment before subscribing again.</p>
       <div class="row"><button type="button" id="check">Check payment</button><button type="button" id="plans-back">Back to settings</button></div>

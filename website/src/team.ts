@@ -67,10 +67,8 @@ if (oldKey.startsWith("admin_")) {
 let workspace = "";
 let config: Config;
 let hasSlack = false;
-const links = {
-  month: "https://buy.stripe.com/dRmfZi5QB77m84ZfWq83C00",
-  year: "https://buy.stripe.com/bJeeVe7YJ77mbhb39E83C01",
-};
+type Billing = { workspace: string; until: number; email: string; verified: boolean };
+type Checkout = { url: string } | { verificationRequired: true } | { active: true };
 
 async function request<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch(accountRelay + "/team", {
@@ -215,7 +213,7 @@ function changed() {
 function overview() {
   drawOverview({ plan, config: savedConfig, history: incidents, connected: !!directKey });
 }
-function showConsole(next: Plan, email = "") {
+function showConsole(next: Plan, email = "", verified = false) {
   plan = next;
   const viewer = plan === "viewer";
   const guest = !viewer && !workspace;
@@ -237,6 +235,7 @@ function showConsole(next: Plan, email = "") {
   el("sharing").hidden = el("delete-group").hidden = plan !== "team";
   el("team-choice").hidden = guest || plan !== "free";
   el("email-group").hidden = !email;
+  showVerification(verified);
   el("signin-for-team").hidden = !guest;
   if (plan === "free") {
     el("billing-period").textContent =
@@ -291,6 +290,7 @@ function navigate(key: View, push = true) {
   if (!el("purchase").hidden && location.search.includes("checkout=complete"))
     window.history.replaceState(null, "", location.pathname + location.hash);
   view(key, push);
+  if (key === "billing") void refreshVerification();
   if (plan !== "free" && (activeView === "incidents" || activeView === "overview"))
     history().catch((error) => status(error.message));
 }
@@ -556,7 +556,7 @@ function render(d: Dashboard) {
   drawHistory(d.history);
   setDirty(false);
 }
-async function openWorkspace(interval?: keyof typeof links) {
+async function openWorkspace() {
   const target = requestedView();
   const revision = pageRevision;
   if (admin.startsWith("view_")) {
@@ -568,7 +568,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     view(target, false);
     return;
   }
-  const billing = await request<{ workspace: string; until: number; email: string }>("billing");
+  const billing = await request<Billing>("billing");
   if (revision !== pageRevision) return;
   workspace = billing.workspace;
   const device = field("device-id").value.trim();
@@ -577,7 +577,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     if (revision !== pageRevision) return;
     const justPaid =
       (!el("setup").hidden && !el("purchase").hidden) || location.search.includes("checkout=complete");
-    showConsole("team", billing.email);
+    showConsole("team", billing.email, billing.verified);
     el("billing-period").textContent = "Team is active through " + date(billing.until) + ".";
     render(data);
     if (device) {
@@ -601,8 +601,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     }
     return;
   }
-  if (interval) return location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
-  showConsole("free", billing.email);
+  showConsole("free", billing.email, billing.verified);
   setDirty(false);
   teamSetup = false;
   if (device) {
@@ -646,11 +645,12 @@ function deviceDraft() {
 const { linkWorkspace, openLink } = initEmailLogin({
   auth,
   deviceDraft,
-  openWorkspace: async () => {
+  openWorkspace: async (notice) => {
     sessionStorage.removeItem(sessionKey);
     admin = "";
     field("admin").value = "";
     await openWorkspace();
+    if (notice) status(notice);
   },
 });
 handle(el("legacy-login"), async () => {
@@ -685,13 +685,81 @@ handle(el("open"), async () => {
     throw error;
   }
 });
+function showVerification(verified: boolean) {
+  el("verified-email").hidden = !verified;
+  el("verify-email").hidden = verified;
+  if (!verified) return;
+  el("verification-note").textContent = "Use this email and your password to sign in.";
+  if (!el("checkout-verification").hidden && !el("purchase").hidden)
+    status("Email verified. Choose a plan to continue to checkout.");
+  el("checkout-verification").hidden = true;
+}
+
+async function sendVerification() {
+  // Keep the result beside both send buttons so it follows the user between
+  // Settings and checkout and disappears once the address is verified.
+  const note = (text: string) => {
+    el("verification-note").textContent = el("checkout-note").textContent = text;
+  };
+  note("Sending verification link…");
+  try {
+    const result = await auth("request-verification");
+    if (result.verified) return showVerification(true);
+    if (!el("verified-email").hidden) return;
+    note(`Check ${el("account-email").textContent} for a verification link. It expires in one hour.`);
+    el("verify-email").textContent = el("verify-checkout").textContent = "Resend link";
+  } catch (error) {
+    if (el("verified-email").hidden)
+      note(error instanceof Error ? error.message : "Couldn’t send the link. Try again.");
+  }
+}
+handle(el("verify-email"), sendVerification);
+handle(el("verify-checkout"), sendVerification);
+
+// A confirmation link can open in another tab. Refresh just the email status,
+// never the dashboard or the user's in-progress device and policy edits.
+let refreshingVerification = false;
+async function refreshVerification() {
+  if (
+    refreshingVerification ||
+    document.hidden ||
+    !workspace ||
+    activeView !== "billing" ||
+    !el("verified-email").hidden
+  )
+    return;
+  refreshingVerification = true;
+  try {
+    const billing = await request<Billing>("billing");
+    if (billing.workspace === workspace && billing.verified) showVerification(true);
+  } catch {
+    // An explicit verification request or checkout will surface any error.
+  } finally {
+    refreshingVerification = false;
+  }
+}
+window.addEventListener("focus", refreshVerification);
+document.addEventListener("visibilitychange", refreshVerification);
+
 // A manual check and the post-checkout poll must never race to open the workspace.
 let checkingPayment = false;
-async function checkPayment(interval?: keyof typeof links) {
+async function checkPayment(interval?: "month" | "year") {
   if (checkingPayment || el("purchase").hidden) return;
   checkingPayment = true;
   try {
-    await openWorkspace(interval);
+    if (interval) {
+      const revision = pageRevision;
+      const result = await request<Checkout>("checkout", { interval });
+      if (pageRevision !== revision) return;
+      if ("url" in result) return location.assign(result.url);
+      if ("verificationRequired" in result) {
+        showVerification(false);
+        el("checkout-verification").hidden = false;
+        requestAnimationFrame(() => el("verify-checkout").focus());
+        return;
+      }
+    }
+    await openWorkspace();
   } finally {
     checkingPayment = false;
   }
@@ -890,7 +958,10 @@ function beginSetup(team: boolean, push = true) {
   status("");
   screen("phone", push);
 }
-handle(el("team-choice"), () => screen("purchase"));
+handle(el("team-choice"), () => {
+  el("checkout-verification").hidden = true;
+  screen("purchase");
+});
 handle(el("plans-back"), () => navigate("billing"));
 handle(el("phone-back"), () => view("overview"));
 handle(el("test-direct"), showTest);

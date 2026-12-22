@@ -12,19 +12,14 @@ export function readAccountLink(): AccountLink | null {
 }
 
 interface EmailLogin {
-  auth: (action: string, extra?: Record<string, unknown>) => Promise<{ email?: string }>;
+  auth: (action: string, extra?: Record<string, unknown>) => Promise<{ email?: string; signedIn?: boolean }>;
   deviceDraft: () => void;
-  openWorkspace: () => Promise<void>;
+  openWorkspace: (notice?: string) => Promise<void>;
 }
 
 const screens = {
   login: ["Sign in to Captern", "Sign in", "Signing in…", ""],
-  signup: [
-    "Create an account",
-    "Create account",
-    "Creating account…",
-    "Confirm your email once to finish setting up Captern.",
-  ],
+  signup: ["Create an account", "Create account", "Creating account…", "Start free with one phone."],
   link: [
     "Link your workspace",
     "Link workspace",
@@ -88,7 +83,7 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
     status.textContent = "";
     email.disabled = el("email-field").hidden = mode === "verify" || mode === "reset";
     password.disabled = el("password-field").hidden = mode === "verify" || mode === "forgot";
-    el("device-field").hidden = mode !== "login";
+    el("device-field").hidden = mode !== "login" && mode !== "signup";
     password.value = "";
     reveal(false);
     const newPassword = mode !== "login" && !password.disabled;
@@ -119,6 +114,15 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
         ? await auth("confirm-email", { token })
         : await auth("reset-password", { token, password: password.value });
       email.value = result.email ?? "";
+      if (verify && result.signedIn) {
+        token = "";
+        try {
+          return await openWorkspace("Email verified.");
+        } catch (error) {
+          show("login", "Email confirmed. Sign in with your password.");
+          throw error;
+        }
+      }
       show(
         "login",
         verify
@@ -127,21 +131,20 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
       );
     } else {
       const credentials = { email: address, password: password.value };
-      if (mode === "login") {
-        deviceDraft();
-        await auth("password-login", credentials);
-        password.value = "";
-        reveal(false);
-        await openWorkspace();
-      } else {
+      if (mode === "link") {
         await auth("password-signup", { ...credentials, ...existing });
         const where = existing?.linkWorkspace ? " in this browser" : "";
         const here = (el("device-id") as HTMLInputElement).value ? "return to this tab to " : "";
-        show(
+        return show(
           "login",
           `Check ${address} for a confirmation link. Open it${where} within one hour, then ${here}sign in with your password.`,
         );
       }
+      deviceDraft();
+      const result = await auth(mode === "login" ? "password-login" : "password-signup", credentials);
+      if (!result.signedIn) throw new Error("Please sign in again.");
+      password.value = "";
+      await openWorkspace();
     }
   }
 

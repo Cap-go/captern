@@ -23,14 +23,15 @@ export function normalizeEmail(input: unknown) {
 }
 
 type LinkRequest =
-  | { purpose: "verify"; password: string; workspace: string | null; session: string | null }
+  | { purpose: "link"; password: string; workspace: string; session: string | null }
+  | { purpose: "verify"; workspace: string }
   | { purpose: "reset" };
 
 async function sendLink(
   mailer: SendEmail,
   email: string,
   site: string,
-  purpose: LinkRequest["purpose"],
+  purpose: "verify" | "reset",
   token: string,
 ) {
   // Put the secret in the fragment so it stays out of HTTP request URLs.
@@ -38,7 +39,7 @@ async function sendLink(
   const verify = purpose === "verify";
   const label = verify ? "Confirm email" : "Reset password";
   const intro = verify
-    ? "Confirm your email address to finish setting up Captern. Only confirm if you chose the password for this account."
+    ? "Confirm the email address on your Captern account. Only confirm if you chose the password for this account."
     : "Use this link to choose a new password for your Captern account.";
   const note = "This link expires in one hour. If you didn’t request it, ignore this email.";
   await mailer.send({
@@ -75,7 +76,8 @@ export async function requestLink(
     .bind(email)
     .first<string>("workspace");
   const sent = () => Response.json({ sent: true });
-  if (request.purpose === "verify" && owner)
+  if (request.purpose === "verify" && owner !== request.workspace) return invalidLink();
+  if (request.purpose === "link" && owner)
     return Response.json(
       { message: "This email already has an account. Sign in or reset your password." },
       { status: 409 },
@@ -106,7 +108,8 @@ export async function requestLink(
     db.prepare("DELETE FROM team_email_challenges WHERE expires<=?").bind(now),
   ]);
   if (request.purpose === "reset" && !owner) return sent();
-  const signup = request.purpose === "verify" ? request : null;
+  const linking = request.purpose === "link" ? request : null;
+  const purpose = request.purpose === "reset" ? "reset" : "verify";
   await db
     .prepare(
       `INSERT OR REPLACE INTO team_email_links
@@ -115,17 +118,17 @@ export async function requestLink(
     )
     .bind(
       hash,
-      request.purpose,
+      purpose,
       email,
       site,
-      signup ? signup.workspace : owner,
-      signup?.session ?? null,
-      signup ? await hashPassword(signup.password) : null,
+      request.purpose === "reset" ? owner : request.workspace,
+      linking?.session ?? null,
+      linking ? await hashPassword(linking.password) : null,
       now + hour,
     )
     .run();
   try {
-    await sendLink(mailer, email, site, request.purpose, token);
+    await sendLink(mailer, email, site, purpose, token);
   } catch {
     await db.prepare("DELETE FROM team_email_links WHERE token_hash=?").bind(hash).run();
     return unavailable();
@@ -136,26 +139,33 @@ export async function requestLink(
 const invalidLink = () =>
   Response.json({ message: "This link is invalid or expired. Request a new one." }, { status: 400 });
 
-// Only the password login path may issue a session. Each batch claims the
-// link and performs its single permitted operation in the same transaction.
+// Confirmation changes only the address status on a normal account. Older
+// workspace transfers also require their original proof of ownership.
 export async function confirmEmail(db: D1Database, site: string, token: unknown, session: string | null) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return invalidLink();
   const hash = await digest(token);
   const now = Date.now();
-  const workspace = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
-  const [created, , consumed] = await db.batch<{ email: string }>([
+  const [verified, linked, , consumed, , current] = await db.batch<{ email: string }>([
+    db
+      .prepare(
+        `UPDATE team_emails AS e SET verified_at=?1
+      WHERE verified_at=0 AND (workspace,email) IN (
+        SELECT workspace,email FROM team_email_links WHERE token_hash=?2 AND site=?3
+          AND purpose='verify' AND expires>?1 AND password_hash IS NULL AND session_hash IS NULL
+      )`,
+      )
+      .bind(now, hash, site),
     db
       .prepare(
         `INSERT OR IGNORE INTO team_emails(workspace,email,verified_at,password_hash)
-      SELECT COALESCE(l.workspace,?1),l.email,?2,l.password_hash FROM team_email_links l
-      WHERE token_hash=?3 AND site=?4 AND purpose='verify' AND expires>?2
-        AND (l.workspace IS NULL
-          OR (l.session_hash=?5 AND EXISTS (SELECT 1 FROM team_sessions s
-              WHERE s.hash=?5 AND s.workspace=l.workspace AND s.expires>?2))
+      SELECT l.workspace,l.email,?1,l.password_hash FROM team_email_links l
+      WHERE token_hash=?2 AND site=?3 AND purpose='verify' AND expires>?1 AND password_hash IS NOT NULL
+        AND ((l.session_hash=?4 AND EXISTS (SELECT 1 FROM team_sessions s
+              WHERE s.hash=?4 AND s.workspace=l.workspace AND s.expires>?1))
           OR (l.session_hash IS NULL AND EXISTS (SELECT 1 FROM team_subscriptions WHERE workspace=l.workspace)
               AND NOT EXISTS (SELECT 1 FROM team_passkeys WHERE workspace=l.workspace)))`,
       )
-      .bind(workspace, now, hash, site, session),
+      .bind(now, hash, site, session),
     // End the pre-link passkey session. The user signs in again with their password.
     db
       .prepare(
@@ -175,16 +185,23 @@ export async function confirmEmail(db: D1Database, site: string, token: unknown,
         "UPDATE team_email_sends SET pending_id=NULL WHERE pending_id=? AND NOT EXISTS (SELECT 1 FROM team_email_links WHERE token_hash=?)",
       )
       .bind(hash, hash),
+    db
+      .prepare(
+        `SELECT e.email FROM team_sessions s JOIN team_emails e ON e.workspace=s.workspace
+      WHERE s.hash=? AND s.expires>?`,
+      )
+      .bind(session, now),
   ]);
   if (!consumed.results.length) return invalidLink();
-  if (!created.meta.changes)
+  if (!verified.meta.changes && !linked.meta.changes)
     return Response.json(
       {
         message: "That email or workspace is already linked, or the original session expired. Sign in again.",
       },
       { status: 409 },
     );
-  return Response.json({ email: consumed.results[0].email });
+  const { email } = consumed.results[0];
+  return Response.json({ email, signedIn: current.results[0]?.email === email });
 }
 
 export async function resetPassword(db: D1Database, site: string, token: unknown, password: string) {

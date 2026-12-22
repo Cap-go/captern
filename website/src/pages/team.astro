@@ -128,8 +128,12 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
       <section id="billing" hidden>
         <div class="settings-group" id="email-group">
           <h2>Account email</h2>
-          <div class="row"><strong id="account-email"></strong><span class="verified-email"><Verified aria-hidden="true" /> Verified</span></div>
-          <p>Use this email and your password to sign in.</p>
+          <div class="row">
+            <strong id="account-email"></strong>
+            <span class="verified-email" id="verified-email" hidden><Verified aria-hidden="true" /> Verified</span>
+            <button type="button" id="verify-email" hidden>Verify email</button>
+          </div>
+          <p id="verification-note" role="status">Verification is optional on the free plan.</p>
         </div>
         <div id="sharing" class="settings-group">
           <h2>Read-only access</h2>
