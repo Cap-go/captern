@@ -33,6 +33,14 @@ bunx wrangler secret put AUTH_TOKEN
 bunx wrangler deploy
 ```
 
+### Account administration on Workers
+
+Apply the D1 migrations before deploying the Worker. A database operator can assign the site administrator role by adding an existing account's workspace ID to `team_admins`. Confirm the account's identity independently first. Anyone can register an unconfirmed email address. Team subscriptions, old workspace keys and viewer keys never confer site administrator rights.
+
+Open **Admin** in the dashboard to search by email or workspace ID. **Manage** lets you set or extend a Team trial, grant permanent Team access, revoke a grant or sign an account out of all dashboard sessions. The panel shows the last 20 actions for that account. Site administrators are read-only in this panel.
+
+Each workspace has at most one manual grant. Replacing or removing it leaves Stripe billing unchanged. A trial ends at the selected time, and an active paid period continues to grant access independently. A permanent grant has no expiration date.
+
 ---
 
 ## 2. Option B: Docker Compose / Standalone Bun (SQLite)

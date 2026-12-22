@@ -2,10 +2,11 @@ import { dispatchAgent, parseReport, validAgentUrl, type AgentTask } from "../sr
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { applyBilling, checkout, paidThrough, validSignature } from "../src/billing";
+import { applyBilling, checkout, teamAccess, validSignature } from "../src/billing";
 import { Escalations } from "../src/escalation";
 import { validConfig, parsePage, plan } from "../src/policy";
 import type { Config } from "../src/team-types";
+import { asD1, testDatabase } from "./d1";
 
 const workspace = "a".repeat(64);
 const config: Config = {
@@ -177,16 +178,8 @@ test("checkout requires verification only when starting a new paid plan", () => 
 });
 
 test("billing grants access only for paid Team periods, independent of webhook order", async () => {
-  const db = new Database(":memory:");
-  db.exec(await Bun.file(new URL("../migrations/0002_team_billing.sql", import.meta.url)).text());
-  const d1 = {
-    prepare: (query: string) => ({
-      bind: (...args: (string | number)[]) => ({
-        run: () => db.query(query).run(...args),
-        first: () => db.query(query).values(...args)[0][0],
-      }),
-    }),
-  } as unknown as D1Database;
+  using db = testDatabase();
+  const d1 = asD1(db);
   const fire = (type: string, object: Parameters<typeof applyBilling>[1]["data"]["object"]) =>
     applyBilling(d1, { type, livemode: true, data: { object } });
   const invoice = {
@@ -199,19 +192,19 @@ test("billing grants access only for paid Team periods, independent of webhook o
     },
   };
   await fire("invoice.paid", invoice);
-  expect(await paidThrough(d1, workspace)).toBe(0);
+  expect((await teamAccess(d1, workspace)).paidUntil).toBe(0);
   await fire("checkout.session.completed", {
     id: "cs",
     payment_link: "plink_1UnOuqL3LOdgivG1ixFZeH5t",
     subscription: "sub",
     client_reference_id: "ro_" + workspace,
   });
-  expect(await paidThrough(d1, workspace)).toBe(1000000);
+  expect((await teamAccess(d1, workspace)).paidUntil).toBe(1000000);
   await fire("invoice.paid", invoice);
-  expect(await paidThrough(d1, "other")).toBe(0);
+  expect((await teamAccess(d1, "other")).paidUntil).toBe(0);
   await fire("customer.subscription.deleted", { id: "sub" });
   await fire("invoice.paid", invoice);
-  expect(await paidThrough(d1, workspace)).toBe(0);
+  expect((await teamAccess(d1, workspace)).paidUntil).toBe(0);
 });
 test("custom push and explicit recovery share a key and suppress retries", async () => {
   const e = engine(),

@@ -1,10 +1,11 @@
-import { Database, type SQLQueryBindings } from "bun:sqlite";
+import { Database } from "bun:sqlite";
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { account, authenticate, enrolled, site, legacySite } from "../src/accounts";
 import { digest } from "../src/billing";
 import { hashPassword } from "../src/passwords";
+import { asD1 } from "./d1";
 
 // Workers exposes this method on SubtleCrypto. Bun provides it through node:crypto.
 if (typeof crypto.subtle.timingSafeEqual === "undefined") {
@@ -35,26 +36,7 @@ function fixture() {
   for (const migration of ["0002_team_billing", "0003_passkeys", "0004_customer_email", "0005_passwords"])
     sql.exec(readFileSync(import.meta.dir + "/../migrations/" + migration + ".sql", "utf8"));
 
-  function prepare(query: string, args: SQLQueryBindings[] = []) {
-    const run = () => {
-      const results = sql.query(query).all(...args);
-      const changes = sql.query("SELECT changes()").values()[0][0];
-      return { results, success: true, meta: { changes } };
-    };
-    return {
-      bind: (...values: SQLQueryBindings[]) => prepare(query, values),
-      first: (field?: string) => {
-        const row = sql.query(query).get(...args) as Record<string, unknown> | null;
-        return field ? (row?.[field] ?? null) : row;
-      },
-      run,
-      all: run,
-    };
-  }
-  const db = {
-    prepare,
-    batch: sql.transaction((items: ReturnType<typeof prepare>[]) => items.map((item) => item.run())),
-  } as unknown as D1Database;
+  const db = asD1(sql);
 
   const mail: { to: string; link: URL }[] = [];
   const sender: SendEmail = {

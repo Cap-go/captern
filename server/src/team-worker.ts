@@ -1,8 +1,9 @@
 import { deviceStreams, type DeviceStream } from "./device-stream";
 import { account, authenticate, customer, legacySite, site } from "./accounts";
+import { manageAccounts } from "./admin";
 import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
-import { applyBilling, checkout, paidThrough, validSignature } from "./billing";
+import { applyBilling, checkout, teamAccess, validSignature } from "./billing";
 import { Escalations } from "./escalation";
 import type { Config } from "./team-types";
 import { parsePage, validConfig, type Page } from "./policy";
@@ -193,7 +194,7 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
     if (!auth) return error("Missing task token", 401);
     const report = parseReport(await parseRequestBody(request));
     if (!report) return error("Expected working, fixed or failed and a summary up to 500 characters.");
-    if ((await paidThrough(env.RINGOPS_DB, auth[1])) <= Date.now()) return error("Team inactive", 402);
+    if ((await teamAccess(env.RINGOPS_DB, auth[1])).until <= Date.now()) return error("Team inactive", 402);
     return team(auth[1]).agentReport(auth[2], auth[3], report);
   }
   if (path === "/team/stripe") {
@@ -229,7 +230,10 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
     if (path === "/team/auth") return authenticate(request, env.RINGOPS_DB, env.EMAIL);
     const viewer = request.headers.get("authorization")?.match(/^Bearer view_([a-f0-9]{64})_([a-f0-9]{32})$/);
     if (viewer) {
-      if ((await paidThrough(env.RINGOPS_DB, viewer[1])) <= Date.now()) return error("Team inactive", 402);
+      const { action = "read" } = await parseRequestBody(request);
+      if (action !== "read") return error("Viewer keys only allow reading incidents.", 403);
+      if ((await teamAccess(env.RINGOPS_DB, viewer[1])).until <= Date.now())
+        return error("Team inactive", 402);
       return team(viewer[1]).view(viewer[2]);
     }
     // Old admin keys may link their workspace through /team/auth only.
@@ -240,8 +244,14 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
     const verified = owner.verified_at > 0;
     const input = await parseRequestBody(request);
     const action = String(input.action ?? "read");
-    const until = await paidThrough(env.RINGOPS_DB, workspace);
-    if (action === "billing") return response({ workspace, until, email: owner.email, verified });
+    if (action.startsWith("admin-")) {
+      if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json")
+        return error("Expected JSON.", 415);
+      return manageAccounts(env.RINGOPS_DB, workspace, input);
+    }
+    const access = await teamAccess(env.RINGOPS_DB, workspace);
+    const { until } = access;
+    if (action === "billing") return response({ workspace, ...access, email: owner.email, verified });
     if (action === "checkout") {
       const result = checkout(workspace, input.interval, verified, until);
       return result ? response(result) : error("Choose monthly or annual billing.");
@@ -268,7 +278,7 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
   );
   if (!match) return error("Invalid team route");
   const [, workspace, token, provider] = match;
-  if ((await paidThrough(env.RINGOPS_DB, workspace)) <= Date.now())
+  if ((await teamAccess(env.RINGOPS_DB, workspace)).until <= Date.now())
     return error("No active team policy", 402);
   try {
     const page = await parsePage(provider, body);

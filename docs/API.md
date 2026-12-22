@@ -240,7 +240,9 @@ Direct device endpoints remain free. A [Team workspace](https://captern.app/team
 
 To keep an existing workspace, open **Existing workspace or viewer key** and use your existing passkey or original admin key before setting your password. Open the confirmation link in the same browser if you used a passkey. Linking an admin key retires it. Confirmation and password reset links expire after one hour. Sign in with your password when finished.
 
-After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+When Team is active, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing or access account administration.
+
+**Settings & billing** shows your trial end date, permanent Team access or paid period. A trial does not start a subscription. When a trial ends, you return to Free unless another source of Team access is active. Direct device endpoints keep working.
 
 For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
 
@@ -254,7 +256,7 @@ curl https://api.captern.app/push -H 'Content-Type: application/json' \
   -d '{"device_key":"<policy-key>","incident_id":"db-482","status":"resolved"}'
 ```
 
-Team endpoints queue work asynchronously. A 200 response means accepted, duplicate or ignored. A 402 means the subscription is inactive. Team uses the title and body, and the saved policy selects the recipients and modes. The first step runs immediately. Up to nine more steps can wait 15–3600 seconds each after the previous attempt. Provider failure advances immediately. Each step targets one phone. Optional weekly rotation shifts each assignment forward one phone every Monday at 00:00 UTC. In-progress incidents keep their original assignments.
+Team endpoints queue work asynchronously. A 200 response means accepted, duplicate or ignored. A 402 means Team access is inactive. Team uses the title and body, and the saved policy selects the recipients and modes. The first step runs immediately. Up to nine more steps can wait 15–3600 seconds each after the previous attempt. Provider failure advances immediately. Each step targets one phone. Optional weekly rotation shifts each assignment forward one phone every Monday at 00:00 UTC. In-progress incidents keep their original assignments.
 
 An acknowledgement from a paged device, a manual cancellation or a matching recovery stops future steps. A delivery receipt alone does not. Already delivered alarms need to be dismissed. OpenStatus degraded events send one notification. Use stable monitor IDs, group keys or Datadog cycle keys to match recoveries. Validate the integration before relying on it. History displays the latest 100 incidents within 30 days. Slack receives best-effort attempt and acknowledgement notifications. Call-style alerts use push, not telephone calls.
 

@@ -7,6 +7,7 @@ import EyeSlash from "heroicons/16/solid/eye-slash.svg";
 import Verified from "heroicons/16/solid/check-circle.svg";
 import Phone from "heroicons/16/solid/device-phone-mobile.svg";
 import Console from "../components/Console.astro";
+import Admin from "../components/Admin.astro";
 import Overview from "../components/Overview.astro";
 import Personal from "../components/Personal.astro";
 import "../styles/workspace.css";
@@ -62,9 +63,9 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
               <summary>Existing workspace or viewer key</summary>
               <button type="button" id="legacy-login"><Key aria-hidden="true" /> Use an existing passkey</button>
               <p id="legacy-access">Have a RingOps passkey? <a href="/team/legacy">Sign in on ringops.link</a>.</p>
-              <label for="admin">Admin or viewer key</label>
+              <label for="workspace-key">Admin or viewer key</label>
               <div class="row">
-                <input id="admin" name="workspace-key" type="password" autocomplete="off" />
+                <input id="workspace-key" name="workspace-key" type="password" autocomplete="off" />
                 <button type="button" id="open">Continue</button>
               </div>
               <p>Set a password and confirm your email to replace an old admin key. Viewer keys give read-only access to incidents.</p>
@@ -82,6 +83,7 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
 
     <Console>
       <Overview />
+      <Admin />
       <Personal />
       <Setup />
       <section id="personal-device" hidden>
@@ -149,8 +151,10 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
           <p id="billing-period"></p>
           <button type="button" id="team-choice" class="strong" hidden>See Team plans</button>
           <a id="signin-for-team" hidden href="/team#billing">Sign in to set up Team</a>
-          <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
-          <a href={stripe}>Manage billing on Stripe</a>
+          <div id="stripe-billing">
+            <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
+            <a href={stripe}>Manage billing on Stripe</a>
+          </div>
         </div>
         <div class="settings-group" id="delete-group">
           <h2>Delete workspace data</h2>

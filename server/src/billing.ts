@@ -95,11 +95,26 @@ export async function applyBilling(db: D1Database, event: StripeEvent) {
   }
 }
 
-export async function paidThrough(db: D1Database, workspace: string) {
-  return (
-    (await db
-      .prepare("SELECT max(paid_through) AS until_ms FROM team_subscriptions WHERE workspace=? AND ended=0")
-      .bind(workspace)
-      .first<number>("until_ms")) ?? 0
-  );
+export async function teamAccess(db: D1Database, workspace: string) {
+  const row = await db
+    .prepare(
+      `SELECT coalesce((SELECT max(paid_through) FROM team_subscriptions WHERE workspace=?1 AND ended=0),0) AS paidUntil,
+        g.kind AS grantKind, g.trial_until AS trialUntil,
+        EXISTS(SELECT 1 FROM team_admins WHERE workspace=?1) AS isAdmin
+       FROM (SELECT ?1 AS workspace) w LEFT JOIN team_access_grants g USING(workspace)`,
+    )
+    .bind(workspace)
+    .first<{
+      paidUntil: number;
+      grantKind: "team" | "trial" | null;
+      trialUntil: number | null;
+      isAdmin: number;
+    }>();
+  if (!row) throw new Error("Cannot determine Team access");
+  const { paidUntil, grantKind: grant, trialUntil, isAdmin } = row;
+  // Keep the numeric deadline for older clients. Permanent grants have no
+  // stored expiry and the dashboard displays them without a calendar date.
+  const trial = trialUntil && trialUntil > Date.now() ? trialUntil : 0;
+  const until = grant === "team" ? Number.MAX_SAFE_INTEGER : Math.max(paidUntil, trial);
+  return { until, paidUntil, grant, trialUntil, admin: !!isAdmin };
 }

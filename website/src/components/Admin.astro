@@ -1,0 +1,69 @@
+---
+import Search from "heroicons/16/solid/magnifying-glass.svg";
+import Refresh from "heroicons/16/solid/arrow-path.svg";
+import Close from "heroicons/16/solid/x-mark.svg";
+import "../styles/admin.css";
+---
+
+<section id="admin-panel" hidden>
+  <div class="admin-directory">
+    <header class="row">
+      <h2>Accounts <span id="admin-count"></span></h2>
+      <label class="admin-search">
+        <Search aria-hidden="true" />
+        <input id="admin-search" type="search" aria-label="Search by email or workspace ID" placeholder="Email or workspace ID" maxlength="254" autocomplete="off" spellcheck="false" />
+      </label>
+      <button type="button" id="admin-refresh" aria-label="Refresh accounts" title="Refresh accounts"><Refresh aria-hidden="true" /></button>
+    </header>
+    <p id="admin-status" role="status"></p>
+    <table id="admin-table" aria-label="Accounts" hidden>
+      <thead>
+        <tr><th scope="col">Account</th><th scope="col">Plan</th><th scope="col">Sessions</th><th scope="col">Actions</th></tr>
+      </thead>
+      <tbody id="admin-rows"></tbody>
+    </table>
+    <div id="admin-pages" class="row" hidden>
+      <span id="admin-range" aria-live="polite"></span>
+      <button type="button" id="admin-prev">Previous</button>
+      <button type="button" id="admin-next">Next</button>
+    </div>
+  </div>
+
+  <dialog id="admin-dialog" aria-labelledby="admin-name">
+    <header class="row">
+      <div>
+        <h2 id="admin-name"></h2>
+        <p id="admin-identity"></p>
+      </div>
+      <button type="button" id="admin-close" class="console-icon-btn" aria-label="Close account"><Close aria-hidden="true" /></button>
+    </header>
+    <div id="admin-access"></div>
+    <p id="admin-protected">Admin accounts are read-only here.</p>
+    <div id="admin-actions">
+      <form id="admin-trial-form">
+        <label for="admin-trial-end">Trial end <span>(local time)</span></label>
+        <div class="row">
+          <input type="datetime-local" id="admin-trial-end" required />
+          <button type="submit" class="strong" id="admin-trial">Set trial</button>
+        </div>
+        <div class="row" id="admin-presets">
+          {[7, 14, 30].map(days => <button type="button" data-days={days}>+{days} days</button>)}
+        </div>
+      </form>
+      <div class="row">
+        <button type="button" id="admin-team">Grant permanent Team</button>
+        <button type="button" id="admin-revoke">Revoke grant</button>
+      </div>
+      <p>Access changes leave Stripe subscriptions and charges unchanged.</p>
+      <div class="admin-sessions row">
+        <span id="admin-sessions"></span>
+        <button type="button" id="admin-signout">Sign out all sessions</button>
+      </div>
+    </div>
+    <p id="admin-error" role="alert"></p>
+    <div class="admin-log">
+      <h3>Recent actions</h3>
+      <div id="admin-history" aria-live="polite"></div>
+    </div>
+  </dialog>
+</section>

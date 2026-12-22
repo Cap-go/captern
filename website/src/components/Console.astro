@@ -5,6 +5,7 @@ import Bell from "heroicons/24/outline/bell-alert.svg";
 import Policy from "heroicons/24/outline/queue-list.svg";
 import Link from "heroicons/24/outline/link.svg";
 import Settings from "heroicons/24/outline/cog-6-tooth.svg";
+import Shield from "heroicons/24/outline/shield-check.svg";
 import SignOut from "heroicons/24/outline/arrow-right-start-on-rectangle.svg";
 import Menu from "heroicons/24/outline/bars-3.svg";
 import Close from "heroicons/24/outline/x-mark.svg";
@@ -22,7 +23,7 @@ import "../styles/console.css";
 const groups = [
   ["Workspace", [["overview", "Overview", Home], ["incidents", "Incidents", Bell]]],
   ["Configuration", [["devices", "Devices", Phone], ["policies", "Escalation policies", Policy], ["integrations", "Integrations", Link]]],
-  ["Account", [["billing", "Settings & billing", Settings]]],
+  ["Account", [["billing", "Settings & billing", Settings], ["admin", "Admin", Shield]]],
 ] as const;
 ---
 <div id="console" class="console" hidden>
@@ -42,7 +43,7 @@ const groups = [
           {i > 0 && <div class="console-nav-divider"></div>}
           <p class="console-nav-label">{group}</p>
           {items.map(([key, title, Icon]) => (
-            <a class="console-nav-link" data-section={key} href={`#${key}`} title={title} aria-label={title}>
+            <a class="console-nav-link" data-section={key} href={`#${key}`} title={title} aria-label={title} hidden={key === "admin"}>
               <Icon aria-hidden="true" /><span>{title}</span>
               {key === "devices" && <span class="console-nav-badge" id="device-count"></span>}
               {key === "policies" && <span class="console-nav-badge" id="policy-count"></span>}

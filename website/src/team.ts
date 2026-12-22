@@ -1,4 +1,5 @@
 import { closeMenu } from "./console";
+import { initAdmin } from "./admin";
 import { drawOverview, summarizeIncidents, duration } from "./overview";
 import { initPersonal } from "./personal";
 import { showPairing, stopPairing } from "./pair";
@@ -58,25 +59,46 @@ if (location.hostname === "www.captern.app")
 const sessionKey = "ringops.team";
 let initialLink = readAccountLink();
 const oldKey = initialLink ? "" : sessionStorage.getItem(sessionKey) || "";
-let admin = oldKey.startsWith("view_") ? oldKey : "";
+let viewerKey = oldKey.startsWith("view_") ? oldKey : "";
 if (oldKey.startsWith("admin_")) {
-  field("admin").value = oldKey;
-  field("admin").closest("details")!.open = true;
+  field("workspace-key").value = oldKey;
+  field("workspace-key").closest("details")!.open = true;
   sessionStorage.removeItem(sessionKey);
 }
 let workspace = "";
 let config: Config;
 let hasSlack = false;
-type Billing = { workspace: string; until: number; email: string; verified: boolean };
+type Billing = {
+  workspace: string;
+  email: string;
+  verified: boolean;
+  until: number;
+  paidUntil: number;
+  grant: "team" | "trial" | null;
+  trialUntil: number | null;
+  admin: boolean;
+};
 type Checkout = { url: string } | { verificationRequired: true } | { active: true };
 
 async function request<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   const r = await fetch(accountRelay + "/team", {
     method: "POST",
     credentials: "include",
-    headers: { ...(admin ? { authorization: "Bearer " + admin } : {}), "content-type": "application/json" },
+    headers: {
+      ...(viewerKey ? { authorization: "Bearer " + viewerKey } : {}),
+      "content-type": "application/json",
+    },
     body: JSON.stringify({ action, ...extra }),
   });
+  if (action.startsWith("admin-") && (r.status === 401 || r.status === 403)) {
+    siteAdmin = false;
+    adminLink.hidden = true;
+    el("role").textContent = "Workspace owner";
+    if (activeView === "admin") {
+      view("overview", false);
+      status(r.status === 401 ? "Please sign in again." : "You no longer have administrator access.");
+    }
+  }
   if (r.status === 401) throw new Error("Please sign in again.");
   if (!r.ok) throw new Error((await r.json()).message || "Workspace unavailable");
   return r.json();
@@ -157,6 +179,7 @@ const views = {
     "Connect a monitor to a saved policy or send a test alert.",
   ],
   billing: ["Settings & billing", "billing", "Manage access to your workspace and your subscription."],
+  admin: ["Admin", "admin-panel", "Manage accounts, Team access and trials."],
 } as const;
 type View = keyof typeof views;
 type Plan = "team" | "free" | "viewer";
@@ -171,6 +194,7 @@ const personal = {
   incidents: ["Incidents", "personal-history", "Direct alerts are stored on your phone."],
   overview: ["Overview", "overview", "Set up alerts for your phone and connect your monitoring tools."],
   billing: views.billing,
+  admin: views.admin,
 } as const;
 let activeView: View = "overview";
 let pageRevision = 0;
@@ -178,6 +202,9 @@ let plan: Plan = "free";
 let savedConfig: Config | undefined;
 let directKey = "";
 const refreshPersonal = initPersonal(() => directKey);
+const accounts = initAdmin(request);
+const adminLink = document.querySelector<HTMLElement>('[data-section="admin"]')!;
+let siteAdmin = false;
 let dirty = false;
 const savedMembers = new WeakSet<Member>();
 function preventLoss(event: BeforeUnloadEvent) {
@@ -213,10 +240,13 @@ function changed() {
 function overview() {
   drawOverview({ plan, config: savedConfig, history: incidents, connected: !!directKey });
 }
-function showConsole(next: Plan, email = "", verified = false) {
+function showConsole(next: Plan, billing?: Billing) {
   plan = next;
+  const { email = "", verified = false } = billing ?? {};
   const viewer = plan === "viewer";
   const guest = !viewer && !workspace;
+  siteAdmin = billing?.admin === true;
+  adminLink.hidden = !siteAdmin;
   field("password").value = "";
   el("access").hidden = el("loading").hidden = true;
   el("console").hidden = false;
@@ -230,17 +260,32 @@ function showConsole(next: Plan, email = "", verified = false) {
   el("identity").textContent = viewer ? "Team workspace" : email;
   el("identity").title = email;
   el("account-email").textContent = email;
-  el("role").textContent = viewer ? "Read-only viewer" : "Administrator";
+  el("role").textContent = viewer ? "Read-only viewer" : siteAdmin ? "Site administrator" : "Workspace owner";
   el("plan").textContent = viewer ? "Viewer" : plan === "team" ? "Team" : "Free";
   el("sharing").hidden = el("delete-group").hidden = plan !== "team";
   el("team-choice").hidden = guest || plan !== "free";
   el("email-group").hidden = !email;
+  el("stripe-billing").hidden = !!billing?.grant && billing.paidUntil <= Date.now();
+  if (!verified)
+    el("verification-note").textContent = "You can use your workspace without verifying your email.";
   showVerification(verified);
   el("signin-for-team").hidden = !guest;
   if (plan === "free") {
     el("billing-period").textContent =
       "Free includes one phone and personal webhooks. Team adds up to 10 phones, escalation policies and shared incident history for $9 a month or $90 a year.";
     el("device-count").textContent = el("policy-count").textContent = el("incident-count").textContent = "";
+    if (billing?.trialUntil)
+      el("billing-period").prepend("Your Team trial ended on " + date(billing.trialUntil) + ". ");
+  } else if (billing) {
+    const paid = billing.paidUntil > Date.now();
+    const period = [];
+    if (billing.grant === "team") period.push("Your Team access is permanent.");
+    if (billing.trialUntil && billing.trialUntil > Date.now()) {
+      period.push("Your Team trial ends on " + date(billing.trialUntil) + ".");
+      if (!paid) el("plan").textContent = "Team trial";
+    }
+    if (paid) period.push("Your subscription is paid through " + date(billing.paidUntil) + ".");
+    el("billing-period").textContent = period.join(" ");
   }
 }
 function requestedView(): View {
@@ -248,6 +293,7 @@ function requestedView(): View {
   return Object.hasOwn(views, page) ? (page as View) : "overview";
 }
 function selectPage(key: View, panel: string, title: string, subtitle: string, push: boolean) {
+  if (activeView === "admin" && key !== "admin") accounts.close();
   stopPairing();
   window.clearInterval(pollTest);
   status("");
@@ -274,6 +320,7 @@ function selectPage(key: View, panel: string, title: string, subtitle: string, p
   if (!el("page-header").hidden) el("workspace-title").focus({ preventScroll: true });
 }
 function view(key: View, push = true) {
+  if (key === "admin" && !siteAdmin) key = "overview";
   if (plan === "viewer" && key !== "incidents") key = "overview";
   if (plan === "free" && key === "devices" && !directKey) return beginSetup(false, push);
   const [title, panel, description] = (plan === "free" ? personal : views)[key];
@@ -282,6 +329,7 @@ function view(key: View, push = true) {
       ? "Read-only access to your team’s incident history."
       : description;
   selectPage(key, panel, title, subtitle, push);
+  if (key === "admin") accounts.open();
   if (key === "overview") overview();
   if (plan === "free" && (key === "policies" || key === "integrations")) refreshPersonal();
 }
@@ -504,7 +552,7 @@ function drawHistory(entries: HistoryEntry[]) {
     }
     for (const t of e.attempts)
       a.append(node("p", date(t.at) + " · " + t.name + " · " + t.mode + " · " + t.status));
-    if (!admin.startsWith("view_") && pending(e))
+    if (!viewerKey.startsWith("view_") && pending(e))
       a.append(
         button("Cancel incident", async () => {
           if (confirm("Stop future steps for this incident?"))
@@ -522,7 +570,7 @@ async function history() {
 handle(el("refresh-history"), history);
 field("search").oninput = () => drawHistory(incidents);
 field("filter").onchange = () => drawHistory(incidents);
-field("admin").onkeydown = (event) => {
+field("workspace-key").onkeydown = (event) => {
   if (event.key === "Enter") el("open").click();
 };
 window.setInterval(() => {
@@ -559,10 +607,10 @@ function render(d: Dashboard) {
 async function openWorkspace() {
   const target = requestedView();
   const revision = pageRevision;
-  if (admin.startsWith("view_")) {
+  if (viewerKey.startsWith("view_")) {
     const data = await request<Dashboard>("read");
-    sessionStorage.setItem(sessionKey, admin);
-    field("admin").value = field("device-id").value = "";
+    sessionStorage.setItem(sessionKey, viewerKey);
+    field("workspace-key").value = field("device-id").value = "";
     showConsole("viewer");
     drawHistory(data.history);
     view(target, false);
@@ -577,8 +625,7 @@ async function openWorkspace() {
     if (revision !== pageRevision) return;
     const justPaid =
       (!el("setup").hidden && !el("purchase").hidden) || location.search.includes("checkout=complete");
-    showConsole("team", billing.email, billing.verified);
-    el("billing-period").textContent = "Team is active through " + date(billing.until) + ".";
+    showConsole("team", billing);
     render(data);
     if (device) {
       field("device-id").value = "";
@@ -601,7 +648,7 @@ async function openWorkspace() {
     }
     return;
   }
-  showConsole("free", billing.email, billing.verified);
+  showConsole("free", billing);
   setDirty(false);
   teamSetup = false;
   if (device) {
@@ -647,8 +694,8 @@ const { linkWorkspace, openLink } = initEmailLogin({
   deviceDraft,
   openWorkspace: async (notice) => {
     sessionStorage.removeItem(sessionKey);
-    admin = "";
-    field("admin").value = "";
+    viewerKey = "";
+    field("workspace-key").value = "";
     await openWorkspace();
     if (notice) status(notice);
   },
@@ -658,7 +705,7 @@ handle(el("legacy-login"), async () => {
   const { id, options } = await auth("login");
   const response = await startAuthentication({ optionsJSON: options });
   const result = await auth("verify", { id, response });
-  field("admin").value = "";
+  field("workspace-key").value = "";
   if (!result.email) return linkWorkspace({ linkWorkspace: result.linkWorkspace ?? "" });
   await openWorkspace();
 });
@@ -671,17 +718,17 @@ handle(el("direct"), () => {
   beginSetup(false, false);
 });
 handle(el("open"), async () => {
-  const key = field("admin").value.trim();
+  const key = field("workspace-key").value.trim();
   if (/^admin_[a-f0-9]{64}$/.test(key)) {
-    field("admin").value = "";
+    field("workspace-key").value = "";
     return linkWorkspace({ legacy: key });
   }
   if (!/^view_[a-f0-9]{64}_[a-f0-9]{32}$/.test(key)) throw new Error("Enter a valid admin or viewer key.");
-  admin = key;
+  viewerKey = key;
   try {
     await openWorkspace();
   } catch (error) {
-    admin = "";
+    viewerKey = "";
     throw error;
   }
 });
@@ -858,7 +905,7 @@ async function resume() {
     view(location.hash ? requestedView() : "devices", false);
     return false;
   }
-  if (!admin) {
+  if (!viewerKey) {
     const session = await auth("session");
     if (!session.signedIn) return false;
     if (!session.email) {
@@ -1231,9 +1278,9 @@ resume()
     }, 3000);
   })
   .catch((e) => {
-    if (admin) {
+    if (viewerKey) {
       sessionStorage.removeItem(sessionKey);
-      admin = "";
+      viewerKey = "";
     }
     el("console").hidden = true;
     el("access").hidden = false;
