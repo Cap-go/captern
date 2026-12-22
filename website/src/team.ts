@@ -6,6 +6,15 @@ import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint, prepareDevice } from "./setup";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { initEmailLogin, readAccountLink } from "./email-login";
+import {
+  dashboardPaths,
+  pagePathChanged,
+  requestedView,
+  setPagePath,
+  viewForPath,
+  viewPath,
+  type View,
+} from "./routes";
 import { RELAY_URL } from "./config";
 import { renderPolicies } from "./policy-editor";
 import type { Config, Member, Policy } from "../../server/src/team-types";
@@ -55,7 +64,9 @@ const date = (t: number) => new Date(t).toLocaleString();
 const random = () => crypto.randomUUID().replaceAll("-", "");
 // Checkout returns to the apex domain. Keep sign-in on the same origin.
 if (location.hostname === "www.captern.app")
-  location.replace("https://captern.app/team" + location.search + location.hash);
+  location.replace("https://captern.app" + location.pathname + location.search + location.hash);
+const currentUrl = () => new URL(location.href);
+const checkoutComplete = () => currentUrl().searchParams.get("checkout") === "complete";
 const sessionKey = "ringops.team";
 let initialLink = readAccountLink();
 const oldKey = initialLink ? "" : sessionStorage.getItem(sessionKey) || "";
@@ -181,7 +192,6 @@ const views = {
   billing: ["Settings & billing", "billing", "Manage access to your workspace and your subscription."],
   admin: ["Admin", "admin-panel", "Manage accounts, Team access and trials."],
 } as const;
-type View = keyof typeof views;
 type Plan = "team" | "free" | "viewer";
 const personal = {
   policies: ["Personal policy", "personal-policy", "Choose how an alert reaches your phone."],
@@ -247,6 +257,13 @@ function showConsole(next: Plan, billing?: Billing) {
   const guest = !viewer && !workspace;
   siteAdmin = billing?.admin === true;
   adminLink.hidden = !siteAdmin;
+  // Modified clicks and opening links in new tabs use the same paths as
+  // in-place navigation, including guest setup and the original passkey host.
+  const url = currentUrl();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("#console a[href]")) {
+    const key = link.origin === url.origin && viewForPath(link.pathname);
+    if (key) link.href = viewPath(key, url);
+  }
   field("password").value = "";
   el("access").hidden = el("loading").hidden = true;
   el("console").hidden = false;
@@ -288,10 +305,6 @@ function showConsole(next: Plan, billing?: Billing) {
     el("billing-period").textContent = period.join(" ");
   }
 }
-function requestedView(): View {
-  const page = location.hash.slice(1);
-  return Object.hasOwn(views, page) ? (page as View) : "overview";
-}
 function selectPage(key: View, panel: string, title: string, subtitle: string, push: boolean) {
   if (activeView === "admin" && key !== "admin") accounts.close();
   stopPairing();
@@ -311,10 +324,7 @@ function selectPage(key: View, panel: string, title: string, subtitle: string, p
   for (const step of Object.keys(titles)) el(step).hidden = true;
   el("page-header").hidden = panel === "setup" && plan === "team";
   document.title = title + " · Captern";
-  if (location.hash !== "#" + key) {
-    if (push) window.history.pushState(null, "", "#" + key);
-    else window.history.replaceState(null, "", "#" + key);
-  }
+  setPagePath(viewPath(key, currentUrl(), panel === "setup"), push);
   pageActions();
   window.scrollTo({ top: 0, behavior: "instant" });
   if (!el("page-header").hidden) el("workspace-title").focus({ preventScroll: true });
@@ -335,8 +345,6 @@ function view(key: View, push = true) {
 }
 function navigate(key: View, push = true) {
   if (plan === "team" && !el("setup").hidden) sessionStorage.removeItem(setupKey());
-  if (!el("purchase").hidden && location.search.includes("checkout=complete"))
-    window.history.replaceState(null, "", location.pathname + location.hash);
   view(key, push);
   if (key === "billing") void refreshVerification();
   if (plan !== "free" && (activeView === "incidents" || activeView === "overview"))
@@ -345,23 +353,29 @@ function navigate(key: View, push = true) {
 el("console").addEventListener("click", (event) => {
   if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
     return;
-  const url = event.target.closest("a")?.getAttribute("href");
-  if (!url?.startsWith("#") || !Object.hasOwn(views, url.slice(1))) return;
+  const link = event.target.closest("a");
+  if (!link || link.origin !== location.origin || link.target || link.hasAttribute("download")) return;
+  const key = viewForPath(link.pathname);
+  if (!key) return;
   event.preventDefault();
-  navigate(url.slice(1) as View);
+  navigate(key);
 });
 window.addEventListener("popstate", () => {
-  // A pasted email link can navigate within an already open /team page.
+  // A pasted email link can navigate within an already open login page.
   if (/^#(verify|reset)=/.test(location.hash)) {
     if (el("access").hidden || el("access").inert) return location.reload();
     return openLink(readAccountLink()!);
   }
-  if (el("console").hidden) return;
-  if (el("console").inert) {
-    window.history.replaceState(null, "", "#" + activeView);
+  if (!pagePathChanged()) return;
+  if (el("console").hidden) {
+    if (!el("access").hidden && !el("access").inert) showAccess();
     return;
   }
-  navigate(requestedView(), false);
+  if (el("console").inert) {
+    setPagePath(viewPath(activeView, currentUrl()), false);
+    return;
+  }
+  navigate(requestedView(currentUrl()), false);
 });
 function policies() {
   renderPolicies(config, enabledAgents, changed, status, random);
@@ -425,8 +439,8 @@ function members() {
   });
   pageActions();
 }
-function addDevice(key = "") {
-  view("devices");
+function addDevice(key = "", push = true) {
+  view("devices", push);
   if (config.members.length >= 10) return status("Team supports up to 10 devices.");
   const last = config.members.at(-1)!;
   if (!savedMembers.has(last) && !last.key && !last.name) {
@@ -605,7 +619,7 @@ function render(d: Dashboard) {
   setDirty(false);
 }
 async function openWorkspace() {
-  const target = requestedView();
+  const target = requestedView(currentUrl());
   const revision = pageRevision;
   if (viewerKey.startsWith("view_")) {
     const data = await request<Dashboard>("read");
@@ -623,13 +637,12 @@ async function openWorkspace() {
   if (billing.until > Date.now()) {
     const data = await request<Dashboard>("read");
     if (revision !== pageRevision) return;
-    const justPaid =
-      (!el("setup").hidden && !el("purchase").hidden) || location.search.includes("checkout=complete");
+    const justPaid = (!el("setup").hidden && !el("purchase").hidden) || checkoutComplete();
     showConsole("team", billing);
     render(data);
     if (device) {
       field("device-id").value = "";
-      addDevice(device);
+      addDevice(device, false);
     } else if (
       target === "devices" &&
       sessionStorage.getItem(setupKey()) &&
@@ -643,7 +656,6 @@ async function openWorkspace() {
       if (sessionStorage.getItem(setupKey()) === "connect") connect();
       else showTest();
     } else {
-      if (justPaid) window.history.replaceState(null, "", location.pathname + "#overview");
       view(justPaid ? "overview" : target, false);
     }
     return;
@@ -661,7 +673,7 @@ async function openWorkspace() {
       "Payment not confirmed yet. Check your receipt or contact support before subscribing again.",
     );
   }
-  if (location.search.includes("checkout=complete")) {
+  if (checkoutComplete()) {
     screen("purchase", false);
     return status("Waiting for payment confirmation. No need to subscribe again.");
   }
@@ -689,7 +701,7 @@ function deviceDraft() {
   const device = field("device-id").value.trim();
   if (device) field("device-id").value = phoneKey(device);
 }
-const { linkWorkspace, openLink } = initEmailLogin({
+const { linkWorkspace, openLink, showAccess } = initEmailLogin({
   auth,
   deviceDraft,
   openWorkspace: async (notice) => {
@@ -713,7 +725,7 @@ handle(el("direct"), () => {
   deviceDraft();
   field("first-url").value = field("device-id").value;
   field("device-id").value = "";
-  window.history.replaceState(null, "", "/team?free=1");
+  setPagePath(dashboardPaths.devices + "?free=1", false);
   showConsole("free");
   beginSetup(false, false);
 });
@@ -834,7 +846,7 @@ handle(el("forget"), async () => {
   sessionStorage.removeItem(setupKey());
   sessionStorage.removeItem(testKey());
   sessionStorage.removeItem(sessionKey);
-  location.replace("/team");
+  location.replace(legacy ? "/login?legacy=1" : "/login");
 });
 for (const interval of ["month", "year"] as const) handle(el(interval), () => checkPayment(interval));
 handle(el("overview-device"), () => (plan === "team" ? addDevice() : view("devices")));
@@ -900,14 +912,17 @@ async function resume() {
     initialLink = null;
     return false;
   }
-  if (new URLSearchParams(location.search).has("free")) {
+  if (currentUrl().searchParams.get("free") === "1") {
     showConsole("free");
-    view(location.hash ? requestedView() : "devices", false);
+    view(requestedView(currentUrl()), false);
     return false;
   }
   if (!viewerKey) {
     const session = await auth("session");
-    if (!session.signedIn) return false;
+    if (!session.signedIn) {
+      showAccess();
+      return false;
+    }
     if (!session.email) {
       linkWorkspace({ linkWorkspace: session.linkWorkspace ?? "" });
       return false;
@@ -1263,7 +1278,7 @@ resume()
       if (el("console").hidden) el("access").hidden = false;
       return;
     }
-    if (!location.search.includes("checkout=complete")) return;
+    if (!checkoutComplete()) return;
     let tries = 0;
     const poll = window.setInterval(async () => {
       if (el("setup").hidden || el("purchase").hidden || ++tries > 10) {
@@ -1284,6 +1299,7 @@ resume()
     }
     el("console").hidden = true;
     el("access").hidden = false;
+    showAccess();
     status(e.message);
   })
   .finally(() => {

@@ -56,7 +56,7 @@ const groups = [
         {provider && !["healthchecks", "other"].includes(provider.slug) && (
           <section class="docs-hook">
             <Code label="Webhook URL · POST" code={`https://api.captern.app/hook/<device_key>/${provider.slug}`} />
-            <p>Replace <code>&lt;device_key&gt;</code> with the key from <strong>Integrate</strong> in the app. For <a href="/team">Team</a>, copy the provider URL from your policy instead.</p>
+            <p>Replace <code>&lt;device_key&gt;</code> with the key from <strong>Integrate</strong> in the app. For <a href="/dashboard/integrations">Team</a>, copy the provider URL from your policy instead.</p>
           </section>
         )}
         <slot />

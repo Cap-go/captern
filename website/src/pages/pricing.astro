@@ -17,7 +17,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li>Delivery receipts and acknowledgement</li>
         <li>Incident history on your phone</li>
       </ul>
-      <a class="btn btn-secondary" href="/team?free=1">Set up my phone</a>
+      <a class="btn btn-secondary" href="/dashboard/devices?free=1">Set up my phone</a>
     </section>
     <section class="team">
       <h2>Team <small>Beta</small></h2>
@@ -31,7 +31,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         <li><a href="/docs/agents">AI agent tasks and fix reports</a></li>
         <li>Optional Slack notifications</li>
       </ul>
-      <a class="btn btn-primary" href="/team">Set up Team</a>
+      <a class="btn btn-primary" href="/dashboard/billing">Set up Team</a>
     </section>
   </div>
   <div class="container prose note">
@@ -39,7 +39,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <h2>What happens when nobody answers?</h2>
     <p>For example, notify the primary engineer immediately, ring their alarm after one minute, then send a call-style alert to the backup two minutes later. You choose the order and delays. Acknowledgement or a matching recovery stops future steps. You can also choose to stop on a trusted agent’s fix report. Alerts already on a phone still need to be dismissed.</p>
     <p>Both plans use the Captern app. Call-style alerts use push notifications. Neither plan includes telephone calls or SMS. Check your phone permissions and run a test before relying on a policy.</p>
-    <p>Team renews automatically. <a href="/team#billing">Manage or cancel your subscription</a> before renewal. Team endpoints stop at the end of the paid period. Direct device URLs stay free.</p>
+    <p>Team renews automatically. <a href="/dashboard/billing">Manage or cancel your subscription</a> before renewal. Team endpoints stop at the end of the paid period. Direct device URLs stay free.</p>
   </div>
 </BaseLayout>
 <style>

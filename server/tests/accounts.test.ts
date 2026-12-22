@@ -54,7 +54,7 @@ function fixture() {
     authenticate(request(action, extra, cookie), db, sender);
   const linkToken = (purpose: "verify" | "reset") => {
     const { link } = mail.at(-1)!;
-    expect(link.origin + link.pathname + link.search).toBe(site + "/team");
+    expect(link.origin + link.pathname + link.search).toBe(site + "/login");
     expect(link.hash.startsWith("#" + purpose + "=")).toBeTrue();
     return link.hash.split("=")[1];
   };
@@ -304,7 +304,7 @@ test("links are bound to their purpose, site and expiration time", async () => {
   );
   expect((await authenticate(verify, t.db, t.sender)).ok).toBeTrue();
   const { link } = t.mail.at(-1)!;
-  expect(link.origin + link.pathname + link.search).toBe(legacySite + "/team?legacy=1");
+  expect(link.origin + link.pathname + link.search).toBe(legacySite + "/login?legacy=1");
   expect(link.hash.startsWith("#verify=")).toBeTrue();
 });
 

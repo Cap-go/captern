@@ -15,7 +15,7 @@ Maintained as a free, open-source project under the [Capgo](https://github.com/C
 
 ## Pair your phone
 
-Open [free setup](https://captern.app/team?free=1) or [Team setup](https://captern.app/team) on your computer. In the app, choose **Integrate → Scan setup QR code**. Check that the six characters match, then tap **Pair phone**. Only approve a browser you trust. It receives your device key and can page your phone.
+Open [free setup](https://captern.app/dashboard/devices?free=1) or [Team setup](https://captern.app/dashboard/devices) on your computer. In the app, choose **Integrate → Scan setup QR code**. Check that the six characters match, then tap **Pair phone**. Only approve a browser you trust. It receives your device key and can page your phone.
 
 The QR code expires after three minutes and works once. If you’re on the same phone or using an older app, choose the manual option and paste the private URL from **Integrate → Copy**. QR pairing uses the hosted Captern relay.
 

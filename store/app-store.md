@@ -87,7 +87,7 @@ How to test:
 You can also page the phone from any browser or terminal with the push URL shown on the Integrate tab, for example:
 https://api.captern.app/<device key>/Test/Hello?mode=alarm
 
-Optional QR pairing: open https://captern.app/team?free=1 on a second screen. In Integrate, tap Scan setup QR code and confirm the matching code. Camera access is optional and images stay on device.
+Optional QR pairing: open https://captern.app/dashboard/devices?free=1 on a second screen. In Integrate, tap Scan setup QR code and confirm the matching code. Camera access is optional and images stay on device.
 
 Why the app uses these features:
 - AlarmKit (iOS 26+): the user explicitly opts in, so urgent on-call pages ring through Silent mode and Focus. Alarms are only scheduled when a page arrives from the user's own monitoring.

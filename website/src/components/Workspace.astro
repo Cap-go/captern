@@ -1,0 +1,197 @@
+---
+import { dashboardPaths, viewForPath, authView } from "../routes";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Setup from "./Setup.astro";
+import Key from "heroicons/16/solid/key.svg";
+import Eye from "heroicons/16/solid/eye.svg";
+import EyeSlash from "heroicons/16/solid/eye-slash.svg";
+import Verified from "heroicons/16/solid/check-circle.svg";
+import Phone from "heroicons/16/solid/device-phone-mobile.svg";
+import Console from "./Console.astro";
+import Admin from "./Admin.astro";
+import Overview from "./Overview.astro";
+import Personal from "./Personal.astro";
+import "../styles/workspace.css";
+import "../styles/policy-editor.css";
+
+const path = Astro.url.pathname.replace(/\.html$/, "");
+const page = viewForPath(path) ?? authView(path) ?? "login";
+const title = {
+  overview: "Overview", incidents: "Incidents", devices: "Devices", policies: "Policies",
+  integrations: "Integrations", billing: "Settings & billing", admin: "Admin",
+  login: "Sign in", signup: "Create an account", forgot: "Forgot password",
+}[page];
+const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
+---
+<BaseLayout workspace title={title + " · Captern"} description="Manage devices, escalation policies and incident history in Captern.">
+  <div class="workspace">
+    <noscript>Enable JavaScript to sign in and manage your devices.</noscript>
+    <div id="loading" role="status">Opening Captern…</div>
+    <div id="access" hidden>
+      <div class="auth-column">
+        <a href="/" class="app-brand" aria-label="Captern homepage">
+          <img src="/images/lighthouse-mark.svg" width="42" height="42" alt="" />Captern
+        </a>
+        <div class="login-panel">
+          <h1 id="auth-title">Sign in to Captern</h1>
+          <p id="signup-prompt">New to Captern? <a class="inline-link" id="create-account" href="/signup">Create an account</a></p>
+          <p id="auth-intro" hidden></p>
+          <p id="auth-notice" role="status"></p>
+          <form id="email-form" method="post" aria-labelledby="auth-title">
+            <div id="email-field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="username" placeholder="you@company.com" maxlength="254" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div id="password-field">
+              <div class="password-label">
+                <label for="password" id="password-label">Password</label>
+                <a class="inline-link" id="forgot-password" href="/forgot-password">Forgot password?</a>
+              </div>
+              <div class="password-input">
+                <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-hint" required />
+                <button type="button" id="toggle-password" aria-label="Show password" aria-controls="password">
+                  <Eye aria-hidden="true" />
+                  <EyeSlash aria-hidden="true" />
+                </button>
+              </div>
+              <p id="password-hint" hidden>Use 12 to 128 characters.</p>
+            </div>
+          </form>
+          <!-- Keep the device key out of the credentials form and password managers. -->
+          <div id="device-field">
+            <label for="device-id">Device ID or push URL <span>Optional</span></label>
+            <input id="device-id" name="device-id" type="password" placeholder="Paste from the Captern app" autocomplete="off" aria-describedby="device-hint" />
+            <p id="device-hint">Find your device key in the app’s Settings.</p>
+          </div>
+          <p id="login-status" role="alert"></p>
+          <button type="submit" form="email-form" class="strong" id="auth-submit">Sign in</button>
+          <button type="button" id="back-login" class="inline-link" hidden>Back to sign in</button>
+          <div id="other-access">
+            <details id="more-access">
+              <summary>Existing workspace or viewer key</summary>
+              <button type="button" id="legacy-login"><Key aria-hidden="true" /> Use an existing passkey</button>
+              <p id="legacy-access">Have a RingOps passkey? <a href="/login/legacy">Sign in on ringops.link</a>.</p>
+              <label for="workspace-key">Admin or viewer key</label>
+              <div class="row">
+                <input id="workspace-key" name="workspace-key" type="password" autocomplete="off" />
+                <button type="button" id="open">Continue</button>
+              </div>
+              <p>Set a password and confirm your email to replace an old admin key. Viewer keys give read-only access to incidents.</p>
+            </details>
+            <button type="button" id="direct"><Phone aria-hidden="true" /> Set up one device for free</button>
+          </div>
+        </div>
+        <div class="auth-links"><a href="/docs">Help</a><a href={stripe}>Manage billing</a><a href="/privacy">Privacy</a></div>
+      </div>
+      <picture class="auth-scene">
+        <source media="(prefers-reduced-motion: reduce)" srcset="/images/lighthouse-still.svg" />
+        <img src="/images/lighthouse.svg" alt="" />
+      </picture>
+    </div>
+
+    <Console>
+      <Overview />
+      <Admin />
+      <Personal />
+      <Setup />
+      <section id="personal-device" hidden>
+        <div class="settings-group">
+          <h2>Connected phone</h2>
+          <p>Your device ID is available in this tab until you reload or leave. Webhooks already added to a monitor keep working.</p>
+          <div class="row">
+            <button type="button" class="strong" id="test-direct">Test notification</button>
+            <button type="button" id="change-direct">Change phone</button>
+            <a href={dashboardPaths.integrations}>Connect a monitor</a>
+          </div>
+        </div>
+      </section>
+      <section id="personal-history" class="settings-group" hidden>
+        <h2>View incidents on your phone</h2>
+        <p>Open the Incidents tab in Captern to see direct alerts and acknowledge pages. Shared incident history, delivery attempts and response times are available on Team.</p>
+        <a href={dashboardPaths.billing}>Compare plans</a>
+      </section>
+
+      <section id="policy-panel" hidden>
+        <div id="policies"></div>
+        <p class="footnote">Changes apply to new incidents. Acknowledging an alert stops the remaining steps. A failed delivery advances immediately.</p>
+      </section>
+
+      <section id="device-panel" hidden>
+        <p class="notice" id="first-device" hidden>Your first save includes a Production policy. When a monitor fires, it sends a notification, then rings the phone after one minute without a response.</p>
+        <div id="members"></div>
+        <p class="footnote">Saved IDs stay hidden. Leave the ID blank to keep a saved phone. Assign devices in <button type="button" class="inline-link" id="to-policies">Policies</button>.</p>
+      </section>
+
+      <section id="integration-panel" hidden>
+        <p class="notice" id="route-warning" hidden>These are your last saved policies. Save or discard your changes before copying a URL or sending a test.</p>
+        <div id="routes"></div>
+        <div class="settings-group">
+          <h2>Slack notifications</h2>
+          <p>Send incident titles, responder names and delivery updates to Slack.</p>
+          <label for="slack">Incoming webhook URL</label>
+          <input id="slack" name="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" />
+          <label><input type="checkbox" name="remove-slack" id="remove-slack" /> Disconnect Slack</label>
+        </div>
+        <a href="/docs/integrations">Monitor setup guides</a>
+      </section>
+
+      <section id="billing" hidden>
+        <div class="settings-group" id="email-group">
+          <h2>Account email</h2>
+          <div class="row">
+            <strong id="account-email"></strong>
+            <span class="verified-email" id="verified-email" hidden><Verified aria-hidden="true" /> Verified</span>
+            <button type="button" id="verify-email" hidden>Verify email</button>
+          </div>
+          <p id="verification-note" role="status">Verification is optional on the free plan.</p>
+        </div>
+        <div id="sharing" class="settings-group">
+          <h2>Read-only access</h2>
+          <p>Share incident history with your team. A new viewer key revokes the previous one.</p>
+          <button type="button" id="viewer">Create viewer key</button>
+          <div class="row" id="viewer-row" hidden>
+            <input readonly type="password" name="viewer-key" id="viewer-key" aria-label="Read-only key" />
+            <button type="button" id="copy-viewer">Copy viewer key</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h2>Billing</h2>
+          <p id="billing-period"></p>
+          <button type="button" id="team-choice" class="strong" hidden>See Team plans</button>
+          <a id="signin-for-team" hidden href="/login?next=/dashboard/billing">Sign in to set up Team</a>
+          <div id="stripe-billing">
+            <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
+            <a href={stripe}>Manage billing on Stripe</a>
+          </div>
+        </div>
+        <div class="settings-group" id="delete-group">
+          <h2>Delete workspace data</h2>
+          <p>Remove all devices, policies and incident history. Billing continues until cancelled separately.</p>
+          <button type="button" id="clear">Delete workspace data</button>
+        </div>
+      </section>
+
+      <section id="activity" hidden>
+        <div class="metrics">
+          <div>Awaiting response<strong id="pending-count">0</strong></div>
+          <div>Past target<strong id="late-count">0</strong></div>
+          <div>Median time to ack<strong id="median">—</strong></div>
+        </div>
+        <div class="row filters">
+          <input id="search" name="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
+          <select id="filter" name="filter" aria-label="Filter incidents">
+            <option value="all">All incidents</option>
+            <option value="pending">Awaiting response</option>
+            <option value="late">Past target</option>
+            <option value="agent">With agent tasks</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <button type="button" id="refresh-history">Refresh</button>
+        </div>
+        <div id="history"></div>
+      </section>
+    </Console>
+  </div>
+  <script>import "../team";</script>
+</BaseLayout>

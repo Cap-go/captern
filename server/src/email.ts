@@ -35,7 +35,7 @@ async function sendLink(
   token: string,
 ) {
   // Put the secret in the fragment so it stays out of HTTP request URLs.
-  const link = `https://${site}/team${site === "ringops.link" ? "?legacy=1" : ""}#${purpose}=${token}`;
+  const link = `https://${site}/login${site === "ringops.link" ? "?legacy=1" : ""}#${purpose}=${token}`;
   const verify = purpose === "verify";
   const label = verify ? "Confirm email" : "Reset password";
   const intro = verify

@@ -1,4 +1,5 @@
 ---
+import { dashboardPaths } from "../routes";
 import Home from "heroicons/24/outline/squares-2x2.svg";
 import Phone from "heroicons/24/outline/device-phone-mobile.svg";
 import Bell from "heroicons/24/outline/bell-alert.svg";
@@ -43,7 +44,7 @@ const groups = [
           {i > 0 && <div class="console-nav-divider"></div>}
           <p class="console-nav-label">{group}</p>
           {items.map(([key, title, Icon]) => (
-            <a class="console-nav-link" data-section={key} href={`#${key}`} title={title} aria-label={title} hidden={key === "admin"}>
+            <a class="console-nav-link" data-section={key} href={dashboardPaths[key]} title={title} aria-label={title} hidden={key === "admin"}>
               <Icon aria-hidden="true" /><span>{title}</span>
               {key === "devices" && <span class="console-nav-badge" id="device-count"></span>}
               {key === "policies" && <span class="console-nav-badge" id="policy-count"></span>}
@@ -68,7 +69,7 @@ const groups = [
         <div class="console-identity-label"><strong id="identity"></strong><span id="role"></span></div>
         <button type="button" class="console-icon-btn" id="forget" title="Sign out" aria-label="Sign out"><SignOut /></button>
       </div>
-      <a class="console-nav-link" href="/team" id="free-login" aria-label="Sign in" title="Sign in" hidden><User /><span>Sign in</span></a>
+      <a class="console-nav-link" href="/login" id="free-login" aria-label="Sign in" title="Sign in" hidden><User /><span>Sign in</span></a>
     </div>
   </aside>
   <div class="console-stage" id="stage">
@@ -81,7 +82,7 @@ const groups = [
       </button>
       <div class="console-topbar-divider"></div>
       <nav class="console-breadcrumbs" aria-label="Breadcrumb">
-        <a href="#overview">Workspace</a><Chevron width="13" height="13" aria-hidden="true" /><strong id="crumb"></strong>
+        <a href={dashboardPaths.overview}>Workspace</a><Chevron width="13" height="13" aria-hidden="true" /><strong id="crumb"></strong>
       </nav>
       <div class="console-tools">
         <span class="console-mode-badge" id="plan"></span>

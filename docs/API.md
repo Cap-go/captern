@@ -1,6 +1,6 @@
 # Captern Push API Reference
 
-Use `https://api.captern.app` for all new integrations. Older relay URLs still accept the same device keys and requests without redirects. If your existing passkey predates the rename, use [the original sign-in](https://captern.app/team/legacy) to link your email.
+Use `https://api.captern.app` for all new integrations. Older relay URLs still accept the same device keys and requests without redirects. If your existing passkey predates the rename, use [the original sign-in](https://captern.app/login/legacy) to link your email.
 
 Captern implements **100% Bark API v1 & v2 compatibility** alongside **Captern On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
 
@@ -236,7 +236,7 @@ curl -X POST "https://relay.example.com/push" \
 
 ## Captern Team (hosted beta)
 
-Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Choose **Create an account** and set a password to open your dashboard immediately. You can connect a phone, set up direct alerts and sign in again without confirming your email. Verify your address in **Settings & billing** or when you start paid checkout. If you have a verified account without a password, choose **Forgot password?** to set one.
+Direct device endpoints remain free. A [Team workspace](https://captern.app/dashboard) costs $9/month or $90/year for up to 10 phones and three policies. Choose **Create an account** and set a password to open your dashboard immediately. You can connect a phone, set up direct alerts and sign in again without confirming your email. Verify your address in **Settings & billing** or when you start paid checkout. If you have a verified account without a password, choose **Forgot password?** to set one.
 
 To keep an existing workspace, open **Existing workspace or viewer key** and use your existing passkey or original admin key before setting your password. Open the confirmation link in the same browser if you used a passkey. Linking an admin key retires it. Confirmation and password reset links expire after one hour. Sign in with your password when finished.
 

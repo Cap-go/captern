@@ -1,4 +1,5 @@
 ---
+import { dashboardPaths } from "../routes";
 import Arrow from "heroicons/16/solid/arrow-right.svg";
 import External from "heroicons/16/solid/arrow-up-right.svg";
 import Copy from "heroicons/16/solid/clipboard-document.svg";
@@ -14,7 +15,7 @@ import "../styles/personal.css";
     <article>
       <header>
         <h2>Phone alerts</h2>
-        <a href="#devices"><Phone aria-hidden="true" /><span id="personal-device-label"></span></a>
+        <a href={dashboardPaths.devices}><Phone aria-hidden="true" /><span id="personal-device-label"></span></a>
       </header>
       <div class="personal-body">
         <label>When a monitor fires
@@ -44,7 +45,7 @@ import "../styles/personal.css";
         </div>
         <p id="personal-escalation-hint" hidden>Turn on “Escalate unanswered notifications” in the app’s Settings. Acknowledge the notification to stop escalation.</p>
         <p>This policy stays in this tab until you reload. To apply changes, copy the updated webhook into each monitor.</p>
-        <a class="personal-action" href="#integrations">Set up a monitor <Arrow aria-hidden="true" /></a>
+        <a class="personal-action" href={dashboardPaths.integrations}>Set up a monitor <Arrow aria-hidden="true" /></a>
       </div>
     </article>
     <article>
@@ -56,7 +57,7 @@ import "../styles/personal.css";
       </ol>
     </article>
   </div>
-  <p class="personal-footnote">Need a second responder? <a href="#billing">Compare plans <Arrow aria-hidden="true" /></a></p>
+  <p class="personal-footnote">Need a second responder? <a href={dashboardPaths.billing}>Compare plans <Arrow aria-hidden="true" /></a></p>
 </section>
 
 <section id="personal-integrations" class="personal" hidden>
@@ -78,10 +79,10 @@ import "../styles/personal.css";
         <a id="personal-guide" target="_blank" rel="noopener noreferrer">Setup guide <External aria-hidden="true" /></a>
       </header>
       <div class="personal-body">
-        <div class="personal-summary"><b id="personal-summary"></b><a href="#policies">Edit policy</a></div>
+        <div class="personal-summary"><b id="personal-summary"></b><a href={dashboardPaths.policies}>Edit policy</a></div>
         <p id="personal-hint"></p>
         <div id="personal-missing" hidden>
-          <a class="personal-action" href="#devices">Add a device <Arrow aria-hidden="true" /></a>
+          <a class="personal-action" href={dashboardPaths.devices}>Add a device <Arrow aria-hidden="true" /></a>
           <p>Connect your phone to generate a webhook.</p>
         </div>
         <div id="personal-ready" hidden>

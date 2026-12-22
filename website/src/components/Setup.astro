@@ -1,4 +1,5 @@
 ---
+import { dashboardPaths } from "../routes";
 import { ANDROID_URL, IOS_URL } from "../config";
 ---
 <section id="setup" hidden aria-labelledby="setup-title">
@@ -51,7 +52,7 @@ import { ANDROID_URL, IOS_URL } from "../config";
     <div id="test-phone" hidden>
       <p id="test-instructions"></p>
       <p id="test-result" role="status"></p>
-      <div class="row"><button type="button" id="try-page" class="strong">Send test notification</button><button type="button" id="received" hidden>I got it</button><button type="button" id="cancel-test" hidden>Stop test</button><button type="button" id="test-back">Change phone</button><a id="skip-direct-test" href="#integrations" hidden>Continue without testing</a></div>
+      <div class="row"><button type="button" id="try-page" class="strong">Send test notification</button><button type="button" id="received" hidden>I got it</button><button type="button" id="cancel-test" hidden>Stop test</button><button type="button" id="test-back">Change phone</button><a id="skip-direct-test" href={dashboardPaths.integrations} hidden>Continue without testing</a></div>
       <details><summary>Nothing arrived?</summary><p>Check that Captern is online and notifications are allowed in Setup. If you rotated the key, copy the new URL from Integrate. Check Focus or Do Not Disturb, then try again.</p></details>
     </div>
     <div id="connect" hidden>

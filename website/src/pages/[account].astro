@@ -1,0 +1,9 @@
+---
+import Workspace from "../components/Workspace.astro";
+import { authPaths } from "../routes";
+
+export function getStaticPaths() {
+  return Object.values(authPaths).map((path) => ({ params: { account: path.slice(1) } }));
+}
+---
+<Workspace />

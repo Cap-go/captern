@@ -1,3 +1,5 @@
+import { authView, loginPath, setPagePath, type AuthView } from "./routes";
+
 type ExistingWorkspace =
   { legacy: string; linkWorkspace?: never } | { linkWorkspace: string; legacy?: never };
 
@@ -66,7 +68,10 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
     el("toggle-password").setAttribute("aria-label", visible ? "Hide password" : "Show password");
   }
 
-  function show(next: Mode, message = "") {
+  function show(next: Mode, message = "", push = false) {
+    const url = new URL(location.href);
+    const path = loginPath(next === "signup" || next === "forgot" ? next : "login", url);
+    setPagePath(path, push);
     mode = next;
     if (mode !== "link") existing = undefined;
     if (mode !== "reset" && mode !== "verify") token = "";
@@ -172,8 +177,17 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
   el("device-id").onkeydown = (event) => {
     if (event.key === "Enter") form.requestSubmit();
   };
-  el("create-account").onclick = () => show("signup");
-  el("forgot-password").onclick = () => show("forgot");
+  function link(id: string, destination: AuthView) {
+    const anchor = el(id) as HTMLAnchorElement;
+    anchor.href = loginPath(destination, new URL(location.href));
+    anchor.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      show(destination, "", true);
+    };
+  }
+  link("create-account", "signup");
+  link("forgot-password", "forgot");
   el("toggle-password").onclick = () => reveal(password.type === "password");
   back.onclick = () =>
     run(back, "Leaving…", async () => {
@@ -182,6 +196,9 @@ export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin)
     });
 
   return {
+    showAccess() {
+      show(authView(location.pathname) ?? "login");
+    },
     linkWorkspace(workspace: ExistingWorkspace) {
       existing = workspace;
       show("link");

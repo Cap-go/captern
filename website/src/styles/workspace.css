@@ -66,16 +66,17 @@
 .workspace button.strong:hover:enabled { background: var(--accent-hover); }
 .workspace button:has(> svg) { padding-left: 8px; }
 .workspace button svg { width: 16px; height: 16px; flex: none; }
-.workspace button.inline-link {
+.workspace :is(button, a).inline-link {
   display: inline;
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
   color: var(--accent);
+  text-decoration: none;
   font-size: inherit;
 }
-.workspace .inline-link:hover:enabled { background: none; text-decoration: underline; }
+.workspace .inline-link:is(:hover:enabled, a:hover) { background: none; text-decoration: underline; }
 .workspace summary { cursor: pointer; font-weight: 550; }
 .workspace summary::marker { color: var(--muted); }
 .workspace summary:hover { color: var(--accent); }

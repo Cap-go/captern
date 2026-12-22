@@ -1,4 +1,5 @@
 ---
+import { dashboardPaths } from "../routes";
 import Phone from "heroicons/16/solid/device-phone-mobile.svg";
 import Policy from "heroicons/16/solid/queue-list.svg";
 import Bell from "heroicons/16/solid/bell-alert.svg";
@@ -12,12 +13,12 @@ import { monitors } from "../docs";
 import "../styles/overview.css";
 
 const metrics = [
-  { id: "devices", label: "Devices", Icon: Phone, href: "#devices", tone: "primary" },
-  { id: "policies", label: "Policies", Icon: Policy, href: "#policies", tone: "emerald" },
-  { id: "monitors", label: "Supported monitors", Icon: Link, href: "#integrations" },
-  { id: "pending", label: "Awaiting response", Icon: Bell, href: "#incidents", tone: "primary" },
-  { id: "late", label: "Past target", Icon: Timer, href: "#incidents" },
-  { id: "median", label: "Median response time", Icon: Clock, href: "#incidents", tone: "emerald" },
+  { id: "devices", label: "Devices", Icon: Phone, href: dashboardPaths.devices, tone: "primary" },
+  { id: "policies", label: "Policies", Icon: Policy, href: dashboardPaths.policies, tone: "emerald" },
+  { id: "monitors", label: "Supported monitors", Icon: Link, href: dashboardPaths.integrations },
+  { id: "pending", label: "Awaiting response", Icon: Bell, href: dashboardPaths.incidents, tone: "primary" },
+  { id: "late", label: "Past target", Icon: Timer, href: dashboardPaths.incidents },
+  { id: "median", label: "Median response time", Icon: Clock, href: dashboardPaths.incidents, tone: "emerald" },
 ];
 ---
 
@@ -39,25 +40,25 @@ const metrics = [
     <article class="console-card">
       <header class="console-card-header">
         <h2>Set up phone alerts</h2>
-        <a href="#billing">Compare plans <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.billing}>Compare plans <Arrow aria-hidden="true" /></a>
       </header>
       <ol class="overview-guide">
         <li>
-          <a href="#devices">
+          <a href={dashboardPaths.devices}>
             <span class="overview-number"><span>1</span><Check aria-hidden="true" /></span>
             <span><b id="overview-phone-title"></b><small id="overview-phone-hint"></small></span>
             <Arrow aria-hidden="true" />
           </a>
         </li>
         <li>
-          <a href="#policies">
+          <a href={dashboardPaths.policies}>
             <span class="overview-number">2</span>
             <span><b>Choose an alert policy</b><small>Pick how your phone alerts you when a monitor fires.</small></span>
             <Arrow aria-hidden="true" />
           </a>
         </li>
         <li>
-          <a href="#integrations">
+          <a href={dashboardPaths.integrations}>
             <span class="overview-number">3</span>
             <span><b>Connect a monitor</b><small>Copy the webhook URL into your monitor and send a test alert.</small></span>
             <Arrow aria-hidden="true" />
@@ -68,7 +69,7 @@ const metrics = [
     <article class="console-card">
       <header class="console-card-header">
         <h2>Setup guides</h2>
-        <a href="#integrations">Integrations <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.integrations}>Integrations <Arrow aria-hidden="true" /></a>
       </header>
       <div class="overview-guides">
         {monitors.map(({ slug, name }) => (
@@ -86,25 +87,25 @@ const metrics = [
     <article class="console-card">
       <header class="console-card-header">
         <h2>Escalation policies</h2>
-        <a href="#policies">Manage policies <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.policies}>Manage policies <Arrow aria-hidden="true" /></a>
       </header>
       <div id="overview-routes"></div>
       <div class="overview-empty">
         <b>No saved policies</b>
         <p>Choose who gets the first alert and when to call the next responder.</p>
-        <a href="#policies">Set up a policy <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.policies}>Set up a policy <Arrow aria-hidden="true" /></a>
       </div>
     </article>
     <article class="console-card">
       <header class="console-card-header">
         <h2>Enrolled devices</h2>
-        <a href="#devices">Manage devices <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.devices}>Manage devices <Arrow aria-hidden="true" /></a>
       </header>
       <ul id="overview-roster"></ul>
       <div class="overview-empty">
         <b>No devices enrolled</b>
         <p>Find the device ID in the Captern app on your phone.</p>
-        <a href="#devices">Add a device <Arrow aria-hidden="true" /></a>
+        <a href={dashboardPaths.devices}>Add a device <Arrow aria-hidden="true" /></a>
       </div>
     </article>
   </div>
@@ -112,13 +113,13 @@ const metrics = [
   <article class="console-card" id="overview-history" hidden>
     <header class="console-card-header">
       <h2>Recent incidents</h2>
-      <a href="#incidents">All incidents <Arrow aria-hidden="true" /></a>
+      <a href={dashboardPaths.incidents}>All incidents <Arrow aria-hidden="true" /></a>
     </header>
     <ul id="overview-recent"></ul>
     <div class="overview-empty">
       <b>No recent incidents</b>
       <p>Alerts from the last 30 days will appear here.</p>
-      <a href="#integrations" id="overview-connect">Connect a monitor <Arrow aria-hidden="true" /></a>
+      <a href={dashboardPaths.integrations} id="overview-connect">Connect a monitor <Arrow aria-hidden="true" /></a>
     </div>
   </article>
 </section>
