@@ -1,0 +1,124 @@
+---
+import Phone from "heroicons/16/solid/device-phone-mobile.svg";
+import Policy from "heroicons/16/solid/queue-list.svg";
+import Bell from "heroicons/16/solid/bell-alert.svg";
+import Clock from "heroicons/16/solid/clock.svg";
+import Timer from "heroicons/16/solid/exclamation-circle.svg";
+import Link from "heroicons/16/solid/link.svg";
+import Arrow from "heroicons/16/solid/arrow-right.svg";
+import External from "heroicons/16/solid/arrow-up-right.svg";
+import Check from "heroicons/16/solid/check.svg";
+import { monitors } from "../docs";
+import "../styles/overview.css";
+
+const metrics = [
+  { id: "devices", label: "Devices", Icon: Phone, href: "#devices", tone: "primary" },
+  { id: "policies", label: "Policies", Icon: Policy, href: "#policies", tone: "emerald" },
+  { id: "monitors", label: "Supported monitors", Icon: Link, href: "#integrations" },
+  { id: "pending", label: "Awaiting response", Icon: Bell, href: "#incidents", tone: "primary" },
+  { id: "late", label: "Past target", Icon: Timer, href: "#incidents" },
+  { id: "median", label: "Median response time", Icon: Clock, href: "#incidents", tone: "emerald" },
+];
+---
+
+<section id="overview" hidden>
+  <div class="console-metrics">
+    {metrics.map(({ id, label, Icon, href, tone }) => (
+      <a class:list={["console-metric", tone && `tone-${tone}`]} id={`overview-${id}`} href={href} hidden>
+        <div class="console-metric-label">
+          <span class="console-metric-icon"><Icon width="15" height="15" aria-hidden="true" /></span>
+          {label}
+        </div>
+        <strong>{id === "monitors" && monitors.length}</strong>
+        <div class="console-metric-hint">{id === "monitors" && "Webhook setup guides"}</div>
+      </a>
+    ))}
+  </div>
+
+  <div class="overview-grid" id="overview-free" hidden>
+    <article class="console-card">
+      <header class="console-card-header">
+        <h2>Set up phone alerts</h2>
+        <a href="#billing">Compare plans <Arrow aria-hidden="true" /></a>
+      </header>
+      <ol class="overview-guide">
+        <li>
+          <a href="#devices">
+            <span class="overview-number"><span>1</span><Check aria-hidden="true" /></span>
+            <span><b id="overview-phone-title"></b><small id="overview-phone-hint"></small></span>
+            <Arrow aria-hidden="true" />
+          </a>
+        </li>
+        <li>
+          <a href="#policies">
+            <span class="overview-number">2</span>
+            <span><b>Choose an alert policy</b><small>Pick how your phone alerts you when a monitor fires.</small></span>
+            <Arrow aria-hidden="true" />
+          </a>
+        </li>
+        <li>
+          <a href="#integrations">
+            <span class="overview-number">3</span>
+            <span><b>Connect a monitor</b><small>Copy the webhook URL into your monitor and send a test alert.</small></span>
+            <Arrow aria-hidden="true" />
+          </a>
+        </li>
+      </ol>
+    </article>
+    <article class="console-card">
+      <header class="console-card-header">
+        <h2>Setup guides</h2>
+        <a href="#integrations">Integrations <Arrow aria-hidden="true" /></a>
+      </header>
+      <div class="overview-guides">
+        {monitors.map(({ slug, name }) => (
+          <a href={`/docs/integrations/${slug}`} target="_blank" rel="noopener noreferrer">
+            <img src={`/images/integrations/${slug}.svg`} alt="" width="22" height="22" />
+            <span>{name}</span>
+            <External aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </article>
+  </div>
+
+  <div class="overview-grid" id="overview-team" hidden>
+    <article class="console-card">
+      <header class="console-card-header">
+        <h2>Escalation policies</h2>
+        <a href="#policies">Manage policies <Arrow aria-hidden="true" /></a>
+      </header>
+      <div id="overview-routes"></div>
+      <div class="overview-empty">
+        <b>No saved policies</b>
+        <p>Choose who gets the first alert and when to call the next responder.</p>
+        <a href="#policies">Set up a policy <Arrow aria-hidden="true" /></a>
+      </div>
+    </article>
+    <article class="console-card">
+      <header class="console-card-header">
+        <h2>Enrolled devices</h2>
+        <a href="#devices">Manage devices <Arrow aria-hidden="true" /></a>
+      </header>
+      <ul id="overview-roster"></ul>
+      <div class="overview-empty">
+        <b>No devices enrolled</b>
+        <p>Find the device ID in the Captern app on your phone.</p>
+        <a href="#devices">Add a device <Arrow aria-hidden="true" /></a>
+      </div>
+    </article>
+  </div>
+
+  <article class="console-card" id="overview-history" hidden>
+    <header class="console-card-header">
+      <h2>Recent incidents</h2>
+      <a href="#incidents">All incidents <Arrow aria-hidden="true" /></a>
+    </header>
+    <ul id="overview-recent"></ul>
+    <div class="overview-empty">
+      <b>No recent incidents</b>
+      <p>Alerts from the last 30 days will appear here.</p>
+      <a href="#integrations" id="overview-connect">Connect a monitor <Arrow aria-hidden="true" /></a>
+    </div>
+  </article>
+</section>

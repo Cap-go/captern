@@ -1,0 +1,103 @@
+---
+import Arrow from "heroicons/16/solid/arrow-right.svg";
+import External from "heroicons/16/solid/arrow-up-right.svg";
+import Copy from "heroicons/16/solid/clipboard-document.svg";
+import Phone from "heroicons/16/solid/device-phone-mobile.svg";
+import Bell from "heroicons/16/solid/bell-alert.svg";
+import Clock from "heroicons/16/solid/clock.svg";
+import { monitors } from "../docs";
+import "../styles/personal.css";
+---
+
+<section id="personal-policy" class="personal" hidden>
+  <div class="personal-layout">
+    <article>
+      <header>
+        <h2>Phone alerts</h2>
+        <a href="#devices"><Phone aria-hidden="true" /><span id="personal-device-label"></span></a>
+      </header>
+      <div class="personal-body">
+        <label>When a monitor fires
+          <select id="personal-mode">
+            <option value="alarm">Sound an alarm</option>
+            <option value="notification">Send a notification</option>
+            <option value="call">Ring like a call</option>
+          </select>
+        </label>
+        <div class="row" id="personal-escalation" hidden>
+          <label>If unanswered
+            <select id="personal-next">
+              <option value="alarm">Sound an alarm</option>
+              <option value="call">Ring like a call</option>
+              <option value="">Do nothing</option>
+            </select>
+          </label>
+          <label id="personal-delay-label">After
+            <select id="personal-delay">
+              <option value="30">30 seconds</option>
+              <option value="60" selected>1 minute</option>
+              <option value="120">2 minutes</option>
+              <option value="300">5 minutes</option>
+              <option value="600">10 minutes</option>
+            </select>
+          </label>
+        </div>
+        <p id="personal-escalation-hint" hidden>Turn on “Escalate unanswered notifications” in the app’s Settings. Acknowledge the notification to stop escalation.</p>
+        <p>This policy stays in this tab until you reload. To apply changes, copy the updated webhook into each monitor.</p>
+        <a class="personal-action" href="#integrations">Set up a monitor <Arrow aria-hidden="true" /></a>
+      </div>
+    </article>
+    <article>
+      <header><h2>Policy preview</h2></header>
+      <ol class="personal-body" aria-live="polite">
+        <li><Bell aria-hidden="true" /><div><b>Immediately</b><p id="personal-first-step"></p></div></li>
+        <li id="personal-second" hidden><Clock aria-hidden="true" /><div><b id="personal-when"></b><p id="personal-second-step"></p></div></li>
+        <li><Phone aria-hidden="true" /><div><b>On recovery</b><p>Send a separate notification. An active alert still needs acknowledgement.</p></div></li>
+      </ol>
+    </article>
+  </div>
+  <p class="personal-footnote">Need a second responder? <a href="#billing">Compare plans <Arrow aria-hidden="true" /></a></p>
+</section>
+
+<section id="personal-integrations" class="personal" hidden>
+  <div class="personal-layout">
+    <article>
+      <header><h2>Monitoring tools</h2></header>
+      <div id="personal-monitors" role="group" aria-label="Select a monitoring tool">
+        {monitors.map(({ slug, name }, index) => (
+          <button type="button" data-provider={slug} aria-pressed={index === 0 ? "true" : "false"}>
+            <img src={`/images/integrations/${slug}.svg`} alt="" width="22" height="22" />
+            {name}
+          </button>
+        ))}
+      </div>
+    </article>
+    <article>
+      <header>
+        <h2 id="personal-provider"></h2>
+        <a id="personal-guide" target="_blank" rel="noopener noreferrer">Setup guide <External aria-hidden="true" /></a>
+      </header>
+      <div class="personal-body">
+        <div class="personal-summary"><b id="personal-summary"></b><a href="#policies">Edit policy</a></div>
+        <p id="personal-hint"></p>
+        <div id="personal-missing" hidden>
+          <a class="personal-action" href="#devices">Add a device <Arrow aria-hidden="true" /></a>
+          <p>Connect your phone to generate a webhook.</p>
+        </div>
+        <div id="personal-ready" hidden>
+          <label for="personal-url" id="personal-url-label"></label>
+          <div class="row">
+            <input id="personal-url" readonly type="password" autocomplete="off" />
+            <button type="button" class="strong" id="personal-copy"><Copy aria-hidden="true" />Copy URL</button>
+          </div>
+          <div class="row" id="personal-bodies" hidden>
+            <button type="button" id="personal-down">Copy down body</button>
+            <button type="button" id="personal-up">Copy recovery body</button>
+          </div>
+          <p id="personal-result" role="status"></p>
+          <p>Keep this webhook private. Anyone with your device key can page your phone.</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>

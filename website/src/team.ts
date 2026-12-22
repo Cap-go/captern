@@ -1,3 +1,6 @@
+import { closeMenu } from "./console";
+import { drawOverview, summarizeIncidents, duration } from "./overview";
+import { initPersonal } from "./personal";
 import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint, prepareDevice } from "./setup";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
@@ -12,7 +15,7 @@ if (legacy) {
   document.getElementById("legacy-access")!.hidden = true;
 }
 
-interface HistoryEntry {
+export interface HistoryEntry {
   id: string;
   title: string;
   created: number;
@@ -140,83 +143,170 @@ const defaultPolicy = (): Policy => ({
   ],
 });
 const views = {
-  policies: ["Escalation policies", "policy-panel"],
-  devices: ["Devices", "device-panel"],
-  incidents: ["Incident history", "activity"],
-  integrations: ["Integrations", "integration-panel"],
-  billing: ["Settings", "billing"],
+  overview: ["Overview", "overview", "Your devices, escalation policies and recent incidents."],
+  policies: [
+    "Escalation policies",
+    "policy-panel",
+    "Choose who gets paged and how long to wait for a response.",
+  ],
+  devices: ["Devices", "device-panel", "Add up to 10 phones using a device ID, push URL or QR code."],
+  incidents: ["Incidents", "activity", "The latest 100 incidents from the past 30 days."],
+  integrations: [
+    "Integrations",
+    "integration-panel",
+    "Connect a monitor to a saved policy or send a test alert.",
+  ],
+  billing: ["Settings & billing", "billing", "Manage access to your workspace and your subscription."],
 } as const;
 type View = keyof typeof views;
-let activeView: View = "policies";
+type Plan = "team" | "free" | "viewer";
+const personal = {
+  policies: ["Personal policy", "personal-policy", "Choose how an alert reaches your phone."],
+  devices: ["Devices", "personal-device", "Manage your phone for this session."],
+  integrations: [
+    "Integrations",
+    "personal-integrations",
+    "Create a private endpoint for your monitoring tool.",
+  ],
+  incidents: ["Incidents", "personal-history", "Direct alerts are stored on your phone."],
+  overview: ["Overview", "overview", "Set up alerts for your phone and connect your monitoring tools."],
+  billing: views.billing,
+} as const;
+let activeView: View = "overview";
+let pageRevision = 0;
+let plan: Plan = "free";
+let savedConfig: Config | undefined;
+let directKey = "";
+const refreshPersonal = initPersonal(() => directKey);
 let dirty = false;
 const savedMembers = new WeakSet<Member>();
 function preventLoss(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = true;
 }
+function pageActions() {
+  const team = plan === "team";
+  const setup = !el("setup").hidden;
+  const full = team && config.members.length >= 10;
+  el("editor-actions").hidden = !team || !dirty;
+  el("page-actions").hidden = setup;
+  el("refresh").hidden = activeView !== "overview" || plan === "free" || dirty;
+  el("overview-device").hidden =
+    activeView !== "overview" || plan === "viewer" || full || (!team && !!directKey);
+  el("resume-setup").hidden = !team || activeView !== "devices" || dirty || el("first-device").hidden;
+  el("add-member").hidden = !team || activeView !== "devices" || full;
+  el("policy-device").hidden = !team || activeView !== "policies" || full;
+  el("add-policy").hidden = !team || activeView !== "policies" || config.policies.length >= 3;
+}
 function setDirty(value: boolean) {
   dirty = value;
   el("route-warning").hidden = !value;
   field("save").disabled = !value;
-  el("refresh").textContent = value ? "Discard changes" : "Reload";
-  el("resume-setup").hidden = value || el("first-device").hidden;
   if (value) window.addEventListener("beforeunload", preventLoss);
   else window.removeEventListener("beforeunload", preventLoss);
+  pageActions();
 }
 function changed() {
   setDirty(true);
   status("");
-  el("policy-count").textContent = String(config.policies.length);
 }
-function showConsole() {
+function overview() {
+  drawOverview({ plan, config: savedConfig, history: incidents, connected: !!directKey });
+}
+function showConsole(next: Plan) {
+  plan = next;
+  const viewer = plan === "viewer";
+  const guest = !viewer && !workspace;
   el("access").hidden = el("loading").hidden = true;
   el("console").hidden = false;
-}
-function closeMenu() {
-  el("sections-toggle").setAttribute("aria-expanded", "false");
-}
-el("sections-toggle").onclick = () => {
-  const toggle = el("sections-toggle");
-  toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
-};
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && el("sections-toggle").getAttribute("aria-expanded") === "true") {
-    closeMenu();
-    el("sections-toggle").focus();
+  el("console").dataset.plan = plan;
+  const policyLink = document.querySelector<HTMLElement>('[data-section="policies"]')!;
+  policyLink.title = plan === "free" ? "Personal policy" : "Escalation policies";
+  policyLink.setAttribute("aria-label", policyLink.title);
+  policyLink.querySelector("span")!.textContent = policyLink.title;
+  el("account").hidden = guest;
+  el("free-login").hidden = !guest;
+  el("identity").textContent = plan === "free" ? "Personal workspace" : "Team workspace";
+  el("role").textContent = viewer ? "Read-only viewer" : "Administrator";
+  el("plan").textContent = viewer ? "Viewer" : plan === "team" ? "Team" : "Free";
+  el("sharing").hidden = el("delete-group").hidden = plan !== "team";
+  el("team-choice").hidden = guest || plan !== "free";
+  el("passkey-group").hidden = guest;
+  el("signin-for-team").hidden = !guest;
+  if (plan === "free") {
+    el("billing-period").textContent =
+      "Free includes one phone and personal webhooks. Team adds up to 10 phones, escalation policies and shared incident history for $9 a month or $90 a year.";
+    el("device-count").textContent = el("policy-count").textContent = el("incident-count").textContent = "";
   }
-});
-function view(key: View) {
-  const viewer = admin.startsWith("view_");
-  if (viewer && key !== "incidents") return;
+}
+function requestedView(): View {
+  const page = location.hash.slice(1);
+  return Object.hasOwn(views, page) ? (page as View) : "overview";
+}
+function selectPage(key: View, panel: string, title: string, subtitle: string, push: boolean) {
   stopPairing();
+  window.clearInterval(pollTest);
   status("");
+  pageRevision++;
   activeView = key;
   closeMenu();
-  el("page-header").hidden = false;
-  el("sidebar").hidden = viewer;
-  el("dashboard").hidden = viewer || key === "incidents";
-  el("editor-actions").hidden = key === "incidents" || key === "billing";
-  for (const [name, [, panel]] of Object.entries(views)) el(panel).hidden = name !== key;
+  for (const section of document.querySelectorAll<HTMLElement>(".console-main > section"))
+    section.hidden = section.id !== panel;
   for (const item of document.querySelectorAll<HTMLElement>("[data-section]")) {
     if (item.dataset.section === key) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  el("workspace-title").textContent = views[key][0];
-  document.title = views[key][0] + " · Captern";
-  window.history.replaceState(null, "", "#" + key);
+  el("workspace-title").textContent = el("crumb").textContent = title;
+  el("subtitle").textContent = subtitle;
+  for (const step of Object.keys(titles)) el(step).hidden = true;
+  el("page-header").hidden = panel === "setup" && plan === "team";
+  document.title = title + " · Captern";
+  if (location.hash !== "#" + key) {
+    if (push) window.history.pushState(null, "", "#" + key);
+    else window.history.replaceState(null, "", "#" + key);
+  }
+  pageActions();
   window.scrollTo({ top: 0, behavior: "instant" });
-  el("workspace-title").focus({ preventScroll: true });
+  if (!el("page-header").hidden) el("workspace-title").focus({ preventScroll: true });
 }
-for (const item of document.querySelectorAll<HTMLElement>("[data-section]")) {
-  handle(item, async () => {
-    const key = item.dataset.section as View;
-    view(key);
-    if (key === "incidents") await history();
-  });
+function view(key: View, push = true) {
+  if (plan === "viewer" && key !== "incidents") key = "overview";
+  if (plan === "free" && key === "devices" && !directKey) return beginSetup(false, push);
+  const [title, panel, description] = (plan === "free" ? personal : views)[key];
+  const subtitle =
+    plan === "viewer" && key === "overview"
+      ? "Read-only access to your team’s incident history."
+      : description;
+  selectPage(key, panel, title, subtitle, push);
+  if (key === "overview") overview();
+  if (plan === "free" && (key === "policies" || key === "integrations")) refreshPersonal();
 }
+function navigate(key: View, push = true) {
+  if (plan === "team" && !el("setup").hidden) sessionStorage.removeItem(setupKey());
+  if (!el("purchase").hidden && location.search.includes("checkout=complete"))
+    window.history.replaceState(null, "", location.pathname + location.hash);
+  view(key, push);
+  if (plan !== "free" && (activeView === "incidents" || activeView === "overview"))
+    history().catch((error) => status(error.message));
+}
+el("console").addEventListener("click", (event) => {
+  if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return;
+  const url = event.target.closest("a")?.getAttribute("href");
+  if (!url?.startsWith("#") || !Object.hasOwn(views, url.slice(1))) return;
+  event.preventDefault();
+  navigate(url.slice(1) as View);
+});
+window.addEventListener("popstate", () => {
+  if (el("console").hidden) return;
+  if (el("console").inert) {
+    window.history.replaceState(null, "", "#" + activeView);
+    return;
+  }
+  navigate(requestedView(), false);
+});
 function policies() {
   renderPolicies(config, enabledAgents, changed, status, random);
-  el("policy-count").textContent = String(config.policies.length);
 }
 function members() {
   stopPairing();
@@ -275,19 +365,21 @@ function members() {
     device.append(title, controls, qr);
     el("members").append(device);
   });
-  const full = config.members.length >= 10;
-  el("device-count").textContent = String(config.members.length);
-  el("add-member").hidden = el("policy-device").hidden = full;
+  pageActions();
 }
 function addDevice(key = "") {
   view("devices");
   if (config.members.length >= 10) return status("Team supports up to 10 devices.");
   const last = config.members.at(-1)!;
-  if (!savedMembers.has(last) && !last.key && !last.name) last.key = key;
-  else config.members.push({ name: "", key });
+  if (!savedMembers.has(last) && !last.key && !last.name) {
+    last.key = key;
+    if (key) changed();
+  } else {
+    config.members.push({ name: "", key });
+    changed();
+  }
   members();
   policies();
-  changed();
   el("members").lastElementChild!.querySelector("input")!.focus();
   if (key) status("Device ID added to your draft. Enter a responder name and save changes.");
 }
@@ -331,25 +423,19 @@ function routes() {
   }
 }
 let incidents: HistoryEntry[] = [];
-const duration = (ms: number) => {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  return seconds < 60 ? seconds + "s" : Math.floor(seconds / 60) + "m " + (seconds % 60) + "s";
-};
+let historyRevision = 0;
 function drawHistory(entries: HistoryEntry[]) {
+  historyRevision++;
   incidents = entries;
   const now = Date.now();
   const pending = (e: HistoryEntry) => !e.informational && (e.state === "open" || e.state === "exhausted");
   const late = (e: HistoryEntry) => pending(e) && !!e.respondBy && e.respondBy < now;
-  const times = entries
-    .filter((e) => !e.informational && e.state === "acknowledged" && e.closedAt)
-    .map((e) => e.closedAt! - e.created)
-    .sort((a, b) => a - b);
-  const mid = Math.floor(times.length / 2);
-  el("pending-count").textContent = String(entries.filter(pending).length);
-  el("late-count").textContent = String(entries.filter(late).length);
-  el("median").textContent = times.length
-    ? duration((times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2)
-    : "—";
+  const summary = summarizeIncidents(entries, now);
+  el("pending-count").textContent = String(summary.pending);
+  el("late-count").textContent = String(summary.late);
+  el("median").textContent = summary.median;
+  el("incident-count").textContent = summary.pending ? String(summary.pending) : "";
+  if (!el("overview").hidden) overview();
   const filter = field("filter").value;
   const search = field("search").value.trim().toLowerCase();
   entries = entries.filter(
@@ -419,7 +505,9 @@ function drawHistory(entries: HistoryEntry[]) {
   }
 }
 async function history() {
-  drawHistory((await request<Dashboard>("read")).history);
+  const revision = ++historyRevision;
+  const data = await request<Dashboard>("read");
+  if (revision === historyRevision && plan !== "free") drawHistory(data.history);
 }
 handle(el("refresh-history"), history);
 field("search").oninput = () => drawHistory(incidents);
@@ -428,12 +516,21 @@ field("admin").onkeydown = (event) => {
   if (event.key === "Enter") el("open").click();
 };
 window.setInterval(() => {
-  if (!el("activity").hidden && !document.hidden && !el("history").contains(document.activeElement))
+  if (
+    plan !== "free" &&
+    (!el("activity").hidden || !el("overview").hidden) &&
+    !document.hidden &&
+    !el("history").contains(document.activeElement)
+  )
     history().catch(() => status("Could not refresh incident history. Check your connection and sign-in."));
 }, 30000);
 function render(d: Dashboard) {
   hasSlack = d.config.hasSlack;
-  config = { members: d.config.members, policies: d.config.policies, slack: "" };
+  // Build editors from a copy so unsaved rows never appear on Overview.
+  savedConfig = { members: d.config.members, policies: d.config.policies, slack: "" };
+  config = structuredClone(savedConfig);
+  el("device-count").textContent = config.members.length ? String(config.members.length) : "";
+  el("policy-count").textContent = config.policies.length ? String(config.policies.length) : "";
   field("slack").value = "";
   field("slack").placeholder = hasSlack
     ? "Connected · leave blank to keep"
@@ -449,37 +546,35 @@ function render(d: Dashboard) {
   drawHistory(d.history);
   setDirty(false);
 }
-async function openWorkspace() {
+async function openWorkspace(interval?: keyof typeof links) {
+  const target = requestedView();
+  const revision = pageRevision;
   if (admin.startsWith("view_")) {
-    await history();
+    const data = await request<Dashboard>("read");
     sessionStorage.setItem(sessionKey, admin);
-    field("admin").value = "";
-    field("device-id").value = "";
-    showConsole();
-    el("account").hidden = false;
-    el("plan").textContent = "Read only";
-    view("incidents");
+    field("admin").value = field("device-id").value = "";
+    showConsole("viewer");
+    drawHistory(data.history);
+    view(target, false);
     return;
   }
-
   const billing = await request<{ workspace: string; until: number }>("billing");
+  if (revision !== pageRevision) return;
   workspace = billing.workspace;
-  const paid = billing.until > Date.now();
   const device = field("device-id").value.trim();
-  if (paid) {
+  if (billing.until > Date.now()) {
     const data = await request<Dashboard>("read");
-    showConsole();
-    el("account").hidden = false;
-    el("plan").textContent = "Team beta · Admin";
+    if (revision !== pageRevision) return;
+    const justPaid =
+      (!el("setup").hidden && !el("purchase").hidden) || location.search.includes("checkout=complete");
+    showConsole("team");
     el("billing-period").textContent = "Team is active through " + date(billing.until) + ".";
-    const fresh = !data.config.policies.length;
     render(data);
     if (device) {
       field("device-id").value = "";
-      dashboard("devices");
       addDevice(device);
-    } else if (fresh) dashboard(location.hash === "#billing" ? "billing" : "devices");
-    else if (
+    } else if (
+      target === "devices" &&
       sessionStorage.getItem(setupKey()) &&
       data.config.policies.length === 1 &&
       !config.policies[0].agentUrl &&
@@ -491,26 +586,30 @@ async function openWorkspace() {
       if (sessionStorage.getItem(setupKey()) === "connect") connect();
       else showTest();
     } else {
-      const requested = location.hash.slice(1);
-      dashboard(Object.hasOwn(views, requested) ? (requested as View) : "policies");
+      if (justPaid) window.history.replaceState(null, "", location.pathname + "#overview");
+      view(justPaid ? "overview" : target, false);
     }
-  } else {
-    showConsole();
-    el("plan").textContent = "Free";
-    teamSetup = false;
-    if (device) {
-      field("first-url").value = device;
-      field("device-id").value = "";
-      return beginSetup(false);
-    }
-    const checking = location.search.includes("checkout=complete") || !el("purchase").hidden;
-    if (checking && !el("purchase").hidden) {
-      status("Payment not confirmed yet. Check your receipt or contact support before subscribing again.");
-      return;
-    }
-    status(checking ? "Waiting for payment confirmation. No need to subscribe again." : "");
-    screen(checking ? "purchase" : "choice");
+    return;
   }
+  if (interval) return location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
+  showConsole("free");
+  setDirty(false);
+  teamSetup = false;
+  if (device) {
+    field("first-url").value = device;
+    field("device-id").value = "";
+    return beginSetup(false, false);
+  }
+  if (!el("purchase").hidden && !el("setup").hidden) {
+    return status(
+      "Payment not confirmed yet. Check your receipt or contact support before subscribing again.",
+    );
+  }
+  if (location.search.includes("checkout=complete")) {
+    screen("purchase", false);
+    return status("Waiting for payment confirmation. No need to subscribe again.");
+  }
+  view(target, false);
 }
 handle(el("viewer"), async () => {
   if (!confirm("Replace any previous viewer key?")) return;
@@ -573,10 +672,11 @@ handle(el("direct"), () => {
   deviceDraft();
   field("first-url").value = field("device-id").value;
   field("device-id").value = "";
-  beginSetup(false);
+  window.history.replaceState(null, "", "/team?free=1");
+  showConsole("free");
+  beginSetup(false, false);
 });
 handle(el("backup"), () => passkey("backup"));
-handle(el("setup-backup"), () => passkey("backup"));
 handle(el("open"), async () => {
   const key = field("admin").value.trim();
   if (/^admin_[a-f0-9]{64}$/.test(key)) {
@@ -592,7 +692,18 @@ handle(el("open"), async () => {
     throw error;
   }
 });
-handle(el("check"), openWorkspace);
+// A manual check and the post-checkout poll must never race to open the workspace.
+let checkingPayment = false;
+async function checkPayment(interval?: keyof typeof links) {
+  if (checkingPayment || el("purchase").hidden) return;
+  checkingPayment = true;
+  try {
+    await openWorkspace(interval);
+  } finally {
+    checkingPayment = false;
+  }
+}
+handle(el("check"), checkPayment);
 async function updateWorkspace(action: () => Promise<void>) {
   // Neither a late QR approval nor a new edit should be overwritten by the response.
   stopPairing();
@@ -603,7 +714,8 @@ async function updateWorkspace(action: () => Promise<void>) {
     el("console").inert = false;
   }
 }
-handle(el("refresh"), async () => {
+handle(el("refresh"), () => updateWorkspace(openWorkspace));
+handle(el("discard"), async () => {
   if (dirty && !confirm("Discard unsaved changes across all sections?")) return;
   await updateWorkspace(openWorkspace);
 });
@@ -616,11 +728,8 @@ handle(el("forget"), async () => {
   sessionStorage.removeItem(sessionKey);
   location.replace("/team");
 });
-for (const interval of ["month", "year"] as const)
-  handle(el(interval), async () => {
-    if ((await request<{ until: number }>("billing")).until > Date.now()) return openWorkspace();
-    location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
-  });
+for (const interval of ["month", "year"] as const) handle(el(interval), () => checkPayment(interval));
+handle(el("overview-device"), () => (plan === "team" ? addDevice() : view("devices")));
 handle(el("add-member"), () => addDevice());
 handle(el("policy-device"), () => addDevice());
 handle(el("to-policies"), () => view("policies"));
@@ -679,8 +788,8 @@ handle(el("clear"), async () => {
 });
 async function resume() {
   if (new URLSearchParams(location.search).has("free")) {
-    el("access").hidden = true;
-    beginSetup(false);
+    showConsole("free");
+    view(location.hash ? requestedView() : "devices", false);
     return false;
   }
   if (!admin && !(await auth("session")).signedIn) return false;
@@ -723,45 +832,32 @@ function routePicker(key: string, guided = false) {
 }
 
 const titles = {
-  choice: "Get your first alert",
   purchase: "Activate Captern Team",
   phone: "Connect your phone",
   policy: "Choose who rings next",
   "test-phone": "Test your alert",
   connect: "Connect your monitor",
-  done: "Phone setup complete",
 };
 let teamSetup = false;
-let directKey = "";
 let pollTest = 0;
 // Only non-secret progress markers are kept for reloads in this tab.
 const setupKey = () => "captern.setup." + workspace;
 const testKey = () => setupKey() + ".test";
 const routeKey = () => (teamSetup ? "team_" + workspace + "_" + config.policies[0].token : directKey);
 
-function screen(id: keyof typeof titles) {
-  stopPairing();
-  window.clearInterval(pollTest);
-  showConsole();
-  el("sidebar").hidden = el("page-header").hidden = true;
-  el("free-login").hidden = !!workspace;
-  el("setup-account").hidden = !workspace;
-  el("setup").hidden = false;
-  el("clear").hidden = true;
-  el("dashboard").hidden = el("activity").hidden = el("resume-setup").hidden = true;
-  document.title = titles[id] + " · Captern";
+function screen(id: keyof typeof titles, push = true) {
+  const description = id === "phone" ? "Connect a phone by device ID or scan a QR code with Captern." : "";
+  selectPage(id === "purchase" ? "billing" : "devices", "setup", titles[id], description, push);
+  el("setup").setAttribute("aria-labelledby", teamSetup ? "setup-title" : "workspace-title");
   for (const page of Object.keys(titles)) el(page).hidden = page !== id;
   el("setup-error").textContent = "";
   el("setup-title").textContent = titles[id];
   if (id === "phone" && !field("first-url").value) pairPhone("first");
   if (id === "policy" && field("use-backup").checked && !field("second-url").value) pairPhone("second");
-  el("account").hidden = !workspace;
-  const steps = teamSetup ? ["phone", "policy", "test-phone", "connect"] : ["phone", "test-phone", "connect"];
+  const steps = ["phone", "policy", "test-phone", "connect"];
   const index = steps.indexOf(id);
   el("progress").hidden = index < 0;
-  el("policy-label").hidden = !teamSetup;
-  el("step-label").textContent =
-    index < 0 ? "CAPTERN" : (teamSetup ? "TEAM" : "FREE") + " · STEP " + (index + 1) + " OF " + steps.length;
+  el("step-label").textContent = "TEAM · STEP " + (index + 1) + " OF " + steps.length;
   el("progress")
     .querySelectorAll("li:not([hidden])")
     .forEach((item, i) => {
@@ -770,38 +866,34 @@ function screen(id: keyof typeof titles) {
   el("skip").hidden = !teamSetup || id === "connect";
   el("skip").textContent = id === "test-phone" ? "Open dashboard instead" : "Set up later";
   queueMicrotask(() => {
-    if (!el("setup").hidden) el("setup-title").focus({ preventScroll: true });
+    if (!el("setup").hidden) el(teamSetup ? "setup-title" : "workspace-title").focus({ preventScroll: true });
   });
-  if (el("setup").getBoundingClientRect().top < 90) el("setup").scrollIntoView({ block: "start" });
 }
-function dashboard(key: View = "policies") {
-  stopPairing();
-  window.clearInterval(pollTest);
-  el("setup").hidden = el("setup-account").hidden = el("free-login").hidden = true;
-  el("clear").hidden = el("account").hidden = false;
-  el("resume-setup").hidden = el("first-device").hidden;
+function dashboard(key: View = "overview") {
   sessionStorage.removeItem(setupKey());
   sessionStorage.removeItem(testKey());
   view(key);
 }
-function beginSetup(team: boolean) {
+function beginSetup(team: boolean, push = true) {
   teamSetup = team;
   el("setup-phone-intro").textContent = team
     ? "Allow notifications in the app’s Setup tab, then pair your phone below."
-    : "Free alerts go directly to your phone. Only Team saves devices and escalation policies to your account.";
+    : "Your device ID stays in this tab until you leave or reload. Webhooks you copy keep working.";
+  el("verify-phone").textContent = team ? "Continue" : "Connect phone";
   el("phone-back").hidden = team;
   el("name-label").hidden = !team;
   status("");
-  screen("phone");
+  screen("phone", push);
 }
-handle(el("solo"), () => beginSetup(false));
 handle(el("team-choice"), () => screen("purchase"));
-handle(el("upgrade"), () => (workspace ? screen("purchase") : location.assign("/team")));
-handle(el("plans-back"), () => {
-  status("");
-  screen("choice");
+handle(el("plans-back"), () => navigate("billing"));
+handle(el("phone-back"), () => view("overview"));
+handle(el("test-direct"), showTest);
+handle(el("change-direct"), () => {
+  field("first-url").value = "";
+  el("first-paired").hidden = true;
+  beginSetup(false);
 });
-handle(el("phone-back"), () => (workspace ? screen("choice") : location.assign("/team")));
 handle(el("policy-back"), () => screen("phone"));
 handle(el("resume-setup"), () => {
   if (dirty) return status("Save or discard your draft before starting guided setup.");
@@ -881,6 +973,7 @@ handle(el("verify-phone"), async () => {
 function checkedPhone(key: string) {
   if (!teamSetup) {
     directKey = key;
+    el("device-count").textContent = "1";
     return showTest();
   }
   el("first-person").textContent = field("first-name").value.trim();
@@ -896,13 +989,15 @@ handle(el("create-policy"), async () => {
   const policy = defaultPolicy();
   policy.steps[1].delay = Number(field("delay").value);
   policy.steps[1].target = members.length - 1;
-  const latest = await request<Dashboard>("read");
-  if (latest.config.policies.length)
-    throw new Error("This workspace was configured elsewhere. Reload to see the saved policy.");
-  const saved = await request<Dashboard>("save", { config: { members, policies: [policy], slack: "" } });
-  render(saved);
-  field("first-url").value = field("second-url").value = "";
-  sessionStorage.setItem(setupKey(), "test");
+  await updateWorkspace(async () => {
+    const latest = await request<Dashboard>("read");
+    if (latest.config.policies.length)
+      throw new Error("This workspace was configured elsewhere. Reload to see the saved policy.");
+    const saved = await request<Dashboard>("save", { config: { members, policies: [policy], slack: "" } });
+    render(saved);
+    field("first-url").value = field("second-url").value = "";
+    sessionStorage.setItem(setupKey(), "test");
+  });
   showTest();
 });
 
@@ -911,7 +1006,7 @@ function showTest() {
   el("test-result").textContent = "";
   el("received").hidden = el("cancel-test").hidden = true;
   el("try-page").hidden = false;
-  el("test-back").hidden = teamSetup;
+  el("test-back").hidden = el("skip-direct-test").hidden = teamSetup;
   el("try-page").textContent = teamSetup ? "Start test escalation" : "Send test notification";
   el("test-instructions").textContent = teamSetup
     ? "This is a real escalation. Acknowledge the notification in Captern to stop the alarm. A failed push advances immediately."
@@ -931,11 +1026,12 @@ function showTest() {
   }
 }
 handle(el("test-back"), () => {
-  field("first-url").value = directKey = "";
+  field("first-url").value = "";
   el("first-paired").hidden = true;
   screen("phone");
 });
 handle(el("try-page"), async () => {
+  const revision = pageRevision;
   const title = "Captern setup " + random().slice(0, 8);
   const response = await fetch(RELAY_URL + "/push", {
     method: "POST",
@@ -944,6 +1040,7 @@ handle(el("try-page"), async () => {
       device_key: routeKey(),
       title,
       mode: "notification",
+      ...(!teamSetup && { auto_upgrade: false }),
       body: teamSetup
         ? "Acknowledge this test to stop escalation."
         : "Your phone is connected. Return to setup to add your monitor.",
@@ -951,22 +1048,25 @@ handle(el("try-page"), async () => {
   });
   if (!response.ok)
     throw new Error("Test failed. Check notification permissions and your saved phone, then try again.");
-  if (el("test-phone").hidden) return;
+  if (revision !== pageRevision || el("test-phone").hidden) return;
   if (teamSetup) {
     sessionStorage.setItem(testKey(), title);
     watchTest(title);
   } else {
     el("test-result").textContent = "Test sent. Look for “" + title + "” on your phone.";
     el("try-page").textContent = "Send again";
+    el("skip-direct-test").hidden = true;
     el("received").hidden = false;
   }
 });
 function watchTest(title: string) {
+  const revision = pageRevision;
   el("try-page").hidden = true;
   el("test-result").textContent = "Waiting for acknowledgement in the app…";
   const refresh = async () => {
     const data = await request<Dashboard>("read");
-    if (sessionStorage.getItem(testKey()) !== title || el("test-phone").hidden) return;
+    if (revision !== pageRevision || sessionStorage.getItem(testKey()) !== title || el("test-phone").hidden)
+      return;
     drawHistory(data.history);
     const run = incidents.find((e) => e.title === title);
     if (!run) {
@@ -997,7 +1097,7 @@ function watchTest(title: string) {
   };
   let refreshing = false;
   const check = () => {
-    if (refreshing || document.hidden) return;
+    if (refreshing || document.hidden || revision !== pageRevision) return;
     refreshing = true;
     return refresh()
       .catch(() => {
@@ -1014,24 +1114,22 @@ function watchTest(title: string) {
 handle(el("cancel-test"), async () => {
   const run = incidents.find((e) => e.title === sessionStorage.getItem(testKey()));
   if (!run) return;
+  const revision = pageRevision;
   drawHistory((await request<Dashboard>("cancel", { id: run.id })).history);
   sessionStorage.removeItem(testKey());
+  if (revision !== pageRevision) return;
   showTest();
   el("test-result").textContent = "Future steps stopped. Dismiss any active alarm on your phone.";
 });
 function connect() {
-  if (teamSetup) sessionStorage.setItem(setupKey(), "connect");
+  sessionStorage.setItem(setupKey(), "connect");
   screen("connect");
-  el("test-success").textContent = teamSetup
-    ? "Test acknowledged. Escalation stopped."
-    : "You confirmed the notification arrived.";
+  el("test-success").textContent = "Test acknowledged. Escalation stopped.";
   el("setup-route").replaceChildren(routePicker(routeKey(), true));
-  el("finish").textContent = teamSetup ? "Open dashboard" : "Finish setup";
+  el("finish").textContent = "Open dashboard";
 }
-handle(el("received"), connect);
-handle(el("another"), connect);
+handle(el("received"), () => view("integrations"));
 handle(el("finish"), () => {
-  if (!teamSetup) return screen("done");
   dashboard();
   status("Production is ready. Edit the escalation steps or add another device.");
 });
@@ -1039,18 +1137,18 @@ handle(el("finish"), () => {
 resume()
   .then((signedIn) => {
     if (!signedIn) {
-      if (el("setup").hidden) el("access").hidden = false;
+      if (el("console").hidden) el("access").hidden = false;
       return;
     }
     if (!location.search.includes("checkout=complete")) return;
     let tries = 0;
     const poll = window.setInterval(async () => {
-      if (el("purchase").hidden || ++tries > 10) {
+      if (el("setup").hidden || el("purchase").hidden || ++tries > 10) {
         clearInterval(poll);
         return;
       }
       try {
-        await openWorkspace();
+        await checkPayment();
       } catch {
         clearInterval(poll);
       }
@@ -1061,6 +1159,7 @@ resume()
       sessionStorage.removeItem(sessionKey);
       admin = "";
     }
+    el("console").hidden = true;
     el("access").hidden = false;
     status(e.message);
   })

@@ -101,7 +101,7 @@
 #policies .policy-remove-step { grid-area: 1 / 3; }
 #policies .policy-add { margin: 0 0 20px 38px; }
 #policies .policy-remove-step,
-#policies .policy-danger { color: #ffc0b7; border-color: transparent; background: transparent; }
+#policies .policy-danger { color: var(--danger); border-color: transparent; background: transparent; }
 #policies :is(.policy-remove-step, .policy-danger):hover { background: #ff887719; }
 
 #policies .policy-options { border-top: 1px solid var(--line); }

@@ -74,7 +74,6 @@ export function renderPolicies(
 ) {
   const list = document.getElementById("policies")!;
   list.replaceChildren();
-  document.getElementById("add-policy")!.hidden = config.policies.length >= 3;
 
   config.policies.forEach((policy, index) => {
     const id = "policy-" + index;
@@ -218,8 +217,8 @@ export function renderPolicies(
             if (!confirm("Remove this policy on save? Its integrations will stop working.")) return;
             config.policies.splice(index, 1);
             renderPolicies(config, enabledAgents, changed, status, random);
-            document.getElementById("add-policy")!.focus();
             changed();
+            document.getElementById("add-policy")!.focus();
           },
           "policy-danger",
         ),

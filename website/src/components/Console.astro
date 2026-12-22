@@ -1,0 +1,115 @@
+---
+import Home from "heroicons/24/outline/squares-2x2.svg";
+import Phone from "heroicons/24/outline/device-phone-mobile.svg";
+import Bell from "heroicons/24/outline/bell-alert.svg";
+import Policy from "heroicons/24/outline/queue-list.svg";
+import Link from "heroicons/24/outline/link.svg";
+import Settings from "heroicons/24/outline/cog-6-tooth.svg";
+import SignOut from "heroicons/24/outline/arrow-right-start-on-rectangle.svg";
+import Menu from "heroicons/24/outline/bars-3.svg";
+import Close from "heroicons/24/outline/x-mark.svg";
+import Book from "heroicons/24/outline/book-open.svg";
+import Help from "heroicons/24/outline/lifebuoy.svg";
+import External from "heroicons/16/solid/arrow-up-right.svg";
+import Chevron from "heroicons/16/solid/chevron-right.svg";
+import User from "heroicons/24/outline/user.svg";
+import Sun from "heroicons/24/outline/sun.svg";
+import Moon from "heroicons/24/outline/moon.svg";
+import Reload from "heroicons/24/outline/arrow-path.svg";
+import Plus from "heroicons/16/solid/plus.svg";
+import "../styles/console.css";
+
+const groups = [
+  ["Workspace", [["overview", "Overview", Home], ["incidents", "Incidents", Bell]]],
+  ["Configuration", [["devices", "Devices", Phone], ["policies", "Escalation policies", Policy], ["integrations", "Integrations", Link]]],
+  ["Account", [["billing", "Settings & billing", Settings]]],
+] as const;
+---
+<div id="console" class="console" hidden>
+  <div id="shade" class="console-shade" aria-hidden="true"></div>
+  <aside id="sidebar" class="console-sidebar" aria-label="Captern sidebar">
+    <div class="console-brand-row">
+      <a href="/" class="console-brand-link" aria-label="Captern homepage">
+        <img src="/images/lighthouse-mark.svg" width="26" height="26" alt="" />
+        <span class="console-brand-word">Captern</span>
+        <span class="console-mode-badge">Console</span>
+      </a>
+      <button type="button" class="console-icon-btn" id="close-drawer" aria-label="Close menu"><Close /></button>
+    </div>
+    <nav id="sections" class="console-nav" aria-label="Workspace">
+      {groups.map(([group, items], i) => (
+        <div data-group={group}>
+          {i > 0 && <div class="console-nav-divider"></div>}
+          <p class="console-nav-label">{group}</p>
+          {items.map(([key, title, Icon]) => (
+            <a class="console-nav-link" data-section={key} href={`#${key}`} title={title} aria-label={title}>
+              <Icon aria-hidden="true" /><span>{title}</span>
+              {key === "devices" && <span class="console-nav-badge" id="device-count"></span>}
+              {key === "policies" && <span class="console-nav-badge" id="policy-count"></span>}
+              {key === "incidents" && <span class="console-nav-badge" id="incident-count"></span>}
+            </a>
+          ))}
+        </div>
+      ))}
+      <div>
+        <div class="console-nav-divider"></div>
+        <p class="console-nav-label">Resources</p>
+        {([["/docs", "Documentation", Book], ["/support", "Support", Help]] as const).map(([url, name, Icon]) => (
+          <a class="console-nav-link" href={url} target="_blank" rel="noopener" title={name} aria-label={name}>
+            <Icon aria-hidden="true" /><span>{name}</span><External class="console-nav-ext" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </nav>
+    <div class="console-sidebar-bottom">
+      <div class="console-identity" id="account">
+        <span class="console-avatar"><User width="17" height="17" aria-hidden="true" /></span>
+        <div class="console-identity-label"><strong id="identity"></strong><span id="role"></span></div>
+        <button type="button" class="console-icon-btn" id="forget" title="Sign out" aria-label="Sign out"><SignOut /></button>
+      </div>
+      <a class="console-nav-link" href="/team" id="free-login" aria-label="Sign in" title="Sign in" hidden><User /><span>Sign in</span></a>
+    </div>
+  </aside>
+  <div class="console-stage" id="stage">
+    <header class="console-topbar">
+      <button type="button" class="console-icon-btn" id="sections-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+        <Menu class="console-mobile-menu" />
+        <svg class="console-fold" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+          <rect x="2" y="3" width="16" height="14" rx="2" /><path d="M8 3v14" />
+        </svg>
+      </button>
+      <div class="console-topbar-divider"></div>
+      <nav class="console-breadcrumbs" aria-label="Breadcrumb">
+        <a href="#overview">Workspace</a><Chevron width="13" height="13" aria-hidden="true" /><strong id="crumb"></strong>
+      </nav>
+      <div class="console-tools">
+        <span class="console-mode-badge" id="plan"></span>
+        <a class="console-icon-btn" href="/docs" target="_blank" rel="noopener" title="Documentation" aria-label="Documentation"><Book /></a>
+        <button type="button" class="console-icon-btn" id="theme" title="Dark mode" aria-label="Dark mode" aria-pressed="false"><Sun /><Moon /></button>
+      </div>
+    </header>
+    <div class="console-main">
+      <div class="console-pagehead" id="page-header">
+        <div>
+          <h1 id="workspace-title" tabindex="-1">Overview</h1>
+          <p id="subtitle" class="console-subtitle"></p>
+        </div>
+        <div class="row" id="page-actions">
+          <button type="button" id="refresh"><Reload aria-hidden="true" /> Refresh</button>
+          <button type="button" id="overview-device" class="strong"><Plus aria-hidden="true" /> Add device</button>
+          <button type="button" id="resume-setup" hidden>Guided setup</button>
+          <button type="button" id="add-member" class="strong" hidden><Plus aria-hidden="true" /> Add device</button>
+          <button type="button" id="policy-device" hidden><Phone aria-hidden="true" /> Add device</button>
+          <button type="button" id="add-policy" class="strong" hidden><Plus aria-hidden="true" /> Add policy</button>
+        </div>
+      </div>
+      <div class="row" id="editor-actions" hidden>
+        <strong>Unsaved changes</strong>
+        <button type="button" id="discard">Discard</button>
+        <button type="button" id="save" class="strong">Save changes</button>
+      </div>
+      <p id="status" role="status"></p>
+      <slot />
+    </div>
+  </div>
+</div>

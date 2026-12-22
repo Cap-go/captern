@@ -3,24 +3,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Setup from "../components/Setup.astro";
 import Key from "heroicons/16/solid/key.svg";
 import Phone from "heroicons/16/solid/device-phone-mobile.svg";
-import Bell from "heroicons/16/solid/bell-alert.svg";
-import Policy from "heroicons/16/solid/queue-list.svg";
-import Link from "heroicons/16/solid/link.svg";
-import Settings from "heroicons/16/solid/cog-6-tooth.svg";
-import Menu from "heroicons/16/solid/bars-3.svg";
-import Plus from "heroicons/16/solid/plus.svg";
-import SignOut from "heroicons/16/solid/arrow-right-start-on-rectangle.svg";
+import Console from "../components/Console.astro";
+import Overview from "../components/Overview.astro";
+import Personal from "../components/Personal.astro";
 import "../styles/workspace.css";
 import "../styles/policy-editor.css";
 
 const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
-const sections = [
-  ["policies", "Policies", Policy],
-  ["devices", "Devices", Phone],
-  ["incidents", "Incidents", Bell],
-  ["integrations", "Integrations", Link],
-  ["billing", "Settings", Settings],
-] as const;
 ---
 <BaseLayout title="Sign in · Captern" description="Manage devices, escalation policies and incident history in Captern.">
   <div class="workspace">
@@ -66,146 +55,102 @@ const sections = [
       </picture>
     </div>
 
-    <div id="console" hidden>
-      <header class="app-header">
-        <a href="/" class="app-brand" aria-label="Captern homepage">
-          <img src="/images/lighthouse-mark.svg" width="36" height="36" alt="" />Captern
-        </a>
-        <div id="account" hidden>
-          <span id="plan"></span>
-          <button type="button" id="forget"><SignOut aria-hidden="true" /> Sign out</button>
+    <Console>
+      <Overview />
+      <Personal />
+      <Setup />
+      <section id="personal-device" hidden>
+        <div class="settings-group">
+          <h2>Connected phone</h2>
+          <p>Your device ID is available in this tab until you reload or leave. Webhooks already added to a monitor keep working.</p>
+          <div class="row">
+            <button type="button" class="strong" id="test-direct">Test notification</button>
+            <button type="button" id="change-direct">Change phone</button>
+            <a href="#integrations">Connect a monitor</a>
+          </div>
         </div>
-        <a href="/team" id="free-login" hidden>Sign in</a>
-      </header>
-      <div class="app-layout">
-        <aside id="sidebar" hidden>
-          <button type="button" id="sections-toggle" aria-controls="sections" aria-expanded="false">
-            <Menu aria-hidden="true" /> Workspace menu
-          </button>
-          <nav id="sections" aria-label="Team workspace">
-            <p class="kicker">Workspace</p>
-            {sections.map(([key, title, Icon]) => (
-              <button type="button" data-section={key}>
-                <Icon aria-hidden="true" />{title}
-                {key === "devices" && <span id="device-count"></span>}
-                {key === "policies" && <span id="policy-count"></span>}
-              </button>
-            ))}
-            <div class="nav-links">
-              <a href="/docs/integrations">Setup guides</a>
-              <a href="/support">Support</a>
-            </div>
-          </nav>
-        </aside>
+      </section>
+      <section id="personal-history" class="settings-group" hidden>
+        <h2>View incidents on your phone</h2>
+        <p>Open the Incidents tab in Captern to see direct alerts and acknowledge pages. Shared incident history, delivery attempts and response times are available on Team.</p>
+        <a href="#billing">Compare plans</a>
+      </section>
 
-        <div class="app-content">
-          <div id="page-header" hidden>
-            <h1 id="workspace-title" tabindex="-1">Escalation policies</h1>
-            <div class="row" id="editor-actions" hidden>
-              <button type="button" id="refresh">Reload</button>
-              <button type="button" id="save" class="strong">Save changes</button>
-            </div>
-          </div>
-          <p id="status" role="status"></p>
-          <Setup />
-          <div id="setup-account" hidden>
-            <button type="button" id="setup-backup">Add a backup passkey</button>
-            <a href={stripe}>Manage billing</a>
-          </div>
+      <section id="policy-panel" hidden>
+        <div id="policies"></div>
+        <p class="footnote">Changes apply to new incidents. Acknowledging an alert stops the remaining steps. A failed delivery advances immediately.</p>
+      </section>
 
-          <div id="dashboard" hidden>
-            <section id="policy-panel" hidden>
-              <div class="section-bar">
-                <p>Choose who gets paged and how long to wait for a response.</p>
-                <div class="row">
-                  <button type="button" id="policy-device"><Phone aria-hidden="true" /> Add device</button>
-                  <button type="button" id="add-policy"><Plus aria-hidden="true" /> Add policy</button>
-                </div>
-              </div>
-              <div id="policies"></div>
-              <p class="footnote">Changes apply to new incidents. Acknowledging an alert stops the remaining steps. A failed delivery advances immediately.</p>
-            </section>
+      <section id="device-panel" hidden>
+        <p class="notice" id="first-device" hidden>Your first save includes a Production policy. When a monitor fires, it sends a notification, then rings the phone after one minute without a response.</p>
+        <div id="members"></div>
+        <p class="footnote">Saved IDs stay hidden. Leave the ID blank to keep a saved phone. Assign devices in <button type="button" class="inline-link" id="to-policies">Policies</button>.</p>
+      </section>
 
-            <section id="device-panel" hidden>
-              <div class="section-bar">
-                <p>Add up to 10 phones. Use the device key from Settings or copy the private push URL from Integrate.</p>
-                <div class="row">
-                  <button type="button" id="resume-setup" hidden>Guided setup</button>
-                  <button type="button" id="add-member"><Plus aria-hidden="true" /> Add device</button>
-                </div>
-              </div>
-              <p class="notice" id="first-device" hidden>Your first save includes a Production policy. When a monitor fires, it sends a notification, then rings the phone after one minute without a response.</p>
-              <div id="members"></div>
-              <p class="footnote">Saved IDs stay hidden. Leave the ID blank to keep a saved phone. Assign devices in <button type="button" class="inline-link" id="to-policies">Policies</button>.</p>
-            </section>
-
-            <section id="integration-panel" hidden>
-              <p class="notice" id="route-warning" hidden>These are your last saved policies. Save or discard your changes before copying a URL or sending a test.</p>
-              <p>Choose a monitor and copy its private URL. Editing an escalation step keeps the same URL.</p>
-              <div id="routes"></div>
-              <div class="settings-group">
-                <h2>Slack notifications</h2>
-                <p>Send incident titles, responder names and delivery updates to Slack.</p>
-                <label for="slack">Incoming webhook URL</label>
-                <input id="slack" name="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" />
-                <label><input type="checkbox" name="remove-slack" id="remove-slack" /> Disconnect Slack</label>
-              </div>
-              <a href="/docs/integrations">Monitor setup guides</a>
-            </section>
-
-            <section id="billing" hidden>
-              <div class="settings-group">
-                <h2>Account access</h2>
-                <p>Add a second passkey so you can sign in if you lose this device.</p>
-                <button type="button" id="backup"><Key aria-hidden="true" /> Add a backup passkey</button>
-              </div>
-              <div id="sharing" class="settings-group">
-                <h2>Read-only access</h2>
-                <p>Share incident history with your team. A new viewer key revokes the previous one.</p>
-                <button type="button" id="viewer">Create viewer key</button>
-                <div class="row" id="viewer-row" hidden>
-                  <input readonly type="password" name="viewer-key" id="viewer-key" aria-label="Read-only key" />
-                  <button type="button" id="copy-viewer">Copy viewer key</button>
-                </div>
-              </div>
-              <div class="settings-group">
-                <h2>Billing</h2>
-                <p id="billing-period"></p>
-                <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
-                <a href={stripe}>Manage billing on Stripe</a>
-              </div>
-              <div class="settings-group">
-                <h2>Delete workspace data</h2>
-                <p>Remove all devices, policies and incident history. Billing continues until cancelled separately.</p>
-                <button type="button" id="clear" hidden>Delete workspace data</button>
-              </div>
-            </section>
-          </div>
-
-          <section id="activity" hidden>
-            <p>Latest 100 incidents from the past 30 days. An acknowledgement confirms someone responded.</p>
-            <div class="metrics">
-              <div>Awaiting response<strong id="pending-count">0</strong></div>
-              <div>Past target<strong id="late-count">0</strong></div>
-              <div>Median time to ack<strong id="median">—</strong></div>
-            </div>
-            <div class="row filters">
-              <input id="search" name="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
-              <select id="filter" name="filter" aria-label="Filter incidents">
-                <option value="all">All incidents</option>
-                <option value="pending">Awaiting response</option>
-                <option value="late">Past target</option>
-                <option value="agent">With agent tasks</option>
-                <option value="acknowledged">Acknowledged</option>
-                <option value="resolved">Resolved</option>
-              </select>
-              <button type="button" id="refresh-history">Refresh</button>
-            </div>
-            <div id="history"></div>
-          </section>
+      <section id="integration-panel" hidden>
+        <p class="notice" id="route-warning" hidden>These are your last saved policies. Save or discard your changes before copying a URL or sending a test.</p>
+        <div id="routes"></div>
+        <div class="settings-group">
+          <h2>Slack notifications</h2>
+          <p>Send incident titles, responder names and delivery updates to Slack.</p>
+          <label for="slack">Incoming webhook URL</label>
+          <input id="slack" name="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" />
+          <label><input type="checkbox" name="remove-slack" id="remove-slack" /> Disconnect Slack</label>
         </div>
-      </div>
-    </div>
+        <a href="/docs/integrations">Monitor setup guides</a>
+      </section>
+
+      <section id="billing" hidden>
+        <div class="settings-group" id="passkey-group">
+          <h2>Account access</h2>
+          <p>Add a second passkey so you can sign in if you lose this device.</p>
+          <button type="button" id="backup"><Key aria-hidden="true" /> Add a backup passkey</button>
+        </div>
+        <div id="sharing" class="settings-group">
+          <h2>Read-only access</h2>
+          <p>Share incident history with your team. A new viewer key revokes the previous one.</p>
+          <button type="button" id="viewer">Create viewer key</button>
+          <div class="row" id="viewer-row" hidden>
+            <input readonly type="password" name="viewer-key" id="viewer-key" aria-label="Read-only key" />
+            <button type="button" id="copy-viewer">Copy viewer key</button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h2>Billing</h2>
+          <p id="billing-period"></p>
+          <button type="button" id="team-choice" class="strong" hidden>See Team plans</button>
+          <a id="signin-for-team" hidden href="/team#billing">Sign in to set up Team</a>
+          <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
+          <a href={stripe}>Manage billing on Stripe</a>
+        </div>
+        <div class="settings-group" id="delete-group">
+          <h2>Delete workspace data</h2>
+          <p>Remove all devices, policies and incident history. Billing continues until cancelled separately.</p>
+          <button type="button" id="clear">Delete workspace data</button>
+        </div>
+      </section>
+
+      <section id="activity" hidden>
+        <div class="metrics">
+          <div>Awaiting response<strong id="pending-count">0</strong></div>
+          <div>Past target<strong id="late-count">0</strong></div>
+          <div>Median time to ack<strong id="median">—</strong></div>
+        </div>
+        <div class="row filters">
+          <input id="search" name="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
+          <select id="filter" name="filter" aria-label="Filter incidents">
+            <option value="all">All incidents</option>
+            <option value="pending">Awaiting response</option>
+            <option value="late">Past target</option>
+            <option value="agent">With agent tasks</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <button type="button" id="refresh-history">Refresh</button>
+        </div>
+        <div id="history"></div>
+      </section>
+    </Console>
   </div>
   <script>import "../team";</script>
 </BaseLayout>
