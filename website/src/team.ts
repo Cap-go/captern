@@ -3,7 +3,8 @@ import { drawOverview, summarizeIncidents, duration } from "./overview";
 import { initPersonal } from "./personal";
 import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint, prepareDevice } from "./setup";
-import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { startAuthentication } from "@simplewebauthn/browser";
+import { initEmailLogin } from "./email-login";
 import { RELAY_URL } from "./config";
 import { renderPolicies } from "./policy-editor";
 import type { Config, Member, Policy } from "../../server/src/team-types";
@@ -51,7 +52,7 @@ const row = (...children: HTMLElement[]) => {
 };
 const date = (t: number) => new Date(t).toLocaleString();
 const random = () => crypto.randomUUID().replaceAll("-", "");
-// Checkout returns to the apex domain. Use the same origin for passkey verification.
+// Checkout returns to the apex domain. Keep sign-in on the same origin.
 if (location.hostname === "www.captern.app")
   location.replace("https://captern.app/team" + location.search + location.hash);
 const sessionKey = "ringops.team";
@@ -213,7 +214,7 @@ function changed() {
 function overview() {
   drawOverview({ plan, config: savedConfig, history: incidents, connected: !!directKey });
 }
-function showConsole(next: Plan) {
+function showConsole(next: Plan, email = "") {
   plan = next;
   const viewer = plan === "viewer";
   const guest = !viewer && !workspace;
@@ -226,12 +227,14 @@ function showConsole(next: Plan) {
   policyLink.querySelector("span")!.textContent = policyLink.title;
   el("account").hidden = guest;
   el("free-login").hidden = !guest;
-  el("identity").textContent = plan === "free" ? "Personal workspace" : "Team workspace";
+  el("identity").textContent = viewer ? "Team workspace" : email;
+  el("identity").title = email;
+  el("account-email").textContent = email;
   el("role").textContent = viewer ? "Read-only viewer" : "Administrator";
   el("plan").textContent = viewer ? "Viewer" : plan === "team" ? "Team" : "Free";
   el("sharing").hidden = el("delete-group").hidden = plan !== "team";
   el("team-choice").hidden = guest || plan !== "free";
-  el("passkey-group").hidden = guest;
+  el("email-group").hidden = !email;
   el("signin-for-team").hidden = !guest;
   if (plan === "free") {
     el("billing-period").textContent =
@@ -558,7 +561,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     view(target, false);
     return;
   }
-  const billing = await request<{ workspace: string; until: number }>("billing");
+  const billing = await request<{ workspace: string; until: number; email: string }>("billing");
   if (revision !== pageRevision) return;
   workspace = billing.workspace;
   const device = field("device-id").value.trim();
@@ -567,7 +570,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     if (revision !== pageRevision) return;
     const justPaid =
       (!el("setup").hidden && !el("purchase").hidden) || location.search.includes("checkout=complete");
-    showConsole("team");
+    showConsole("team", billing.email);
     el("billing-period").textContent = "Team is active through " + date(billing.until) + ".";
     render(data);
     if (device) {
@@ -592,7 +595,7 @@ async function openWorkspace(interval?: keyof typeof links) {
     return;
   }
   if (interval) return location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
-  showConsole("free");
+  showConsole("free", billing.email);
   setDirty(false);
   teamSetup = false;
   if (device) {
@@ -629,44 +632,30 @@ async function auth(action: string, extra: Record<string, unknown> = {}) {
   if (!res.ok) throw new Error(result.message || "Sign-in failed.");
   return result;
 }
-async function passkey(action: "register" | "login" | "backup", legacy?: string) {
-  const { id, options } = await auth(action, { legacy });
-  const response =
-    action === "login"
-      ? await startAuthentication({ optionsJSON: options })
-      : await startRegistration({ optionsJSON: options });
-  await auth("verify", { id, response });
-  if (action === "backup") return status("Backup passkey added.");
-  admin = "";
-  field("admin").value = "";
-  await openWorkspace();
-}
 function deviceDraft() {
   const device = field("device-id").value.trim();
   if (device) field("device-id").value = phoneKey(device);
 }
-el("switch-auth").onclick = () => {
-  const signup = !el("login").hidden;
-  el("login").hidden = signup;
-  el("register").hidden = !signup;
-  el("auth-title").textContent = signup ? "Create an account" : "Sign in to Captern";
-  el("auth-intro").textContent = signup
-    ? "Create a passkey with Face ID, a fingerprint or your device PIN. Team policies require a subscription."
-    : "Manage your devices, escalation policies and incidents.";
-  el("auth-prompt").textContent = signup ? "Already registered?" : "New to Captern?";
-  el("switch-auth").textContent = signup ? "Sign in" : "Create an account";
-  status("");
-};
-field("device-id").onkeydown = (event) => {
-  if (event.key === "Enter") el(el("login").hidden ? "register" : "login").click();
-};
-handle(el("login"), () => {
-  deviceDraft();
-  return passkey("login");
+const linkWorkspace = initEmailLogin({
+  start(email, existing) {
+    deviceDraft();
+    return auth("email-start", { email, ...existing });
+  },
+  verify: (id, code) => auth("email-verify", { id, code }),
+  openWorkspace: async () => {
+    field("admin").value = "";
+    await openWorkspace();
+  },
+  logout: () => auth("logout"),
 });
-handle(el("register"), () => {
+handle(el("legacy-login"), async () => {
   deviceDraft();
-  return legacy ? location.assign("https://captern.app/team") : passkey("register");
+  const { id, options } = await auth("login");
+  const response = await startAuthentication({ optionsJSON: options });
+  const result = await auth("verify", { id, response });
+  field("admin").value = "";
+  if (!result.email) return linkWorkspace({ linkWorkspace: result.linkWorkspace ?? "" });
+  await openWorkspace();
 });
 handle(el("direct"), () => {
   deviceDraft();
@@ -676,12 +665,11 @@ handle(el("direct"), () => {
   showConsole("free");
   beginSetup(false, false);
 });
-handle(el("backup"), () => passkey("backup"));
 handle(el("open"), async () => {
   const key = field("admin").value.trim();
   if (/^admin_[a-f0-9]{64}$/.test(key)) {
-    deviceDraft();
-    return passkey("register", key);
+    field("admin").value = "";
+    return linkWorkspace({ legacy: key });
   }
   if (!/^view_[a-f0-9]{64}_[a-f0-9]{32}$/.test(key)) throw new Error("Enter a valid admin or viewer key.");
   admin = key;
@@ -792,7 +780,14 @@ async function resume() {
     view(location.hash ? requestedView() : "devices", false);
     return false;
   }
-  if (!admin && !(await auth("session")).signedIn) return false;
+  if (!admin) {
+    const session = await auth("session");
+    if (!session.signedIn) return false;
+    if (!session.email) {
+      linkWorkspace({ linkWorkspace: session.linkWorkspace ?? "" });
+      return false;
+    }
+  }
   await openWorkspace();
   return true;
 }

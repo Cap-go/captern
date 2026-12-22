@@ -1,6 +1,6 @@
 # Captern Push API Reference
 
-Use `https://api.captern.app` for all new integrations. Older relay URLs still accept the same device keys and requests without redirects. For a passkey created before the rename, use [the original sign-in](https://captern.app/team/legacy).
+Use `https://api.captern.app` for all new integrations. Older relay URLs still accept the same device keys and requests without redirects. If your existing passkey predates the rename, use [the original sign-in](https://captern.app/team/legacy) to link your email.
 
 Captern implements **100% Bark API v1 & v2 compatibility** alongside **Captern On-Call Extensions** for alarms, incoming-call escalation, incident deduplication, acknowledgement webhooks, text-to-speech readout, and self-hosted SSE streaming.
 
@@ -236,7 +236,7 @@ curl -X POST "https://relay.example.com/push" \
 
 ## Captern Team (hosted beta)
 
-Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Create an account with a synced passkey before Stripe Checkout. Add a backup passkey on a second authenticator to avoid losing access. There is no email reset. Existing subscribers can link their admin key once under **Existing workspace or viewer key**. This retires the key. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Enter your email and the six-digit code sent to your inbox to sign in or create an account before Stripe Checkout. Each code works once and expires in 10 minutes. To keep an existing workspace, open **Existing workspace or viewer key** and use your existing passkey or original admin key before verifying your email. Linking an admin key retires it. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
 
 For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
 

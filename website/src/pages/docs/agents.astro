@@ -27,7 +27,7 @@ const reply = `curl https://api.captern.app/team/agent \\
   <div class="callout">Agent delivery is off by default. Free phone alerts need no account, webhook receiver or AI service.</div>
   <h2>Connect a task receiver</h2>
   <ol>
-    <li>Sign in to the <a href="/team">Team dashboard</a> with your passkey. Choose a policy and expand <strong>AI agent webhook</strong>.</li>
+    <li>Sign in to the <a href="/team">Team dashboard</a> with the code sent to your email. Choose a policy and expand <strong>AI agent webhook</strong>.</li>
     <li>Enable agent tasks and paste a private, public-facing HTTPS webhook URL on the standard port. Redirects are rejected. Anyone who controls this destination receives incident details.</li>
     <li>Open <strong>Policy settings</strong> to set the response target in seconds. A five-minute target marks unanswered incidents late after five minutes. Set step delays separately to decide when each backup gets paged.</li>
     <li>Save changes, then open <a href="/team#integrations">Integrations</a>. Use <strong>Send test</strong> on a test policy first. It sends a real page and a real task to the configured destination.</li>

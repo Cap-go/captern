@@ -1,17 +1,15 @@
 import {
   generateAuthenticationOptions,
-  generateRegistrationOptions,
   verifyAuthenticationResponse,
-  verifyRegistrationResponse,
   type AuthenticationResponseJSON,
-  type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { digest } from "./billing";
+import { beginEmail, consumeEmail, normalizeEmail } from "./email";
 
 export const site = "https://captern.app";
 export const legacySite = "https://ringops.link";
 
-// Passkeys are scoped to their original site. Keep each origin on its own relay.
+// Passkeys and cookies are scoped to their original site. Keep each origin on its own relay.
 function relyingParty(req: Request) {
   const origin = req.headers.get("origin");
   if (origin !== site && origin !== legacySite) return null;
@@ -36,125 +34,157 @@ export async function account(req: Request, db: D1Database) {
     .bind(hash, Date.now())
     .first<string>("workspace");
 }
+export function customerEmail(db: D1Database, workspace: string) {
+  return db.prepare("SELECT email FROM team_emails WHERE workspace=?").bind(workspace).first<string>("email");
+}
 export async function enrolled(db: D1Database, workspace: string) {
-  return !!(await db.prepare("SELECT 1 FROM team_passkeys WHERE workspace=?").bind(workspace).first());
+  return !!(await db
+    .prepare(
+      "SELECT 1 FROM team_passkeys WHERE workspace=? UNION ALL SELECT 1 FROM team_emails WHERE workspace=?",
+    )
+    .bind(workspace, workspace)
+    .first());
+}
+async function startSession(req: Request, db: D1Database, workspace: string, email: string | null) {
+  const token = random();
+  const old = await sessionHash(req);
+  await db.batch([
+    db.prepare("DELETE FROM team_sessions WHERE hash=?").bind(old),
+    db
+      .prepare("INSERT INTO team_sessions VALUES(?,?,?)")
+      .bind(await digest(token), workspace, Date.now() + lifetime * 1000),
+  ]);
+  return Response.json(
+    { signedIn: true, email, linkWorkspace: email ? undefined : workspace },
+    { headers: { "Set-Cookie": cookie(token) } },
+  );
 }
 
-export async function authenticate(req: Request, db: D1Database) {
+export async function authenticate(req: Request, db: D1Database, mailer?: SendEmail) {
   const rpID = relyingParty(req);
   if (!rpID || !req.headers.get("content-type")?.startsWith("application/json"))
     return fail("Use the Captern sign-in page.", 403);
   const input = await req.json<Record<string, unknown>>().catch(() => null);
   if (!input) return fail("Missing sign-in data");
   const { action } = input;
-  if (action === "session") return Response.json({ signedIn: !!(await account(req, db)) });
+  if (action === "session") {
+    const workspace = await account(req, db);
+    const email = workspace ? await customerEmail(db, workspace) : null;
+    return Response.json({
+      signedIn: !!workspace,
+      email,
+      linkWorkspace: workspace && !email ? workspace : undefined,
+    });
+  }
   if (action === "logout") {
     const hash = await sessionHash(req);
     if (hash) await db.prepare("DELETE FROM team_sessions WHERE hash=?").bind(hash).run();
     return Response.json({}, { headers: { "Set-Cookie": cookie("") } });
   }
-  if (action === "login" || action === "register" || action === "backup") {
-    const id = random();
-    let workspace: string | null = null;
-    if (action === "backup") {
-      workspace = await account(req, db);
-      if (!workspace) return fail("Sign in again.", 401);
-    } else if (action === "register") {
-      workspace = random();
-      if (input.legacy) {
-        if (typeof input.legacy !== "string" || !/^admin_[a-f0-9]{64}$/.test(input.legacy))
-          return fail("Enter the original admin key.");
-        workspace = await digest(input.legacy);
-        if (
-          !(await db.prepare("SELECT 1 FROM team_subscriptions WHERE workspace=?").bind(workspace).first()) ||
-          (await enrolled(db, workspace))
-        )
-          return fail("No unlinked subscription for this key.");
-      }
+  if (action === "email-start") {
+    const email = normalizeEmail(input.email);
+    if (!email) return fail("Enter a valid email address.");
+    let workspace = await account(req, db);
+    // The form must still refer to the same signed-in workspace, even if a
+    // different tab signed out or switched accounts before a send or resend.
+    if (input.linkWorkspace !== undefined && (!workspace || input.linkWorkspace !== workspace))
+      return fail("Your original session changed. Reload and sign in to that workspace again.", 401);
+    const session = workspace ? await sessionHash(req) : null;
+    if (
+      workspace &&
+      (input.linkWorkspace !== workspace ||
+        input.legacy !== undefined ||
+        (await customerEmail(db, workspace)))
+    )
+      return fail("Sign out before using another account.", 409);
+    if (input.legacy !== undefined) {
+      if (typeof input.legacy !== "string" || !/^admin_[a-f0-9]{64}$/.test(input.legacy))
+        return fail("Enter the original admin key.");
+      workspace = await digest(input.legacy);
+      if (
+        !(await db.prepare("SELECT 1 FROM team_subscriptions WHERE workspace=?").bind(workspace).first()) ||
+        (await enrolled(db, workspace))
+      )
+        return fail("No unlinked subscription for this key.");
     }
-    const options = workspace
-      ? await generateRegistrationOptions({
-          rpID,
-          rpName: "Captern",
-          userName: "Captern Team " + workspace.slice(0, 8),
-          userID: new Uint8Array(new TextEncoder().encode(workspace)),
-          attestationType: "none",
-          authenticatorSelection: { residentKey: "required", userVerification: "required" },
-          excludeCredentials: (
-            await db
-              .prepare("SELECT credential FROM team_passkeys WHERE workspace=?")
-              .bind(workspace)
-              .all<{ credential: string }>()
-          ).results.map((r) => ({ id: r.credential })),
-        })
-      : await generateAuthenticationOptions({ rpID, userVerification: "required" });
+    return beginEmail(
+      db,
+      mailer,
+      email,
+      rpID,
+      req.headers.get("CF-Connecting-IP") || "unknown",
+      workspace,
+      session,
+    );
+  }
+  if (action === "email-verify") {
+    const pending = await consumeEmail(db, rpID, input.id, input.code);
+    if (pending instanceof Response) return pending;
+    const { email, workspace, session_hash } = pending;
+    if (session_hash && (session_hash !== (await sessionHash(req)) || workspace !== (await account(req, db))))
+      return fail("Sign in to your original account again before linking this email.", 401);
+    if (workspace && !session_hash && (await enrolled(db, workspace)))
+      return fail("This admin key is already linked. Sign in with email.", 409);
+    // Unique constraints on both columns prevent a recovery flow from changing
+    // an existing identity or silently merging two independent workspaces.
+    await db
+      .prepare("INSERT OR IGNORE INTO team_emails (workspace,email,verified_at) VALUES(?,?,?)")
+      .bind(workspace ?? random(), email, Date.now())
+      .run();
+    const owner = await db
+      .prepare("SELECT workspace FROM team_emails WHERE email=?")
+      .bind(email)
+      .first<string>("workspace");
+    if (!owner || (workspace && owner !== workspace))
+      return fail(
+        "That email or workspace is already linked. Use the original email or contact support.",
+        409,
+      );
+    return startSession(req, db, owner, email);
+  }
+
+  // Existing credentials can recover a workspace. Never create a new account via WebAuthn.
+  if (action === "login") {
+    const id = random();
+    const options = await generateAuthenticationOptions({ rpID, userVerification: "required" });
     await db.batch([
       db.prepare("DELETE FROM team_challenges WHERE expires<=?").bind(Date.now()),
-      db.prepare("DELETE FROM team_sessions WHERE expires<=?").bind(Date.now()),
       db
         .prepare("INSERT INTO team_challenges VALUES(?,?,?,?,?)")
-        .bind(id, options.challenge, action, workspace, Date.now() + 180000),
+        .bind(id, options.challenge, action, null, Date.now() + 180000),
     ]);
     return Response.json({ id, options });
   }
+  if (action === "register" || action === "backup") return fail("Reload this page to sign in with email.");
   if (action !== "verify" || typeof input.id !== "string" || !input.response) return fail("Invalid request");
   const pending = await db
-    .prepare("DELETE FROM team_challenges WHERE id=? AND expires>? RETURNING *")
+    .prepare("DELETE FROM team_challenges WHERE id=? AND expires>? AND action='login' RETURNING challenge")
     .bind(input.id, Date.now())
-    .first<{ workspace: string | null; action: string; challenge: string }>();
+    .first<{ challenge: string }>();
   if (!pending) return fail("Sign-in expired. Try again.", 401);
-  const expected = {
+  const response = input.response as AuthenticationResponseJSON;
+  if (typeof response.id !== "string") return fail("Invalid passkey", 401);
+  const saved = await db
+    .prepare("SELECT * FROM team_passkeys WHERE credential=?")
+    .bind(response.id)
+    .first<{ workspace: string; public_key: number[]; counter: number }>();
+  if (!saved) return fail("Passkey unavailable.", 401);
+  const check = await verifyAuthenticationResponse({
     expectedChallenge: pending.challenge,
     expectedOrigin: "https://" + rpID,
     expectedRPID: rpID,
     requireUserVerification: true,
-  };
-  let workspace = pending.workspace;
-  if (pending.action === "login") {
-    const response = input.response as AuthenticationResponseJSON;
-    if (typeof response.id !== "string") return fail("Invalid passkey");
-    const saved = await db
-      .prepare("SELECT * FROM team_passkeys WHERE credential=?")
-      .bind(response.id)
-      .first<{ workspace: string; public_key: number[]; counter: number }>();
-    if (!saved) return fail("Passkey unavailable.", 401);
-    const check = await verifyAuthenticationResponse({
-      ...expected,
-      response,
-      credential: {
-        id: response.id,
-        publicKey: new Uint8Array(saved.public_key),
-        counter: saved.counter,
-      },
-    }).catch(() => null);
-    if (!check?.verified) return fail("Unable to verify passkey.", 401);
-    workspace = saved.workspace;
-    await db
-      .prepare("UPDATE team_passkeys SET counter=max(counter,?) WHERE credential=?")
-      .bind(check.authenticationInfo.newCounter, response.id)
-      .run();
-  } else {
-    if (!workspace || (pending.action === "backup" && workspace !== (await account(req, db))))
-      return fail("Sign in again.", 401);
-    const check = await verifyRegistrationResponse({
-      ...expected,
-      response: input.response as RegistrationResponseJSON,
-    }).catch(() => null);
-    if (!check?.verified) return fail("Unable to register passkey.", 401);
-    const { id, publicKey, counter } = check.registrationInfo.credential;
-    const insert = await db
-      .prepare(
-        `INSERT OR IGNORE INTO team_passkeys
-      SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM team_passkeys WHERE workspace=?) < ?`,
-      )
-      .bind(id, workspace, publicKey, counter, workspace, pending.action === "backup" ? 5 : 1)
-      .run();
-    if (!insert.meta.changes) return fail("Passkey already linked or account limit reached.", 409);
-  }
-  const token = random();
+    response,
+    credential: {
+      id: response.id,
+      publicKey: new Uint8Array(saved.public_key),
+      counter: saved.counter,
+    },
+  }).catch(() => null);
+  if (!check?.verified) return fail("Unable to verify passkey.", 401);
   await db
-    .prepare("INSERT INTO team_sessions VALUES(?,?,?)")
-    .bind(await digest(token), workspace, Date.now() + lifetime * 1000)
+    .prepare("UPDATE team_passkeys SET counter=max(counter,?) WHERE credential=?")
+    .bind(check.authenticationInfo.newCounter, response.id)
     .run();
-  return Response.json({ signedIn: true }, { headers: { "Set-Cookie": cookie(token) } });
+  return startSession(req, db, saved.workspace, await customerEmail(db, saved.workspace));
 }

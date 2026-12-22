@@ -2,6 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Setup from "../components/Setup.astro";
 import Key from "heroicons/16/solid/key.svg";
+import Mail from "heroicons/16/solid/envelope.svg";
+import Verified from "heroicons/16/solid/check-circle.svg";
 import Phone from "heroicons/16/solid/device-phone-mobile.svg";
 import Console from "../components/Console.astro";
 import Overview from "../components/Overview.astro";
@@ -21,31 +23,44 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
           <img src="/images/lighthouse-mark.svg" width="42" height="42" alt="" />Captern
         </a>
         <div class="login-panel">
-          <h1 id="auth-title">Sign in to Captern</h1>
-          <p id="auth-intro">Manage your devices, escalation policies and incidents.</p>
-          <div class="auth-device">
+          <form id="email-form" method="post">
+            <h1 id="auth-title">Sign in to Captern</h1>
+            <p id="auth-intro">We’ll email you a code to sign in or create your account.</p>
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="254" autocapitalize="none" spellcheck="false" required />
             <label for="device-id">Device ID or push URL <span>Optional</span></label>
             <input id="device-id" name="device-id" type="password" placeholder="Paste from the Captern app" autocomplete="off" aria-describedby="device-hint" />
             <p id="device-hint">To add a phone, copy its device key from Settings in the app.</p>
-          </div>
-          <p id="login-status" role="alert"></p>
-          <button type="button" class="strong passkey" id="login"><Key aria-hidden="true" /> Sign in with a passkey</button>
-          <button type="button" class="strong passkey" id="register" hidden><Key aria-hidden="true" /> Create a passkey</button>
-          <div class="auth-switch">
-            <span id="auth-prompt">New to Captern?</span>
-            <button type="button" id="switch-auth">Create an account</button>
-          </div>
-          <details id="more-access">
-            <summary>Other sign-in options</summary>
-            <p id="legacy-access">Have a RingOps passkey? <a href="/team/legacy">Sign in on ringops.link</a>.</p>
-            <label for="admin">Admin or viewer key</label>
+            <button type="submit" class="strong" id="email-start"><Mail aria-hidden="true" /> <span id="email-start-label">Continue with email</span></button>
+          </form>
+          <form id="code-form" method="post" hidden>
+            <h1>Check your email</h1>
+            <p id="code-intro">Enter the 6-digit code sent to <strong id="sent-email"></strong>. It expires in 10 minutes.</p>
+            <label for="email-code">Verification code</label>
+            <input id="email-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" title="Enter the 6-digit code from your email." placeholder="000000" aria-describedby="code-intro" required />
+            <button type="submit" class="strong" id="email-verify">Verify email</button>
             <div class="row">
-              <input id="admin" name="workspace-key" type="password" autocomplete="off" />
-              <button type="button" id="open">Continue</button>
+              <button type="button" class="inline-link" id="email-change">Change email</button>
+              <button type="button" class="inline-link" id="email-resend">Resend code</button>
             </div>
-            <p>Linking an admin key to a passkey retires the old key. Viewer keys give read-only access to incidents.</p>
-          </details>
-          <button type="button" id="direct"><Phone aria-hidden="true" /> Set up one device for free</button>
+            <p id="resend-status" role="status"></p>
+          </form>
+          <p id="login-status" role="alert"></p>
+          <button type="button" id="link-cancel" class="inline-link" hidden>Sign out</button>
+          <div id="other-access">
+            <details id="more-access">
+              <summary>Existing workspace or viewer key</summary>
+              <button type="button" id="legacy-login"><Key aria-hidden="true" /> Use an existing passkey</button>
+              <p id="legacy-access">Have a RingOps passkey? <a href="/team/legacy">Sign in on ringops.link</a>.</p>
+              <label for="admin">Admin or viewer key</label>
+              <div class="row">
+                <input id="admin" name="workspace-key" type="password" autocomplete="off" />
+                <button type="button" id="open">Continue</button>
+              </div>
+              <p>Verify your email to replace an old admin key. Viewer keys give read-only access to incidents.</p>
+            </details>
+            <button type="button" id="direct"><Phone aria-hidden="true" /> Set up one device for free</button>
+          </div>
         </div>
         <div class="auth-links"><a href="/docs">Help</a><a href={stripe}>Manage billing</a><a href="/privacy">Privacy</a></div>
       </div>
@@ -101,10 +116,10 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
       </section>
 
       <section id="billing" hidden>
-        <div class="settings-group" id="passkey-group">
-          <h2>Account access</h2>
-          <p>Add a second passkey so you can sign in if you lose this device.</p>
-          <button type="button" id="backup"><Key aria-hidden="true" /> Add a backup passkey</button>
+        <div class="settings-group" id="email-group">
+          <h2>Account email</h2>
+          <div class="row"><strong id="account-email"></strong><span class="verified-email"><Verified aria-hidden="true" /> Verified</span></div>
+          <p>Captern sends sign-in codes to this address.</p>
         </div>
         <div id="sharing" class="settings-group">
           <h2>Read-only access</h2>

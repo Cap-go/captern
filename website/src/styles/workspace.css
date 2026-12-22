@@ -66,7 +66,7 @@
 .workspace button.strong:hover:enabled { background: var(--accent-hover); }
 .workspace button:has(> svg) { padding-left: 8px; }
 .workspace button svg { width: 16px; height: 16px; flex: none; }
-.workspace button.inline-link, .workspace .auth-switch button {
+.workspace button.inline-link {
   display: inline;
   min-height: 0;
   padding: 0;
@@ -75,7 +75,7 @@
   color: var(--accent);
   font-size: inherit;
 }
-.workspace :is(.inline-link, .auth-switch button):hover:enabled { background: none; text-decoration: underline; }
+.workspace .inline-link:hover:enabled { background: none; text-decoration: underline; }
 .workspace summary { cursor: pointer; font-weight: 550; }
 .workspace summary::marker { color: var(--muted); }
 .workspace summary:hover { color: var(--accent); }
@@ -120,18 +120,26 @@
   overflow: hidden;
 }
 .auth-scene img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 90% 50%; }
-.login-panel { width: min(100%, 22rem); margin: auto; }
-.login-panel h1 { font-size: clamp(1.95rem, 3.2vw, 2.45rem); }
-#auth-intro { margin-top: 8px; }
-.auth-device { margin: 30px 0 22px; }
+.login-panel { width: min(100%, 23rem); min-width: 0; margin: auto; }
+.login-panel h1 { font-size: clamp(1.95rem, 3.2vw, 2.45rem); line-height: 1.15; }
+.login-panel form > h1 + p { margin: 10px 0 24px; }
 .login-panel label { font-size: .875rem; font-weight: 550; }
-.auth-device label { display: flex; justify-content: space-between; align-items: baseline; }
-.auth-device span { color: var(--muted); font-weight: 400; }
-.workspace #device-id { margin: 8px 0; min-height: 48px; font-size: 1rem; }
-.login-panel :is(#device-hint, details p), .auth-links { font-size: .875rem; color: var(--muted); }
-#access .passkey, .workspace #direct { width: 100%; font-size: .9375rem; min-height: 46px; }
-#login-status { margin-bottom: 14px; }
-.auth-switch { text-align: center; margin: 18px 0 24px; color: var(--ink-2); }
+.login-panel form label { display: flex; justify-content: space-between; align-items: baseline; }
+.login-panel label span { color: var(--muted); font-weight: 400; }
+#access form input { margin-top: 6px; min-height: 46px; font-size: 1rem; }
+#email { margin-bottom: 16px; }
+#access #email-code { font: 600 1.5rem var(--mono); letter-spacing: .45em; text-indent: .45em; text-align: center; min-height: 56px; }
+#code-form .row { justify-content: space-between; margin-top: 16px; font-size: .875rem; }
+#email-resend:disabled { opacity: 1; color: var(--muted); }
+#sent-email { color: var(--ink); }
+.login-panel :is(#device-hint, details p, #resend-status), .auth-links { font-size: .875rem; color: var(--muted); }
+#device-hint { margin-top: 6px; line-height: 1.45; }
+#access .strong, #access #direct { width: 100%; font-size: .9375rem; min-height: 46px; }
+#access .strong { font-weight: 600; margin-top: 20px; }
+#login-status, #resend-status:not(:empty), #link-cancel { margin-top: 14px; }
+#link-cancel { font-size: .875rem; }
+#other-access { margin-top: 22px; }
+#legacy-login { width: 100%; margin-block: 12px; }
 .login-panel details { padding: 18px 0; border-top: 1px solid var(--line); font-size: .875rem; }
 .login-panel details p { margin: 10px 0; }
 .login-panel details .row { margin-top: 6px; }
@@ -140,8 +148,8 @@
 .auth-links a { text-decoration: none; }
 @media (max-width: 830px) {
   #access { display: flex; flex-direction: column; }
-  .auth-column { padding: 24px; gap: 32px; flex: 1; }
-  .auth-links { justify-content: center; }
+  .auth-column { padding: clamp(16px, 6vw, 24px); gap: 28px; flex: 1; }
+  .auth-links { justify-content: center; gap: 14px; }
   .auth-scene { height: clamp(156px, 45vw, 260px); }
   .auth-scene img { object-position: 82% 60%; }
   .auth-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg),transparent 30%); }

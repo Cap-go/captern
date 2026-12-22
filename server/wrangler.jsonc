@@ -23,6 +23,9 @@
     "APNS_TEAM_ID": "UVTJ336J2D",
     "APNS_USE_SANDBOX": "false"
   },
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["captern@capgo.app"] }
+  ],
   "kv_namespaces": [
     {
       "binding": "RINGOPS_KV",

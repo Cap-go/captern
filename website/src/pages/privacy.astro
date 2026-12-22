@@ -6,7 +6,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <header class="page-head">
     <div class="container">
       <h1>Privacy policy</h1>
-      <p class="meta">Last updated December 18, 2026</p>
+      <p class="meta">Last updated December 22, 2026</p>
     </div>
   </header>
 
@@ -35,7 +35,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <h2>The technical data we process</h2>
       <ul>
         <li>
-          <strong>Device key and push token.</strong> An anonymous, randomly generated <code>device_key</code> and the
+          <strong>Device key and push token.</strong> A randomly generated <code>device_key</code> and the
           platform push token (APNs, FCM, or <code>sse-stream</code>) are stored on the relay server you choose, only to
           deliver pushes.
         </li>
@@ -69,10 +69,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </li>
       </ul>
 
+      <h2>Dashboard accounts</h2>
+      <p>When you sign in, Cloudflare Email Service sends a six-digit code to the address you enter. The code expires after 10 minutes. We temporarily store the address and a hash of the code with its sign-in request. We use hashed email and IP addresses to limit requests over an hour. Expired records are cleared as new codes are requested.</p>
+      <p>After verification, we store your email address and verification time with your workspace so you can sign in again. A secure, HTTP-only cookie keeps you signed in for up to 14 days or until sign-out. To request account deletion, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your verified address.</p>
+      <p>If you have an older passkey, we retain its identifier, public key and signature counter so you can access your existing workspace and link your email. Your private key and biometric data stay with your authenticator. Verifying an email with an old admin key retires that key.</p>
+
       <h2>Captern Team</h2>
-      <p>Team stores responder names and device keys, policies and any Slack webhook you configure. Captern processes alert content to send each step. The shared history retains titles, timestamps, delivery outcomes and responder names for 30 days. Alert bodies are removed when the sequence ends. People with a viewer key can see history. Admins sign in with a passkey. For older accounts, linking a passkey retires the original admin key.</p>
+      <p>Team stores responder names and device keys, policies and any Slack webhook you configure. Captern processes alert content to send each step. The shared history retains titles, timestamps, delivery outcomes and responder names for 30 days. Alert bodies are removed when the sequence ends. People with a viewer key can see history.</p>
       <p>Optional agent webhooks send the incident ID, title, body, policy name, timestamps and a single-incident reply token to the HTTPS destination configured by the administrator. Captern stores the webhook URL with the policy and keeps agent summaries in shared history for 30 days. The receiver’s own retention rules apply to its copies. Disable the webhook to revoke outstanding reply tokens.</p>
-      <p>If you enable Slack, titles, responder names and delivery updates are sent to that channel. Stripe handles checkout, payment details, taxes and billing email. Captern links your subscription ID and paid period to a workspace identifier. Captern stores the passkey identifier, public key and signature counter. Your private key and biometric data stay with your authenticator. A secure, HTTP-only cookie keeps you signed in for up to 14 days or until sign-out. Viewer keys stay in session storage until sign-out or tab closure.</p>
+      <p>If you enable Slack, titles, responder names and delivery updates are sent to that channel. Stripe handles checkout, payment details, taxes and billing email. Captern links your subscription ID and paid period to a workspace identifier. Viewer keys stay in session storage until sign-out or tab closure.</p>
       <p>Use Delete workspace data on the Team page to remove configuration and incident history, including after cancellation. Manage subscriptions separately through Stripe. Billing records may remain for accounting purposes.</p>
       <h2 id="delete-your-data">Delete your data</h2>
       <p>

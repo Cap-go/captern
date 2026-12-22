@@ -445,8 +445,11 @@
 #incident-count { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
 #sidebar a, .console-topbar a { text-decoration: none; }
 .console-nav-link .console-nav-ext { margin-left: auto; width: 13px; color: var(--color-faint); }
-.console-identity-label strong { display: block; color: var(--ink); font-weight: 600; }
+.console-identity-label strong { display: block; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .console-identity-label span { display: block; font-size: 11px; }
+#account-email { overflow-wrap: anywhere; min-width: 0; }
+.verified-email { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 550; color: var(--color-emerald); }
+.verified-email svg { width: 15px; height: 15px; }
 #free-login { margin: 10px; }
 .console-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .console-tools .console-mode-badge { margin-right: 5px; }

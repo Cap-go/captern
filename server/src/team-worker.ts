@@ -1,8 +1,8 @@
 import { deviceStreams, type DeviceStream } from "./device-stream";
-import { account, authenticate, enrolled, legacySite, site } from "./accounts";
+import { account, authenticate, customerEmail, legacySite, site } from "./accounts";
 import { dispatchAgent, parseReport, type AgentReport } from "./agent";
 import { DurableObject } from "cloudflare:workers";
-import { applyBilling, digest, paidThrough, validSignature } from "./billing";
+import { applyBilling, paidThrough, validSignature } from "./billing";
 import { Escalations } from "./escalation";
 import type { Config } from "./team-types";
 import { parsePage, validConfig, type Page } from "./policy";
@@ -16,6 +16,7 @@ export interface TeamEnv extends PushEnv {
   TEAMS: DurableObjectNamespace<RingOpsTeam>;
   RINGOPS_DB: D1Database;
   STRIPE_WEBHOOK_SECRET: string;
+  EMAIL: SendEmail;
 }
 
 const response = (data: unknown, status = 200) =>
@@ -225,20 +226,21 @@ export async function teamRequest(request: Request, env: TeamEnv): Promise<Respo
   async function dashboard() {
     if (request.method === "OPTIONS") return response({});
     if (request.method !== "POST") return error("Expected POST", 405);
-    if (path === "/team/auth") return authenticate(request, env.RINGOPS_DB);
+    if (path === "/team/auth") return authenticate(request, env.RINGOPS_DB, env.EMAIL);
     const viewer = request.headers.get("authorization")?.match(/^Bearer view_([a-f0-9]{64})_([a-f0-9]{32})$/);
     if (viewer) {
       if ((await paidThrough(env.RINGOPS_DB, viewer[1])) <= Date.now()) return error("Team inactive", 402);
       return team(viewer[1]).view(viewer[2]);
     }
-    const admin = request.headers.get("authorization")?.match(/^Bearer (admin_[a-f0-9]{64})$/)?.[1];
-    const workspace = admin ? await digest(admin) : await account(request, env.RINGOPS_DB);
-    if (!workspace || (admin && (await enrolled(env.RINGOPS_DB, workspace))))
-      return error("Sign in with a passkey.", 401);
+    // Old admin keys may link their workspace through /team/auth only.
+    const workspace = await account(request, env.RINGOPS_DB);
+    if (!workspace || request.headers.has("authorization")) return error("Sign in with your email.", 401);
+    const email = await customerEmail(env.RINGOPS_DB, workspace);
+    if (!email) return error("Verify your email to open this workspace.", 403);
     const input = await parseRequestBody(request);
     const action = String(input.action ?? "read");
     const until = await paidThrough(env.RINGOPS_DB, workspace);
-    if (action === "billing") return response({ workspace, until });
+    if (action === "billing") return response({ workspace, until, email });
     if (until <= Date.now() && action !== "clear") return error("Team subscription required", 402);
     if (!["read", "save", "cancel", "clear", "viewer"].includes(action)) return error("Unknown action");
     return team(workspace).manage(action, input);
