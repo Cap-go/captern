@@ -1,144 +1,211 @@
 ---
-import Setup from "../components/Setup.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Setup from "../components/Setup.astro";
+import Key from "heroicons/16/solid/key.svg";
+import Phone from "heroicons/16/solid/device-phone-mobile.svg";
+import Bell from "heroicons/16/solid/bell-alert.svg";
+import Policy from "heroicons/16/solid/queue-list.svg";
+import Link from "heroicons/16/solid/link.svg";
+import Settings from "heroicons/16/solid/cog-6-tooth.svg";
+import Menu from "heroicons/16/solid/bars-3.svg";
+import Plus from "heroicons/16/solid/plus.svg";
+import SignOut from "heroicons/16/solid/arrow-right-start-on-rectangle.svg";
+import "../styles/workspace.css";
+import "../styles/policy-editor.css";
+
+const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
+const sections = [
+  ["policies", "Policies", Policy],
+  ["devices", "Devices", Phone],
+  ["incidents", "Incidents", Bell],
+  ["integrations", "Integrations", Link],
+  ["billing", "Settings", Settings],
+] as const;
 ---
-<BaseLayout title="Team workspace · Captern" description="Configure on-call routing, escalation steps and billing for Captern Team.">
-  <div class="container workspace">
-    <header>
-      <div><p class="kicker">CAPTERN / TEAM BETA</p><h1 id="workspace-title">Team workspace</h1></div>
-      <a href="/pricing">Compare plans</a>
-    </header>
-    <noscript>Enable JavaScript to manage your team.</noscript>
-    <p id="status" role="status"></p>
-    <section id="access">
-      <div class="login-panel">
-        <h2>Welcome to Captern</h2>
-        <p>Create a passkey to set up your team. We’ll walk you through connecting a phone, testing an alert and adding your monitor.</p>
-        <button id="login" class="strong">Sign in with a passkey</button>
-        <button id="register">Create account with a passkey</button>
-        <p>Just one phone? <a href="/team?free=1">Set up free alerts without an account</a>.</p>
-        <p id="legacy-access">Created your passkey before the rename? <a href="/team/legacy">Use your original sign-in</a>.</p>
-        <p>Use Face ID, your fingerprint, device PIN or a password manager. Choose a synced passkey to sign in on other devices.</p>
-        <details>
-          <summary>Existing workspace or viewer key</summary>
-          <p>Link your original admin key to a passkey once, or enter a viewer key for read-only access. Linking retires the admin key.</p>
-          <input id="admin" type="password" aria-label="Workspace key" placeholder="Admin or viewer key" autocomplete="off" />
-          <button id="open">Continue</button>
-        </details>
+<BaseLayout title="Sign in · Captern" description="Manage devices, escalation policies and incident history in Captern.">
+  <div class="workspace">
+    <noscript>Enable JavaScript to sign in and manage your devices.</noscript>
+    <div id="loading" role="status">Opening Captern…</div>
+    <div id="access" hidden>
+      <div class="auth-column">
+        <a href="/" class="app-brand" aria-label="Captern homepage">
+          <img src="/images/lighthouse-mark.svg" width="42" height="42" alt="" />Captern
+        </a>
+        <div class="login-panel">
+          <h1 id="auth-title">Sign in to Captern</h1>
+          <p id="auth-intro">Manage your devices, escalation policies and incidents.</p>
+          <div class="auth-device">
+            <label for="device-id">Device ID or push URL <span>Optional</span></label>
+            <input id="device-id" name="device-id" type="password" placeholder="Paste from the Captern app" autocomplete="off" aria-describedby="device-hint" />
+            <p id="device-hint">To add a phone, copy its device key from Settings in the app.</p>
+          </div>
+          <p id="login-status" role="alert"></p>
+          <button type="button" class="strong passkey" id="login"><Key aria-hidden="true" /> Sign in with a passkey</button>
+          <button type="button" class="strong passkey" id="register" hidden><Key aria-hidden="true" /> Create a passkey</button>
+          <div class="auth-switch">
+            <span id="auth-prompt">New to Captern?</span>
+            <button type="button" id="switch-auth">Create an account</button>
+          </div>
+          <details id="more-access">
+            <summary>Other sign-in options</summary>
+            <p id="legacy-access">Have a RingOps passkey? <a href="/team/legacy">Sign in on ringops.link</a>.</p>
+            <label for="admin">Admin or viewer key</label>
+            <div class="row">
+              <input id="admin" name="workspace-key" type="password" autocomplete="off" />
+              <button type="button" id="open">Continue</button>
+            </div>
+            <p>Linking an admin key to a passkey retires the old key. Viewer keys give read-only access to incidents.</p>
+          </details>
+          <button type="button" id="direct"><Phone aria-hidden="true" /> Set up one device for free</button>
+        </div>
+        <div class="auth-links"><a href="/docs">Help</a><a href={stripe}>Manage billing</a><a href="/privacy">Privacy</a></div>
       </div>
-    </section>
-    <div class="row" id="account" hidden>
-      <button id="resume-setup" hidden>Continue setup</button><button id="backup">Add a backup passkey</button><button id="forget">Sign out</button>
+      <picture class="auth-scene">
+        <source media="(prefers-reduced-motion: reduce)" srcset="/images/lighthouse-still.svg" />
+        <img src="/images/lighthouse.svg" alt="" />
+      </picture>
     </div>
-    <Setup />
-    <div id="activity" hidden>
-      <section>
-        <h2>Incident history</h2>
-        <p>Latest 100 incidents from the past 30 days. Sent means the push provider accepted the request. Only an acknowledgement confirms someone responded.</p>
-        <div class="metrics">
-          <div>Awaiting response<strong id="pending-count">0</strong></div>
-          <div>Past target<strong id="late-count">0</strong></div>
-          <div>Median time to ack<strong id="median">—</strong></div>
+
+    <div id="console" hidden>
+      <header class="app-header">
+        <a href="/" class="app-brand" aria-label="Captern homepage">
+          <img src="/images/lighthouse-mark.svg" width="36" height="36" alt="" />Captern
+        </a>
+        <div id="account" hidden>
+          <span id="plan"></span>
+          <button type="button" id="forget"><SignOut aria-hidden="true" /> Sign out</button>
         </div>
-        <div class="row"><input id="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
-          <select id="filter" aria-label="Filter incidents">
-            <option value="all">All incidents</option>
-            <option value="pending">Awaiting response</option>
-            <option value="late">Past target</option>
-            <option value="agent">With agent tasks</option>
-            <option value="acknowledged">Acknowledged</option>
-            <option value="resolved">Resolved</option>
-          </select>
-          <button id="refresh-history">Refresh</button>
+        <a href="/team" id="free-login" hidden>Sign in</a>
+      </header>
+      <div class="app-layout">
+        <aside id="sidebar" hidden>
+          <button type="button" id="sections-toggle" aria-controls="sections" aria-expanded="false">
+            <Menu aria-hidden="true" /> Workspace menu
+          </button>
+          <nav id="sections" aria-label="Team workspace">
+            <p class="kicker">Workspace</p>
+            {sections.map(([key, title, Icon]) => (
+              <button type="button" data-section={key}>
+                <Icon aria-hidden="true" />{title}
+                {key === "devices" && <span id="device-count"></span>}
+                {key === "policies" && <span id="policy-count"></span>}
+              </button>
+            ))}
+            <div class="nav-links">
+              <a href="/docs/integrations">Setup guides</a>
+              <a href="/support">Support</a>
+            </div>
+          </nav>
+        </aside>
+
+        <div class="app-content">
+          <div id="page-header" hidden>
+            <h1 id="workspace-title" tabindex="-1">Escalation policies</h1>
+            <div class="row" id="editor-actions" hidden>
+              <button type="button" id="refresh">Reload</button>
+              <button type="button" id="save" class="strong">Save changes</button>
+            </div>
+          </div>
+          <p id="status" role="status"></p>
+          <Setup />
+          <div id="setup-account" hidden>
+            <button type="button" id="setup-backup">Add a backup passkey</button>
+            <a href={stripe}>Manage billing</a>
+          </div>
+
+          <div id="dashboard" hidden>
+            <section id="policy-panel" hidden>
+              <div class="section-bar">
+                <p>Choose who gets paged and how long to wait for a response.</p>
+                <div class="row">
+                  <button type="button" id="policy-device"><Phone aria-hidden="true" /> Add device</button>
+                  <button type="button" id="add-policy"><Plus aria-hidden="true" /> Add policy</button>
+                </div>
+              </div>
+              <div id="policies"></div>
+              <p class="footnote">Changes apply to new incidents. Acknowledging an alert stops the remaining steps. A failed delivery advances immediately.</p>
+            </section>
+
+            <section id="device-panel" hidden>
+              <div class="section-bar">
+                <p>Add up to 10 phones. Use the device key from Settings or copy the private push URL from Integrate.</p>
+                <div class="row">
+                  <button type="button" id="resume-setup" hidden>Guided setup</button>
+                  <button type="button" id="add-member"><Plus aria-hidden="true" /> Add device</button>
+                </div>
+              </div>
+              <p class="notice" id="first-device" hidden>Your first save includes a Production policy. When a monitor fires, it sends a notification, then rings the phone after one minute without a response.</p>
+              <div id="members"></div>
+              <p class="footnote">Saved IDs stay hidden. Leave the ID blank to keep a saved phone. Assign devices in <button type="button" class="inline-link" id="to-policies">Policies</button>.</p>
+            </section>
+
+            <section id="integration-panel" hidden>
+              <p class="notice" id="route-warning" hidden>These are your last saved policies. Save or discard your changes before copying a URL or sending a test.</p>
+              <p>Choose a monitor and copy its private URL. Editing an escalation step keeps the same URL.</p>
+              <div id="routes"></div>
+              <div class="settings-group">
+                <h2>Slack notifications</h2>
+                <p>Send incident titles, responder names and delivery updates to Slack.</p>
+                <label for="slack">Incoming webhook URL</label>
+                <input id="slack" name="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" />
+                <label><input type="checkbox" name="remove-slack" id="remove-slack" /> Disconnect Slack</label>
+              </div>
+              <a href="/docs/integrations">Monitor setup guides</a>
+            </section>
+
+            <section id="billing" hidden>
+              <div class="settings-group">
+                <h2>Account access</h2>
+                <p>Add a second passkey so you can sign in if you lose this device.</p>
+                <button type="button" id="backup"><Key aria-hidden="true" /> Add a backup passkey</button>
+              </div>
+              <div id="sharing" class="settings-group">
+                <h2>Read-only access</h2>
+                <p>Share incident history with your team. A new viewer key revokes the previous one.</p>
+                <button type="button" id="viewer">Create viewer key</button>
+                <div class="row" id="viewer-row" hidden>
+                  <input readonly type="password" name="viewer-key" id="viewer-key" aria-label="Read-only key" />
+                  <button type="button" id="copy-viewer">Copy viewer key</button>
+                </div>
+              </div>
+              <div class="settings-group">
+                <h2>Billing</h2>
+                <p id="billing-period"></p>
+                <p>Use your checkout email to manage invoices, payment details or cancellation.</p>
+                <a href={stripe}>Manage billing on Stripe</a>
+              </div>
+              <div class="settings-group">
+                <h2>Delete workspace data</h2>
+                <p>Remove all devices, policies and incident history. Billing continues until cancelled separately.</p>
+                <button type="button" id="clear" hidden>Delete workspace data</button>
+              </div>
+            </section>
+          </div>
+
+          <section id="activity" hidden>
+            <p>Latest 100 incidents from the past 30 days. An acknowledgement confirms someone responded.</p>
+            <div class="metrics">
+              <div>Awaiting response<strong id="pending-count">0</strong></div>
+              <div>Past target<strong id="late-count">0</strong></div>
+              <div>Median time to ack<strong id="median">—</strong></div>
+            </div>
+            <div class="row filters">
+              <input id="search" name="search" type="search" placeholder="Search title or policy" aria-label="Search incidents" />
+              <select id="filter" name="filter" aria-label="Filter incidents">
+                <option value="all">All incidents</option>
+                <option value="pending">Awaiting response</option>
+                <option value="late">Past target</option>
+                <option value="agent">With agent tasks</option>
+                <option value="acknowledged">Acknowledged</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <button type="button" id="refresh-history">Refresh</button>
+            </div>
+            <div id="history"></div>
+          </section>
         </div>
-        <div id="history"></div>
-        <details id="sharing"><summary>Share read-only history</summary>
-          <button id="viewer">Create viewer key</button>
-          <p>Share read-only history with your team. Creating a new viewer key revokes the previous one.</p>
-          <div class="row" id="viewer-row" hidden><input readonly type="password" id="viewer-key" aria-label="Read-only key"/><button id="copy-viewer">Copy viewer key</button></div>
-        </details>
-      </section>
+      </div>
     </div>
-    <div id="dashboard" hidden>
-      <section>
-        <h2>Responders</h2>
-        <p>Select Pair by QR and have your teammate scan the code from Integrate, or enter their private push URL. Saved keys stay hidden. Leave them blank to keep them.</p>
-        <div id="members"></div>
-        <button id="add-member">Add responder</button>
-      </section>
-      <section>
-        <h2>Escalation policies</h2>
-        <p>Each policy can also start a task on an <a href="/docs/agents">AI agent webhook</a>. Agent tasks are optional and off by default.</p>
-        <p>Choose how long to wait for an acknowledgement before each next step. Acknowledge in the app to stop future pages. A failed push advances immediately. After the last step, no further attempts are sent.</p>
-        <div id="policies"></div>
-        <button id="add-policy">Add policy</button>
-      </section>
-      <section>
-        <h2>Slack notifications</h2>
-        <p>Optional. Send titles, responder names and delivery updates to a Slack incoming webhook.</p>
-        <input id="slack" type="password" autocomplete="off" placeholder="https://hooks.slack.com/services/…" aria-label="Slack incoming webhook"/>
-        <label><input type="checkbox" id="remove-slack"/> Disconnect Slack</label>
-      </section>
-      <div class="row"><button id="save" class="strong">Save changes</button><button id="refresh">Reload workspace</button></div>
-      <p>Edits apply to new incidents. Removing or replacing an agent invalidates its outstanding reply tokens. Cancel existing runs in History if necessary.</p>
-      <section>
-        <h2>Connect your monitor</h2>
-        <p>Keep these URLs private. Copy the saved policy URL into your monitoring tool, or run the curl command to start a real page. Switching a policy’s steps keeps its URL.</p>
-        <div id="routes"></div>
-      </section>
-    </div>
-    <section id="billing">
-      <h2>Billing and access</h2>
-      <p>Sign in with the checkout email to see invoices, change payment details or cancel at period end. If you lose access to your passkeys, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your billing address.</p>
-      <div class="row"><a href="https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00">Manage billing on Stripe</a><button id="clear" hidden>Delete workspace data</button></div>
-    </section>
-    <p><a href="/privacy">Privacy policy</a> · <a href="/docs/integrations">Integration guides</a></p>
   </div>
   <script>import "../team";</script>
 </BaseLayout>
-<style is:global>
-.workspace{max-width:920px;margin-block:48px;font-size:1rem}
-.workspace header,.workspace .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.workspace header{justify-content:space-between}
-.workspace h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.045em}
-.workspace .kicker{color:var(--accent-ink);font:600 13px var(--mono);letter-spacing:.08em}
-.workspace section{padding:clamp(18px,3vw,30px);margin:22px 0;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
-.workspace h2{font-size:1.3rem;letter-spacing:-.03em}
-.workspace p{color:var(--ink-2);margin:8px 0 14px;max-width:74ch;overflow-wrap:anywhere}
-.workspace .row{margin:14px 0}
-.workspace :is(input:not([type=checkbox]),select,button){min-width:0;max-width:100%;padding:10px 12px;font:inherit;border:1px solid var(--line-strong);border-radius:9px;background:var(--bg);color:var(--ink);min-height:44px}
-.workspace input:not([type=checkbox]){flex:1 1 190px;width:100%}
-.workspace input[type=number]{flex:0 1 92px}
-.workspace label{display:block;margin-block:12px}
-.workspace button{cursor:pointer;font-weight:550}
-.workspace button:hover{border-color:var(--ink)}
-.workspace button.strong{background:var(--accent);color:var(--bg)}
-.workspace button:disabled{opacity:.5;cursor:default}
-.workspace article{padding:18px 0;border-top:1px solid var(--line)}
-.workspace #status:not(:empty){position:sticky;top:var(--header-h);background:#10223d;color:white;padding:12px 16px;border-radius:10px;z-index:2}
-.workspace #clear{color:var(--accent-ink)}
-.workspace code {word-break:break-all;white-space:pre-wrap}
-.workspace select{flex:1 1 132px}
-.workspace [hidden]{display:none}
-.workspace .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-block:20px}
-.workspace .metrics div{background:var(--bg);color:var(--ink-2);padding:16px;border-radius:10px;font-size:.86rem}
-.workspace .metrics strong{display:block;color:var(--ink);font-size:1.75rem;letter-spacing:-.04em}
-.workspace .agent-config{background:var(--bg);padding:16px;border-radius:12px;margin:16px 0}
-.workspace summary{font-weight:600;cursor:pointer;padding:8px 0}
-.workspace #history article{overflow-wrap:anywhere}
-.workspace #history p{margin-block:5px;font-size:.925rem}
-.workspace #history .late{color:var(--accent-ink);font-weight:600}
-.workspace .report{border-left:3px solid #4964c0;padding-left:12px}
-.workspace #history{max-height:60vh;overflow:auto}
-.workspace #history button{margin-top:10px}
-.workspace #sharing{margin-top:20px}
-.workspace #access{padding:0;overflow:hidden;background:#103583 url(/images/lighthouse.webp) 77% bottom/cover no-repeat;color:#fff}
-.login-panel{padding:clamp(22px,5vw,46px);background:linear-gradient(90deg,#081d55fa 8%,#0a245be6 46%,transparent 80%)}
-.login-panel>*{width:min(100%,360px)}
-.workspace .login-panel h2{color:white;font-size:1.75rem}
-.workspace .login-panel p{color:#e2ecff;font-size:.94rem}
-.workspace .login-panel button{display:block;margin-block:10px;width:min(100%,360px);background:#153582;color:white;border:1px solid #ffffff59}
-.workspace .login-panel button.strong{background:white;color:#0c2666}
-.workspace .login-panel summary{font-size:.9rem}
-@media(max-width:720px){.login-panel{background:linear-gradient(#102d70 60%,transparent);padding-bottom:210px}.workspace #access{background-size:auto 350px}}
-</style>

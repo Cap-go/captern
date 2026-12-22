@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { monitors } from "./src/docs";
-import { phoneKey, endpoint, integrations } from "./src/setup";
+import { phoneKey, endpoint, integrations, prepareDevice } from "./src/setup";
 import { existsSync } from "node:fs";
 
 test("accepts the native Copy action, legacy URLs and bare keys", () => {
@@ -27,6 +27,20 @@ test("rejects foreign URLs, webhook paths, team credentials and message URLs", (
   ])
     expect(() => phoneKey(input)).toThrow();
 });
+test("only previously saved devices can retain a masked device ID", () => {
+  const masked = { name: " Alex ", key: " " };
+  expect(prepareDevice(masked, true)).toEqual({ name: "Alex", key: "" });
+  expect(() => prepareDevice(masked, false)).toThrow("device ID");
+  expect(() => prepareDevice({ name: " ", key: "Phone-123" }, true)).toThrow("responder name");
+  expect(() => prepareDevice({ name: "Sam", key: "team_key" }, true)).toThrow();
+  for (const saved of [false, true]) {
+    expect(prepareDevice({ name: " Sam ", key: "https://api.captern.app/Phone-123" }, saved)).toEqual({
+      name: "Sam",
+      key: "Phone-123",
+    });
+  }
+});
+
 test("the homepage lists every setup monitor and has a logo and guide for each entry", () => {
   const slugs = monitors.map(({ slug }) => slug);
   for (const [, slug] of integrations) {

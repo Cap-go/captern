@@ -1,0 +1,147 @@
+#policies {
+  container-type: inline-size;
+  display: grid;
+  gap: 20px;
+}
+
+#policies .policy-editor {
+  min-width: 0;
+  padding: clamp(14px, 3cqi, 24px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+
+#policies .policy-header,
+#policies .policy-actions,
+#policies .policy-goal,
+#policies .policy-when,
+#policies .policy-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#policies .policy-header {
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+#policies .policy-header .policy-field { flex: 1 1 18rem; max-width: 26rem; }
+#policies .policy-header input[type=text] { font-weight: 600; font-size: 1.0625rem; }
+#policies .policy-check { flex-wrap: nowrap; margin: 0; min-height: 38px; cursor: pointer; }
+#policies .policy-check input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+#policies .policy-field { display: grid; min-width: 0; margin: 0; gap: 5px; }
+#policies .policy-caption { font-size: .8125rem; font-weight: 500; color: var(--ink-2); }
+#policies .policy-hint { color: var(--muted); margin: 8px 0; max-width: 70ch; }
+#policies .policy-hint a { color: var(--accent); }
+#policies input[type=number] { width: 5.25rem; flex: none; }
+#policies input:focus-visible { outline-offset: -1px; }
+#policies .policy-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2rem;
+  min-width: 0;
+}
+#policies .policy-picker select {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  appearance: none;
+  padding-right: 2rem;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#policies .policy-picker::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  grid-area: 1 / 2;
+  place-self: center;
+  background: var(--ink-2);
+  mask: url("heroicons/16/solid/chevron-down.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+#policies .policy-steps {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 16px;
+  --marker: 26px;
+  --step-gap: 16px;
+}
+#policies .policy-step {
+  display: grid;
+  grid-template-columns: var(--marker) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  position: relative;
+}
+#policies .policy-step + .policy-step { margin-top: var(--step-gap); }
+#policies .policy-marker {
+  display: grid;
+  place-items: center;
+  height: var(--marker);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink-2);
+  font: 600 .8125rem var(--mono);
+}
+#policies .policy-step:first-child .policy-marker { background: var(--accent); color: var(--field); border-color: transparent; }
+#policies .policy-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--marker) / 2);
+  top: calc(20px + var(--marker) / 2);
+  bottom: calc(var(--marker) / 2 - 20px - var(--step-gap));
+  border-left: 1px dashed var(--line-strong);
+}
+#policies .policy-when { min-height: 40px; gap: 8px; }
+#policies .policy-step .policy-field { grid-column: 2 / -1; }
+#policies .policy-remove-step { grid-area: 1 / 3; }
+#policies .policy-add { margin: 0 0 20px 38px; }
+#policies .policy-remove-step,
+#policies .policy-danger { color: #ffc0b7; border-color: transparent; background: transparent; }
+#policies :is(.policy-remove-step, .policy-danger):hover { background: #ff887719; }
+
+#policies .policy-options { border-top: 1px solid var(--line); }
+#policies .policy-options:last-child { margin-bottom: -10px; }
+#policies .policy-options summary { cursor: pointer; padding: 12px 0; font-weight: 500; }
+#policies .policy-options summary::marker { color: var(--muted); }
+#policies .policy-options summary:hover { color: var(--accent); }
+#policies .policy-state { float: right; color: var(--muted); }
+#policies .policy-actions { margin: 16px 0; }
+#policies .policy-agent { margin: 12px 0; }
+
+@container (min-width: 42rem) {
+  #policies .policy-editor { font-size: .875rem; }
+  #policies .policy-step {
+    grid-template-columns: var(--marker) 10.5rem minmax(0, 1fr) minmax(9rem, .8fr) 5rem;
+    align-items: end;
+  }
+  #policies .policy-step .policy-field { grid-column: auto; }
+  #policies .policy-marker, #policies .policy-remove-step { align-self: end; grid-area: auto; }
+  #policies .policy-marker { margin-bottom: calc(20px - var(--marker) / 2); }
+  #policies .policy-step:not(:last-child)::before { top: calc(100% - 20px + var(--marker) / 2); }
+  #policies .policy-step:not(:first-child) .policy-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  #policies .policy-step :is(input, select) { height: 40px; }
+  #policies .policy-remove-step { align-self: center; }
+}
+
+@container (max-width: 24rem) {
+  #policies .policy-when { grid-column: 2 / -1; }
+  #policies .policy-remove-step { grid-area: auto / 2 / auto / -1; justify-self: start; }
+}
+
+@container (24rem < width < 42rem) {
+  #policies .policy-step { grid-template-columns: var(--marker) repeat(2, minmax(0, 1fr)); }
+  #policies .policy-when { grid-area: 1 / 2 / 2 / -1; }
+  #policies .policy-step .policy-field { grid-area: 2 / 2; }
+  #policies .policy-step .policy-field + .policy-field { grid-column: 3; }
+  #policies .policy-remove-step { justify-self: end; }
+}

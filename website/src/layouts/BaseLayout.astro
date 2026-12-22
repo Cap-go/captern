@@ -14,6 +14,7 @@ const {
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+const workspace = path === "/team";
 // Include public content only. Team sessions, pairing and unknown paths stay private.
 const publicPage = ["/", "/pricing", "/privacy", "/support"].includes(path)
   || /^\/(docs|compare)(\/|$)/.test(path);
@@ -68,7 +69,7 @@ const socialAlt = "Captern — On-call alerts that wake you up. Open-source page
   </head>
   <body class:list={[{ home: path === "/" }]}>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
+    {!workspace && <header class="site-header">
       <div class="container header-row">
         <a href="/" class="brand" aria-label="Captern home">
           <img src="/images/lighthouse-mark.svg" alt="" width="36" height="36" />
@@ -107,13 +108,13 @@ const socialAlt = "Captern — On-call alerts that wake you up. Open-source page
           </ul>
         </div>
       </nav>
-    </header>
+    </header>}
 
     <main id="main">
       <slot />
     </main>
 
-    <footer class="site-footer">
+    {!workspace && <footer class="site-footer">
       <div class="container footer-grid">
         <div class="footer-brand">
           <a href="/" class="brand">
@@ -148,7 +149,7 @@ const socialAlt = "Captern — On-call alerts that wake you up. Open-source page
       <div class="container footer-base">
         <p>© {year} Digital Shift OÜ</p>
       </div>
-    </footer>
+    </footer>}
 
     <script>
       const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle");

@@ -1,8 +1,9 @@
 import { showPairing, stopPairing } from "./pair";
-import { phoneKey, integrations, endpoint } from "./setup";
+import { phoneKey, integrations, endpoint, prepareDevice } from "./setup";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { RELAY_URL } from "./config";
-import type { Config, Policy, Step } from "../../server/src/team-types";
+import { renderPolicies } from "./policy-editor";
+import type { Config, Member, Policy } from "../../server/src/team-types";
 
 const legacy = location.hostname === "ringops.link";
 // Only authenticated requests need the original passkey and cookie origin.
@@ -37,7 +38,7 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "") => {
   return n;
 };
 const status = (msg: string) => {
-  el("status").textContent = msg;
+  el(el("access").hidden ? "status" : "login-status").textContent = msg;
 };
 const row = (...children: HTMLElement[]) => {
   const r = node("div");
@@ -79,40 +80,50 @@ async function request<T>(action: string, extra: Record<string, unknown> = {}): 
 }
 function handle(button: HTMLElement, fn: () => unknown) {
   button.onclick = async () => {
+    if (el("access").contains(button)) status("");
     el("setup-error").textContent = "";
     const setupAction = el("setup").contains(button);
+    const authAction = el("access").contains(button);
+    if (authAction) el("access").inert = true;
     if (setupAction) el("setup").inert = true;
     button.setAttribute("disabled", "");
     try {
       await fn();
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Please try again.";
+      const message =
+        e instanceof Error && e.name === "NotAllowedError"
+          ? "Passkey request cancelled or timed out. Try again when you’re ready."
+          : e instanceof Error
+            ? e.message
+            : "Please try again.";
       if (el("setup").contains(button)) el("setup-error").textContent = message;
       else status(message);
     } finally {
+      if (authAction) el("access").inert = false;
       if (setupAction) el("setup").inert = false;
-      button.removeAttribute("disabled");
+      if (button.id !== "save" || dirty) button.removeAttribute("disabled");
     }
   };
 }
 function button(text: string, fn: () => unknown) {
   const b = node("button", text);
+  b.type = "button";
   handle(b, fn);
   return b;
 }
 function input(label: string, value: string, change: (v: string) => void, type = "text") {
   const n = node("input");
   n.value = value;
-  n.placeholder = label;
+  n.name = label;
   n.type = type;
   n.autocomplete = "off";
-  n.setAttribute("aria-label", label);
   n.oninput = () => change(n.value);
   return n;
 }
 function select(label: string, options: string[], index: number, change: (i: number) => void) {
   const n = node("select");
   n.setAttribute("aria-label", label);
+  n.name = label;
   options.forEach((o) => n.add(new Option(o)));
   n.selectedIndex = index;
   n.onchange = () => change(n.selectedIndex);
@@ -128,184 +139,157 @@ const defaultPolicy = (): Policy => ({
     { delay: 60, mode: "alarm", target: 0 },
   ],
 });
+const views = {
+  policies: ["Escalation policies", "policy-panel"],
+  devices: ["Devices", "device-panel"],
+  incidents: ["Incident history", "activity"],
+  integrations: ["Integrations", "integration-panel"],
+  billing: ["Settings", "billing"],
+} as const;
+type View = keyof typeof views;
+let activeView: View = "policies";
+let dirty = false;
+const savedMembers = new WeakSet<Member>();
+function preventLoss(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function setDirty(value: boolean) {
+  dirty = value;
+  el("route-warning").hidden = !value;
+  field("save").disabled = !value;
+  el("refresh").textContent = value ? "Discard changes" : "Reload";
+  el("resume-setup").hidden = value || el("first-device").hidden;
+  if (value) window.addEventListener("beforeunload", preventLoss);
+  else window.removeEventListener("beforeunload", preventLoss);
+}
+function changed() {
+  setDirty(true);
+  status("");
+  el("policy-count").textContent = String(config.policies.length);
+}
+function showConsole() {
+  el("access").hidden = el("loading").hidden = true;
+  el("console").hidden = false;
+}
+function closeMenu() {
+  el("sections-toggle").setAttribute("aria-expanded", "false");
+}
+el("sections-toggle").onclick = () => {
+  const toggle = el("sections-toggle");
+  toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && el("sections-toggle").getAttribute("aria-expanded") === "true") {
+    closeMenu();
+    el("sections-toggle").focus();
+  }
+});
+function view(key: View) {
+  const viewer = admin.startsWith("view_");
+  if (viewer && key !== "incidents") return;
+  stopPairing();
+  status("");
+  activeView = key;
+  closeMenu();
+  el("page-header").hidden = false;
+  el("sidebar").hidden = viewer;
+  el("dashboard").hidden = viewer || key === "incidents";
+  el("editor-actions").hidden = key === "incidents" || key === "billing";
+  for (const [name, [, panel]] of Object.entries(views)) el(panel).hidden = name !== key;
+  for (const item of document.querySelectorAll<HTMLElement>("[data-section]")) {
+    if (item.dataset.section === key) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  }
+  el("workspace-title").textContent = views[key][0];
+  document.title = views[key][0] + " · Captern";
+  window.history.replaceState(null, "", "#" + key);
+  window.scrollTo({ top: 0, behavior: "instant" });
+  el("workspace-title").focus({ preventScroll: true });
+}
+for (const item of document.querySelectorAll<HTMLElement>("[data-section]")) {
+  handle(item, async () => {
+    const key = item.dataset.section as View;
+    view(key);
+    if (key === "incidents") await history();
+  });
+}
+function policies() {
+  renderPolicies(config, enabledAgents, changed, status, random);
+  el("policy-count").textContent = String(config.policies.length);
+}
 function members() {
   stopPairing();
   el("members").replaceChildren();
   config.members.forEach((m, i) => {
-    const name = input("Name " + (i + 1), m.name, (v) => (m.name = v));
+    const saved = savedMembers.has(m);
+    const device = node("article");
+    device.className = "device";
+    const title = node("h2", "Device " + (i + 1));
+    const state = node("span", saved ? "Saved" : "New");
+    title.append(state);
+    const name = input("name-" + i, m.name, (v) => {
+      m.name = v;
+      changed();
+    });
+    name.placeholder = "Responder name";
+    name.maxLength = 60;
     name.onchange = policies;
-    const keyField = input("Push URL or key " + (i + 1), m.key, (v) => (m.key = v), "password");
-    const qr = node("div");
-    keyField.addEventListener("input", stopPairing);
-    const r = row(
-      name,
-      keyField,
-      button("Pair by QR", () =>
-        showPairing(qr, (key) => {
-          m.key = keyField.value = key;
-          status("Phone paired. Save changes to update the responder.");
-        }),
-      ),
+    const nameLabel = node("label", "Responder name");
+    nameLabel.append(name);
+    const keyField = input(
+      "device-" + i,
+      m.key,
+      (v) => {
+        stopPairing();
+        m.key = v;
+        changed();
+      },
+      "password",
     );
-    if (i === config.members.length - 1 && i > 0)
-      r.append(
+    keyField.placeholder = saved ? "Saved · leave blank to keep" : "Paste a device key or private URL";
+    const keyLabel = node("label", "Device ID or push URL");
+    keyLabel.append(keyField);
+    const qr = node("div");
+    const pair = button("Pair by QR", () =>
+      showPairing(qr, (key) => {
+        m.key = keyField.value = key;
+        changed();
+        status("Phone paired. Save changes to connect it to your workspace.");
+      }),
+    );
+    const controls = row(nameLabel, keyLabel, pair);
+    // The relay retains masked keys by position, so only the last row can be removed.
+    if (i === config.members.length - 1 && i > 0) {
+      controls.append(
         button("Remove", () => {
-          if (config.policies.some((p) => p.steps.some((s) => s.target === i)))
-            return status("Reassign this responder’s steps first.");
+          if (config.policies.some((p) => p.steps.some((step) => step.target === i)))
+            return status("Reassign this device’s steps in Policies before removing it.");
           config.members.pop();
+          changed();
           members();
           policies();
         }),
       );
-    el("members").append(r, qr);
+    }
+    device.append(title, controls, qr);
+    el("members").append(device);
   });
-  el("add-member").hidden = config.members.length === 10;
+  const full = config.members.length >= 10;
+  el("device-count").textContent = String(config.members.length);
+  el("add-member").hidden = el("policy-device").hidden = full;
 }
-function policies() {
-  el("policies").replaceChildren();
-  config.policies.forEach((p, i) => {
-    const a = node("article");
-    a.append(
-      row(
-        input("Policy name", p.name, (v) => (p.name = v)),
-        button("Rotate URL", () => {
-          if (confirm("Replace this policy URL on save? Existing integrations will need the new URL.")) {
-            p.token = random();
-            status("Save changes to activate the new URL.");
-          }
-        }),
-      ),
-    );
-    const weekly = node("input");
-    weekly.type = "checkbox";
-    weekly.checked = p.weekly;
-    weekly.onchange = () => {
-      p.weekly = weekly.checked;
-      policies();
-    };
-    const label = node("label");
-    label.append(weekly, " Rotate all assignments every Monday at 00:00 UTC");
-    a.append(label);
-    const offset = p.weekly
-      ? Math.floor((Date.now() - Date.UTC(1970, 0, 5)) / 604800000) % config.members.length
-      : 0;
-    const names = config.members.map(
-      (_, j) =>
-        config.members[(j + offset) % config.members.length].name ||
-        "Responder " + (((j + offset) % config.members.length) + 1),
-    );
-    if (p.weekly)
-      a.append(
-        node(
-          "p",
-          "Showing this week’s assignments. Next Monday each step moves to the next phone in list order.",
-        ),
-      );
-    p.steps.forEach((s, j) => {
-      const r = row(node("strong", String(j + 1)));
-      if (j === 0) r.append(node("span", "Immediately"));
-      else {
-        const delay = input("Delay in seconds", String(s.delay), (v) => (s.delay = Number(v)), "number");
-        delay.min = "15";
-        delay.max = "3600";
-        r.append(delay, node("span", "sec later"));
-      }
-      const modes: Step["mode"][] = ["notification", "alarm", "call"];
-      r.append(
-        select("Responder", names, s.target, (v) => (s.target = v)),
-        select(
-          "Alert type",
-          ["Notification", "Alarm", "Call-style"],
-          modes.indexOf(s.mode),
-          (v) => (s.mode = modes[v]),
-        ),
-      );
-      if (j > 0)
-        r.append(
-          button("Remove", () => {
-            p.steps.splice(j, 1);
-            policies();
-          }),
-        );
-      a.append(r);
-    });
-    const target = input(
-      "Response target in seconds",
-      String(p.responseSeconds ?? 300),
-      (value) => (p.responseSeconds = Number(value)),
-      "number",
-    );
-    target.min = "15";
-    target.max = "86400";
-    a.append(
-      row(node("strong", "Response target"), target, node("span", "seconds")),
-      node(
-        "p",
-        "Measured from incident creation. The target flags overdue incidents in history. Step delays control when the next phone rings.",
-      ),
-    );
-    const agent = node("details");
-    agent.className = "agent-config";
-    agent.open = !!p.agentUrl || enabledAgents.has(p);
-    const enabled = node("input");
-    enabled.type = "checkbox";
-    enabled.checked = agent.open;
-    const enableLabel = node("label");
-    enableLabel.append(enabled, " Start an agent task alongside the first page");
-    const saved = p.agentUrl === "unchanged";
-    if (enabled.checked) enabledAgents.add(p);
-    const url = input(
-      saved ? "Connected · leave blank to keep" : "https://…",
-      saved ? "" : p.agentUrl || "",
-      (value) => (p.agentUrl = value.trim() || (saved ? "unchanged" : "")),
-      "password",
-    );
-    url.setAttribute("aria-label", "Private agent webhook URL");
-    const stop = node("input");
-    stop.type = "checkbox";
-    stop.checked = !!p.stopOnFix;
-    const stopLabel = node("label");
-    stopLabel.append(stop, " Trust a fixed report to stop future pages without human acknowledgement");
-    stop.onchange = () => (p.stopOnFix = stop.checked);
-    const fields = node("div");
-    fields.append(
-      node(
-        "p",
-        "Send the incident title, body, policy name, response deadline and a one-incident reply token to a trusted HTTPS webhook. Treat monitor text as untrusted input.",
-      ),
-      url,
-      stopLabel,
-      node("p", "Leave this off to keep paging people until a human acknowledges or the monitor recovers."),
-    );
-    fields.hidden = !enabled.checked;
-    enabled.onchange = () => {
-      if (enabled.checked) enabledAgents.add(p);
-      else enabledAgents.delete(p);
-      fields.hidden = !enabled.checked;
-      p.agentUrl = enabled.checked ? url.value.trim() || (saved ? "unchanged" : "") : "";
-      if (!enabled.checked) stop.checked = p.stopOnFix = false;
-    };
-    agent.append(node("summary", "AI agent webhook"), enableLabel, fields);
-    a.append(agent);
-    const controls = row();
-    if (p.steps.length < 10)
-      controls.append(
-        button("Add step", () => {
-          p.steps.push({ target: Math.min(config.members.length - 1, 1), mode: "call", delay: 120 });
-          policies();
-        }),
-      );
-    if (config.policies.length > 1)
-      controls.append(
-        button("Remove policy", () => {
-          config.policies.splice(i, 1);
-          policies();
-        }),
-      );
-    a.append(controls);
-    el("policies").append(a);
-  });
-  el("add-policy").hidden = config.policies.length === 3;
+function addDevice(key = "") {
+  view("devices");
+  if (config.members.length >= 10) return status("Team supports up to 10 devices.");
+  const last = config.members.at(-1)!;
+  if (!savedMembers.has(last) && !last.key && !last.name) last.key = key;
+  else config.members.push({ name: "", key });
+  members();
+  policies();
+  changed();
+  el("members").lastElementChild!.querySelector("input")!.focus();
+  if (key) status("Device ID added to your draft. Enter a responder name and save changes.");
 }
 async function copy(value: string) {
   await navigator.clipboard.writeText(value);
@@ -313,13 +297,17 @@ async function copy(value: string) {
 }
 function routes() {
   el("routes").replaceChildren();
+  if (!config.policies.length)
+    el("routes").append(node("p", "Save your first device and policy to get a private URL."));
   for (const p of config.policies) {
     const key = "team_" + workspace + "_" + p.token;
-    el("routes").append(
-      node("strong", p.name),
+    const route = node("article");
+    route.append(
+      node("h2", p.name),
       routePicker(key),
       row(
         button("Send test", async () => {
+          if (dirty) return status("Save or discard your changes before testing a policy.");
           if (
             !confirm("Start a real escalation? This may ring every phone and start any connected agent task.")
           )
@@ -339,6 +327,7 @@ function routes() {
         }),
       ),
     );
+    el("routes").append(route);
   }
 }
 let incidents: HistoryEntry[] = [];
@@ -450,40 +439,46 @@ function render(d: Dashboard) {
     ? "Connected · leave blank to keep"
     : "https://hooks.slack.com/services/…";
   field("remove-slack").checked = false;
+  config.members.forEach((member) => savedMembers.add(member));
+  el("first-device").hidden = el("resume-setup").hidden = !!config.members.length;
   routes();
   if (!config.members.length) config.members.push({ name: "", key: "" });
   if (!config.policies.length) config.policies.push(defaultPolicy());
   members();
   policies();
   drawHistory(d.history);
-  el("dashboard").hidden = false;
-  el("activity").hidden = false;
+  setDirty(false);
 }
 async function openWorkspace() {
   if (admin.startsWith("view_")) {
     await history();
     sessionStorage.setItem(sessionKey, admin);
-    el("access").hidden = true;
-    el("sharing").hidden = true;
-    el("activity").hidden = false;
+    field("admin").value = "";
+    field("device-id").value = "";
+    showConsole();
     el("account").hidden = false;
-    el("backup").hidden = true;
-    status("Read-only incident history.");
+    el("plan").textContent = "Read only";
+    view("incidents");
     return;
   }
 
   const billing = await request<{ workspace: string; until: number }>("billing");
   workspace = billing.workspace;
-  el("access").hidden = true;
-  el("account").hidden = false;
   const paid = billing.until > Date.now();
-
+  const device = field("device-id").value.trim();
   if (paid) {
     const data = await request<Dashboard>("read");
+    showConsole();
+    el("account").hidden = false;
+    el("plan").textContent = "Team beta · Admin";
+    el("billing-period").textContent = "Team is active through " + date(billing.until) + ".";
     const fresh = !data.config.policies.length;
     render(data);
-    status("Team active through " + date(billing.until));
-    if (fresh) beginSetup(true);
+    if (device) {
+      field("device-id").value = "";
+      dashboard("devices");
+      addDevice(device);
+    } else if (fresh) dashboard(location.hash === "#billing" ? "billing" : "devices");
     else if (
       sessionStorage.getItem(setupKey()) &&
       data.config.policies.length === 1 &&
@@ -495,9 +490,19 @@ async function openWorkspace() {
       teamSetup = true;
       if (sessionStorage.getItem(setupKey()) === "connect") connect();
       else showTest();
-    } else dashboard();
+    } else {
+      const requested = location.hash.slice(1);
+      dashboard(Object.hasOwn(views, requested) ? (requested as View) : "policies");
+    }
   } else {
+    showConsole();
+    el("plan").textContent = "Free";
     teamSetup = false;
+    if (device) {
+      field("first-url").value = device;
+      field("device-id").value = "";
+      return beginSetup(false);
+    }
     const checking = location.search.includes("checkout=complete") || !el("purchase").hidden;
     if (checking && !el("purchase").hidden) {
       status("Payment not confirmed yet. Check your receipt or contact support before subscribing again.");
@@ -537,12 +542,47 @@ async function passkey(action: "register" | "login" | "backup", legacy?: string)
   field("admin").value = "";
   await openWorkspace();
 }
-handle(el("login"), () => passkey("login"));
-handle(el("register"), () => (legacy ? location.assign("https://captern.app/team") : passkey("register")));
+function deviceDraft() {
+  const device = field("device-id").value.trim();
+  if (device) field("device-id").value = phoneKey(device);
+}
+el("switch-auth").onclick = () => {
+  const signup = !el("login").hidden;
+  el("login").hidden = signup;
+  el("register").hidden = !signup;
+  el("auth-title").textContent = signup ? "Create an account" : "Sign in to Captern";
+  el("auth-intro").textContent = signup
+    ? "Create a passkey with Face ID, a fingerprint or your device PIN. Team policies require a subscription."
+    : "Manage your devices, escalation policies and incidents.";
+  el("auth-prompt").textContent = signup ? "Already registered?" : "New to Captern?";
+  el("switch-auth").textContent = signup ? "Sign in" : "Create an account";
+  status("");
+};
+field("device-id").onkeydown = (event) => {
+  if (event.key === "Enter") el(el("login").hidden ? "register" : "login").click();
+};
+handle(el("login"), () => {
+  deviceDraft();
+  return passkey("login");
+});
+handle(el("register"), () => {
+  deviceDraft();
+  return legacy ? location.assign("https://captern.app/team") : passkey("register");
+});
+handle(el("direct"), () => {
+  deviceDraft();
+  field("first-url").value = field("device-id").value;
+  field("device-id").value = "";
+  beginSetup(false);
+});
 handle(el("backup"), () => passkey("backup"));
+handle(el("setup-backup"), () => passkey("backup"));
 handle(el("open"), async () => {
   const key = field("admin").value.trim();
-  if (/^admin_[a-f0-9]{64}$/.test(key)) return passkey("register", key);
+  if (/^admin_[a-f0-9]{64}$/.test(key)) {
+    deviceDraft();
+    return passkey("register", key);
+  }
   if (!/^view_[a-f0-9]{64}_[a-f0-9]{32}$/.test(key)) throw new Error("Enter a valid admin or viewer key.");
   admin = key;
   try {
@@ -553,9 +593,24 @@ handle(el("open"), async () => {
   }
 });
 handle(el("check"), openWorkspace);
-handle(el("refresh"), openWorkspace);
+async function updateWorkspace(action: () => Promise<void>) {
+  // Neither a late QR approval nor a new edit should be overwritten by the response.
+  stopPairing();
+  el("console").inert = true;
+  try {
+    await action();
+  } finally {
+    el("console").inert = false;
+  }
+}
+handle(el("refresh"), async () => {
+  if (dirty && !confirm("Discard unsaved changes across all sections?")) return;
+  await updateWorkspace(openWorkspace);
+});
 handle(el("forget"), async () => {
+  if (dirty && !confirm("Discard unsaved changes and sign out?")) return;
   await auth("logout");
+  setDirty(false);
   sessionStorage.removeItem(setupKey());
   sessionStorage.removeItem(testKey());
   sessionStorage.removeItem(sessionKey);
@@ -566,25 +621,48 @@ for (const interval of ["month", "year"] as const)
     if ((await request<{ until: number }>("billing")).until > Date.now()) return openWorkspace();
     location.assign(links[interval] + "?client_reference_id=ro_" + workspace);
   });
-handle(el("add-member"), () => {
-  config.members.push({ name: "", key: "" });
-  members();
-  policies();
-});
+handle(el("add-member"), () => addDevice());
+handle(el("policy-device"), () => addDevice());
+handle(el("to-policies"), () => view("policies"));
+field("slack").oninput = field("remove-slack").onchange = changed;
 handle(el("add-policy"), () => {
   config.policies.push({ ...defaultPolicy(), name: "Policy " + (config.policies.length + 1) });
   policies();
+  changed();
+  el("policies").lastElementChild!.querySelector("input")!.focus();
 });
 handle(el("save"), async () => {
-  if (config.policies.some((p) => enabledAgents.has(p) && !p.agentUrl))
+  const members: Member[] = [];
+  for (const [i, m] of config.members.entries()) {
+    try {
+      members.push(prepareDevice(m, savedMembers.has(m)));
+    } catch (error) {
+      view("devices");
+      el("members").children[i].querySelectorAll("input")[m.name.trim() ? 1 : 0].focus();
+      throw error;
+    }
+  }
+  const invalid = el("policies").querySelector<HTMLInputElement>("input:invalid");
+  if (invalid) {
+    view("policies");
+    invalid.closest("details")?.setAttribute("open", "");
+    invalid.reportValidity();
+    return;
+  }
+  if (config.policies.some((p) => enabledAgents.has(p) && !p.agentUrl)) {
+    view("policies");
     return status("Enter an HTTPS webhook URL or disconnect the agent.");
+  }
   config.slack = field("remove-slack").checked
     ? ""
     : field("slack").value.trim() || (hasSlack ? "unchanged" : "");
-  const members = config.members.map((m) => ({ ...m, key: m.key ? phoneKey(m.key) : "" }));
-  render(await request<Dashboard>("save", { config: { ...config, members } }));
-  el("resume-setup").hidden = true;
-  status("Saved. Your policy URLs are ready.");
+  const firstSave = !el("first-device").hidden;
+  await updateWorkspace(async () => {
+    const data = await request<Dashboard>("save", { config: { ...config, members } });
+    render(data);
+  });
+  view(firstSave ? "policies" : activeView);
+  status(firstSave ? "Device saved. Review your Production policy below." : "Changes saved.");
 });
 handle(el("clear"), async () => {
   if (
@@ -594,6 +672,7 @@ handle(el("clear"), async () => {
   )
     return;
   await request("clear");
+  setDirty(false);
   sessionStorage.removeItem(setupKey());
   sessionStorage.removeItem(testKey());
   location.reload();
@@ -612,8 +691,10 @@ function routePicker(key: string, guided = false) {
   const display = node("input");
   display.readOnly = true;
   display.type = "password";
+  display.name = "private-endpoint";
   display.setAttribute("aria-label", "Private endpoint");
   const copyButton = button("Copy", async () => {
+    if (!guided && dirty) return status("Save or discard your changes before copying an endpoint.");
     await copy(display.value);
     copyButton.textContent = "Copied ✓";
   });
@@ -661,10 +742,14 @@ const routeKey = () => (teamSetup ? "team_" + workspace + "_" + config.policies[
 function screen(id: keyof typeof titles) {
   stopPairing();
   window.clearInterval(pollTest);
+  showConsole();
+  el("sidebar").hidden = el("page-header").hidden = true;
+  el("free-login").hidden = !!workspace;
+  el("setup-account").hidden = !workspace;
   el("setup").hidden = false;
   el("clear").hidden = true;
   el("dashboard").hidden = el("activity").hidden = el("resume-setup").hidden = true;
-  el("workspace-title").textContent = "Getting started";
+  document.title = titles[id] + " · Captern";
   for (const page of Object.keys(titles)) el(page).hidden = page !== id;
   el("setup-error").textContent = "";
   el("setup-title").textContent = titles[id];
@@ -689,19 +774,21 @@ function screen(id: keyof typeof titles) {
   });
   if (el("setup").getBoundingClientRect().top < 90) el("setup").scrollIntoView({ block: "start" });
 }
-function dashboard() {
+function dashboard(key: View = "policies") {
   stopPairing();
   window.clearInterval(pollTest);
-  el("workspace-title").textContent = "Incident dashboard";
-  el("setup").hidden = true;
-  el("clear").hidden = false;
-  el("dashboard").hidden = el("activity").hidden = false;
-  el("resume-setup").hidden = !!config.members[0]?.name;
+  el("setup").hidden = el("setup-account").hidden = el("free-login").hidden = true;
+  el("clear").hidden = el("account").hidden = false;
+  el("resume-setup").hidden = el("first-device").hidden;
   sessionStorage.removeItem(setupKey());
   sessionStorage.removeItem(testKey());
+  view(key);
 }
 function beginSetup(team: boolean) {
   teamSetup = team;
+  el("setup-phone-intro").textContent = team
+    ? "Allow notifications in the app’s Setup tab, then pair your phone below."
+    : "Free alerts go directly to your phone. Only Team saves devices and escalation policies to your account.";
   el("phone-back").hidden = team;
   el("name-label").hidden = !team;
   status("");
@@ -716,9 +803,12 @@ handle(el("plans-back"), () => {
 });
 handle(el("phone-back"), () => (workspace ? screen("choice") : location.assign("/team")));
 handle(el("policy-back"), () => screen("phone"));
-handle(el("resume-setup"), () => beginSetup(true));
+handle(el("resume-setup"), () => {
+  if (dirty) return status("Save or discard your draft before starting guided setup.");
+  beginSetup(true);
+});
 handle(el("skip"), () => {
-  dashboard();
+  dashboard(config.members[0]?.name ? "policies" : "devices");
   status("Continue setup when you’re ready. Any active test continues until acknowledged or cancelled.");
 });
 
@@ -773,7 +863,7 @@ field("use-backup").onchange = () => {
 field("delay").onchange = field("second-name").oninput = previewPolicy;
 handle(el("verify-phone"), async () => {
   if (!field("first-url").value.trim()) {
-    (el("manual") as HTMLDetailsElement).open = true;
+    field("first-url").focus();
     throw new Error("Scan the code with Captern, or paste your push URL to continue.");
   }
   const key = teamSetup ? responder("first").key : phoneKey(field("first-url").value);
@@ -943,12 +1033,15 @@ handle(el("another"), connect);
 handle(el("finish"), () => {
   if (!teamSetup) return screen("done");
   dashboard();
-  status("Production is ready. Add responders, edit escalation steps or connect an agent below.");
+  status("Production is ready. Edit the escalation steps or add another device.");
 });
 
 resume()
   .then((signedIn) => {
-    if (!signedIn) return;
+    if (!signedIn) {
+      if (el("setup").hidden) el("access").hidden = false;
+      return;
+    }
     if (!location.search.includes("checkout=complete")) return;
     let tries = 0;
     const poll = window.setInterval(async () => {
@@ -968,5 +1061,9 @@ resume()
       sessionStorage.removeItem(sessionKey);
       admin = "";
     }
+    el("access").hidden = false;
     status(e.message);
+  })
+  .finally(() => {
+    el("loading").hidden = true;
   });

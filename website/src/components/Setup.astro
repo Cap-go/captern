@@ -5,55 +5,53 @@ import { ANDROID_URL, IOS_URL } from "../config";
   <div class="beacon">
     <p class="kicker" id="step-label">WELCOME TO CAPTERN</p>
     <h2 tabindex="-1" id="setup-title">Get your first alert</h2>
-    <ol id="progress"><li>Phone</li><li id="policy-label">Policy</li><li>Test</li><li>Monitor</li></ol>
+    <ol role="list" id="progress"><li>Phone</li><li id="policy-label">Policy</li><li>Test</li><li>Monitor</li></ol>
   </div>
   <div class="panel">
     <div id="choice" hidden>
       <p>Your passkey is ready. Start with a free alert on your phone, or set up a shared on-call schedule.</p>
       <div class="paths">
-        <div><h3>Just my phone</h3><p>Send a test notification and connect a monitor directly to your phone. No card required.</p><button class="strong" id="solo">Start free</button></div>
-        <div><h3>My team</h3><p>Notify one responder, then ring a backup if nobody answers. Up to 10 phones for $9/month.</p><button id="team-choice">See Team plans</button></div>
+        <div><h3>Just my phone</h3><p>Send a test notification and connect a monitor directly to your phone. No card required.</p><button type="button" class="strong" id="solo">Start free</button></div>
+        <div><h3>My team</h3><p>Notify one responder, then ring a backup if nobody answers. Up to 10 phones for $9/month.</p><button type="button" id="team-choice">See Team plans</button></div>
       </div>
     </div>
     <div id="purchase" hidden>
       <p>One subscription covers your team. After checkout, connect your phone and choose who gets alerted next.</p>
-      <div class="row"><button id="month" class="strong">$9 monthly</button><button id="year">$90 annually · save $18</button></div>
+      <div class="row"><button type="button" id="month" class="strong">$9 monthly</button><button type="button" id="year">$90 annually · save $18</button></div>
       <p>Renews automatically until cancelled. Tax is calculated at checkout.</p>
       <p>Already paid? Check your payment before subscribing again.</p>
-      <div class="row"><button id="check">Check payment</button><button id="plans-back">Back to options</button></div>
+      <div class="row"><button type="button" id="check">Check payment</button><button type="button" id="plans-back">Back to options</button></div>
     </div>
     <div id="phone" hidden>
-      <p>Allow notifications in the app’s Setup tab, then pair your phone below.</p>
-      <div id="first-pair"></div>
-      <p id="first-paired" role="status" hidden>✓ Phone paired. <button id="first-reset">Pair a different phone</button></p>
+      <p id="setup-phone-intro">Allow notifications in the app’s Setup tab, then pair your phone below.</p>
+      <p id="first-paired" role="status" hidden>Phone paired. <button type="button" id="first-reset">Pair a different phone</button></p>
       <details><summary>Need the app?</summary><p>Get Captern on the <a href={IOS_URL}>App Store</a> or <a href={ANDROID_URL}>Google Play</a>.</p></details>
-      <label id="name-label">Your name<input id="first-name" maxlength="60" placeholder="Alex" autocomplete="given-name" /></label>
-      <details id="manual"><summary>On the same phone or using an older app?</summary>
+      <label id="name-label">Your name<input id="first-name" name="first-name" maxlength="60" placeholder="Alex" autocomplete="given-name" /></label>
       <p>In Integrate, tap Copy under your private push URL. Anyone with this URL can page your phone.</p>
-      <label>Push URL or device key<input id="first-url" type="password" autocomplete="off" placeholder="https://api.captern.app/…" /></label>
-      </details>
-      <div class="row"><button class="strong" id="verify-phone">Continue</button><button id="phone-back">Back</button></div>
+      <label>Device ID or push URL<input id="first-url" name="first-url" type="password" autocomplete="off" placeholder="https://api.captern.app/…" /></label>
+      <div id="first-pair"></div>
+      <div class="row"><button type="button" class="strong" id="verify-phone">Continue</button><button type="button" id="phone-back">Back</button></div>
     </div>
     <div id="policy" hidden>
       <p>First, Captern sends <strong id="first-person"></strong> a notification. Acknowledging it in the app stops escalation.</p>
       <label>If nobody responds, sound an alarm after
-        <select id="delay"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+        <select id="delay" name="delay"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
       </label>
-      <label><input id="use-backup" type="checkbox" /> Ring a teammate instead of my phone</label>
+      <label><input id="use-backup" name="use-backup" type="checkbox" /> Ring a teammate instead of my phone</label>
       <div id="second" hidden>
         <p>Have your teammate scan this code in person, or ask them for their private push URL from Integrate → Copy.</p>
         <div id="second-pair"></div>
-        <p id="second-paired" role="status" hidden>✓ Backup phone paired. <button id="second-reset">Change phone</button></p>
-        <label>Teammate’s name<input id="second-name" maxlength="60" autocomplete="off" /></label>
-        <label>Teammate’s push URL or device key<input id="second-url" type="password" autocomplete="off" /></label>
+        <p id="second-paired" role="status" hidden>Backup phone paired. <button type="button" id="second-reset">Change phone</button></p>
+        <label>Teammate’s name<input id="second-name" name="second-name" maxlength="60" autocomplete="off" /></label>
+        <label>Teammate’s device ID or push URL<input id="second-url" name="second-url" type="password" autocomplete="off" /></label>
       </div>
       <p id="plan-summary"></p>
-      <div class="row"><button id="create-policy" class="strong">Save Production policy</button><button id="policy-back">Back</button></div>
+      <div class="row"><button type="button" id="create-policy" class="strong">Save Production policy</button><button type="button" id="policy-back">Back</button></div>
     </div>
     <div id="test-phone" hidden>
       <p id="test-instructions"></p>
       <p id="test-result" role="status"></p>
-      <div class="row"><button id="try-page" class="strong">Send test notification</button><button id="received" hidden>I got it</button><button id="cancel-test" hidden>Stop test</button><button id="test-back">Change phone</button></div>
+      <div class="row"><button type="button" id="try-page" class="strong">Send test notification</button><button type="button" id="received" hidden>I got it</button><button type="button" id="cancel-test" hidden>Stop test</button><button type="button" id="test-back">Change phone</button></div>
       <details><summary>Nothing arrived?</summary><p>Check that Captern is online and notifications are allowed in Setup. If you rotated the key, copy the new URL from Integrate. Check Focus or Do Not Disturb, then try again.</p></details>
     </div>
     <div id="connect" hidden>
@@ -63,14 +61,14 @@ import { ANDROID_URL, IOS_URL } from "../config";
       <p id="provider-help"></p>
       <a id="provider-guide" target="_blank" rel="noopener">Open setup guide ↗</a>
       <p>Send a test from your monitor to check the full connection. A real alert can ring your phone.</p>
-      <button id="finish" class="strong">Finish setup</button>
+      <button type="button" id="finish" class="strong">Finish setup</button>
     </div>
     <div id="done" hidden>
       <p>Your phone is ready for direct alerts. Keep your webhook in your monitoring tool. You can always find your URLs in the app’s Integrate tab.</p>
-      <div class="row"><button id="another">Connect another monitor</button><button id="upgrade">Explore Team</button></div>
+      <div class="row"><button type="button" id="another">Connect another monitor</button><button type="button" id="upgrade">Explore Team</button></div>
     </div>
     <p id="setup-error" role="alert"></p>
-    <button id="skip" hidden>Set up later</button>
+    <button type="button" id="skip" hidden>Set up later</button>
   </div>
 </section>
 <style is:global>

@@ -1,3 +1,5 @@
+import type { Member } from "../../server/src/team-types";
+
 export function phoneKey(value: string) {
   const key = value
     .trim()
@@ -8,6 +10,15 @@ export function phoneKey(value: string) {
   if (!/^[\w-]{6,128}$/.test(key) || /^(team|admin|view)_/.test(key))
     throw new Error("Paste the phone’s push URL from Integrate → Copy, or its device key.");
   return key;
+}
+
+// The relay uses a blank key to retain the saved device at the same position.
+export function prepareDevice(member: Member, saved: boolean) {
+  const name = member.name.trim();
+  const key = member.key.trim();
+  if (!name) throw new Error("Enter a responder name for this device.");
+  if (!saved && !key) throw new Error("Enter a device ID or pair this phone by QR.");
+  return { name, key: key ? phoneKey(key) : "" };
 }
 
 export const integrations = [
