@@ -739,12 +739,16 @@ kbd {
 .hero-example svg { width: 17px; height: 17px; }
 .assurances svg { width: 24px; height: 24px; }
 
-.project-band {
+.logo-band {
+  padding-block: 24px;
+}
+
+#integrations {
   position: relative;
   padding-block: clamp(42px, 5vw, 86px) 36px;
 }
 
-.project-band h2 {
+.logo-band h2 {
   color: #a4bad9;
   text-align: center;
   font: 600 0.78rem/1.5 var(--mono);
@@ -752,26 +756,47 @@ kbd {
   letter-spacing: 0.1em;
 }
 
-.project-logos {
+.logo-list {
   margin-top: 22px;
   padding: 0;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 16px;
-  font-size: clamp(1.125rem, 1.8vw, 1.45rem);
 }
 
-.project-logos a {
+.logo-list a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.32em;
   min-height: 44px;
-  font-weight: 700;
-  letter-spacing: -0.05em;
   text-decoration: none;
   color: white;
+}
+
+.integration-logos a {
+  gap: .5em;
+  font-size: clamp(1rem, 1.5vw, 1.19rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.integration-logos img {
+  flex: none;
+  width: 1.95em;
+  height: 1.95em;
+}
+.integration-logos a:is(:hover, :focus-visible) span {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.project-logos a {
+  gap: 0.32em;
+  font-size: clamp(1.125rem, 1.8vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
   opacity: 0.87;
 }
 
@@ -780,12 +805,13 @@ kbd {
 .project-logos .wordmark { width: 5.2em; object-fit: contain; }
 .project-logos .tslap { filter: invert(1); width: 1.14em; height: 1.14em; }
 
-@media (max-width: 930px) {
-  .project-logos { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1023px) {
+  .logo-list { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 560px) {
-  .project-logos { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .project-band h2 { font-size: 0.67rem; letter-spacing: 0.06em; }
+  .logo-list { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .logo-band h2 { font-size: 0.67rem; letter-spacing: 0.06em; }
+  .integration-logos a { justify-content: start; font-size: clamp(.85rem, 4vw, 1rem); }
 }
 
 .assurances {

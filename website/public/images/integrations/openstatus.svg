@@ -1,0 +1,8 @@
+<!-- https://github.com/openstatusHQ/openstatus/blob/5b1d3d6d662e384880df2bf8b12157d4e0fde372/apps/dashboard/src/app/icon.svg (dark mode) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 330">
+  <mask id="slits">
+    <circle cx="165" cy="165" r="165" fill="#fff" />
+    <path d="M122 96h208v15H122zM0 219h208v15H0z" fill="#000" />
+  </mask>
+  <circle cx="165" cy="165" r="165" fill="#fff" mask="url(#slits)" />
+</svg>

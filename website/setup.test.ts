@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { monitors } from "./src/docs";
 import { phoneKey, endpoint, integrations } from "./src/setup";
 import { existsSync } from "node:fs";
 
@@ -26,7 +27,18 @@ test("rejects foreign URLs, webhook paths, team credentials and message URLs", (
   ])
     expect(() => phoneKey(input)).toThrow();
 });
-test("every monitor has a guide and uses the selected route", () => {
+test("the homepage lists every setup monitor and has a logo and guide for each entry", () => {
+  const slugs = monitors.map(({ slug }) => slug);
+  for (const [, slug] of integrations) {
+    if (slug !== "curl") expect(slugs).toContain(slug);
+  }
+  for (const slug of slugs) {
+    expect(existsSync(new URL(`./public/images/integrations/${slug}.svg`, import.meta.url))).toBe(true);
+    expect(existsSync(new URL(`./src/pages/docs/integrations/${slug}.astro`, import.meta.url))).toBe(true);
+  }
+});
+
+test("every monitor uses the selected route", () => {
   for (const [, slug] of integrations) {
     for (const key of ["phone123", "team_example_policy"]) {
       const result = endpoint("https://api.captern.app", key, slug);
@@ -34,9 +46,6 @@ test("every monitor has a guide and uses the selected route", () => {
         expect(result).toContain('"device_key":"' + key + '"');
         expect(result).toStartWith("curl https://api.captern.app/push ");
       } else {
-        expect(existsSync(new URL("./src/pages/docs/integrations/" + slug + ".astro", import.meta.url))).toBe(
-          true,
-        );
         expect(result).toBe("https://api.captern.app/hook/" + key + "/" + slug);
       }
     }

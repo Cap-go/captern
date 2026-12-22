@@ -6,6 +6,7 @@ import Moon from "heroicons/24/outline/moon.svg";
 import Bell from "heroicons/24/outline/bell-alert.svg";
 import Clock from "heroicons/24/outline/clock.svg";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { monitors } from "../docs";
 import Code from "../components/Code.astro";
 import { GITHUB_URL, IOS_URL, IOS_LABEL, ANDROID_URL, ANDROID_LABEL } from "../config";
 
@@ -92,16 +93,18 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
     }));
   </script>
 
-  <section class="project-band" aria-labelledby="projects-heading">
+  <section class="logo-band" id="integrations" aria-labelledby="integrations-heading">
     <div class="container">
-      <h2 id="projects-heading">We use Captern for our own projects</h2>
-      <ul class="project-logos">
-        <li><a href="https://capgo.app"><img class="wordmark" src="/images/projects/capgo.svg" alt="Capgo" /></a></li>
-        <li><a href="https://caprun.app"><img src="/images/projects/caprun.svg" alt="" />caprun</a></li>
-        <li><a href="https://capcast.app"><img src="/images/projects/capcast.svg" alt="" />capcast</a></li>
-        <li><a href="https://tslap.store"><img class="tslap" src="/images/projects/tslap.svg" alt="" />tslap.store</a></li>
-        <li><a href="https://nomad-magazine.com"><img class="wordmark" src="/images/projects/nomad-magazine.webp" alt="Nomad Magazine" /></a></li>
-        <li><a href="https://capve.app"><img src="/images/projects/capve.svg" alt="" />Capve</a></li>
+      <h2 id="integrations-heading">Works with your monitoring tools</h2>
+      <ul class="logo-list integration-logos">
+        {monitors.map(({ slug, name }) => (
+          <li>
+            <a href={`/docs/integrations/${slug}`}>
+              <img src={`/images/integrations/${slug}.svg`} alt="" width="36" height="36" />
+              <span>{name}</span>
+            </a>
+          </li>
+        ))}
       </ul>
     </div>
   </section>
@@ -141,6 +144,20 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
     </div>
   </section>
 
+  <section class="logo-band" aria-labelledby="projects-heading">
+    <div class="container">
+      <h2 id="projects-heading">We use Captern for our own projects</h2>
+      <ul class="logo-list project-logos">
+        <li><a href="https://capgo.app"><img class="wordmark" src="/images/projects/capgo.svg" alt="Capgo" /></a></li>
+        <li><a href="https://caprun.app"><img src="/images/projects/caprun.svg" alt="" />caprun</a></li>
+        <li><a href="https://capcast.app"><img src="/images/projects/capcast.svg" alt="" />capcast</a></li>
+        <li><a href="https://tslap.store"><img class="tslap" src="/images/projects/tslap.svg" alt="" />tslap.store</a></li>
+        <li><a href="https://nomad-magazine.com"><img class="wordmark" src="/images/projects/nomad-magazine.webp" alt="Nomad Magazine" /></a></li>
+        <li><a href="https://capve.app"><img src="/images/projects/capve.svg" alt="" />Capve</a></li>
+      </ul>
+    </div>
+  </section>
+
   <section class="section" id="how-it-works">
     <div class="container">
       <div class="section-head">
@@ -165,8 +182,8 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
         <li class="step">
           <h3>Connect your monitor</h3>
           <p>
-            Follow the webhook guide for <a href="/docs/integrations">OpenStatus, Grafana, Alertmanager, Uptime Kuma
-            or Datadog</a>, or call it from a cron job or shell script with <code>curl</code>.
+            Follow <a href="/docs/integrations">your monitor’s webhook guide</a>, or send alerts from a cron job
+            or shell script with <code>curl</code>.
           </p>
         </li>
       </ol>
