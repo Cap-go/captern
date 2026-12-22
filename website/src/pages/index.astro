@@ -1,5 +1,7 @@
 ---
 import AppPreviews from "../components/AppPreviews.astro";
+import MoonlitBay from "../components/MoonlitBay.astro";
+import RelayHills from "../components/RelayHills.astro";
 import Moon from "heroicons/24/outline/moon.svg";
 import Bell from "heroicons/24/outline/bell-alert.svg";
 import Clock from "heroicons/24/outline/clock.svg";
@@ -144,6 +146,7 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
       <div class="section-head">
         <h2>How it works</h2>
         <p>Connect your monitor to your phone in three steps.</p>
+        <MoonlitBay />
       </div>
 
       <ol class="steps">
@@ -271,6 +274,7 @@ const callCurl = `curl -X POST "https://api.captern.app/push" \\
           <li><strong>After 1 minute</strong> · Ring their alarm.</li>
           <li><strong>After 3 minutes</strong> · Page the backup engineer.</li>
         </ol>
+        <RelayHills />
       </div>
     </div>
   </section>

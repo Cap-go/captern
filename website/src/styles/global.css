@@ -1512,6 +1512,24 @@ body:not(.home) main {
 .home #team li { padding: 0 0 32px 28px; border-left: 1px dashed #739bdb; }
 .home #team li:last-child { padding-bottom: 0; border-color: transparent; }
 .home #team li::before { top: 7px; left: -5px; }
+.home #team .relay-lights > * { opacity: .46; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The list and the three lights on the ridge follow the same sequence. */
+  .home #team .relay-lights > * { --rest: .22; }
+  .home #team li::before, .home #team .relay-lights > * {
+    animation: relay-light 13s ease-in-out infinite;
+  }
+  .home #team li:nth-child(2)::before, .home #team .relay-lights > :nth-child(2) {
+    animation-delay: -10s;
+  }
+  .home #team li:nth-child(3)::before, .home #team .relay-lights > :nth-child(3) {
+    animation-delay: -7s;
+  }
+}
+@keyframes relay-light {
+  0%, 28%, 100% { opacity: var(--rest, .74); }
+  12% { opacity: 1; }
+}
 .home .assurances { background: transparent; }
 .home .cta {
   --coast: url(/images/lighthouse.svg);
@@ -1542,19 +1560,6 @@ body:not(.home) main {
 .home .cta .btn-secondary:first-child { background: white; color: #0c245a; border-color: white; }
 .home .cta .btn-secondary:hover { background: #ffdfa1; color: #071942; border-color: transparent; }
 .home #how-it-works .section-head { position: relative; max-width: none; }
-.home #how-it-works .section-head::after {
-  content: "";
-  background: url(/images/night-watch.svg) center / contain no-repeat;
-  position: absolute;
-  width: 52%;
-  aspect-ratio: 360/96;
-  bottom: -34px;
-  right: 0;
-  mask-image: linear-gradient(90deg, transparent, black 26% 86%, transparent);
-}
-@media (max-width: 930px) {
-  .home #how-it-works .section-head::after { position: static; display: block; width: 100%; margin-top: 12px; }
-}
 
 /* Keep the stepped silhouette clear against the sky at navigation sizes. */
 .site-header .brand img { width: 53px; height: 53px; border-radius: 0; }
