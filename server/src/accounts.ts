@@ -4,7 +4,8 @@ import {
   type AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
 import { digest } from "./billing";
-import { beginEmail, consumeEmail, normalizeEmail } from "./email";
+import { confirmEmail, normalizeEmail, requestLink, resetPassword } from "./email";
+import { invalidLogin, passwordAccount, validPassword } from "./passwords";
 
 export const site = "https://captern.app";
 export const legacySite = "https://ringops.link";
@@ -45,15 +46,29 @@ export async function enrolled(db: D1Database, workspace: string) {
     .bind(workspace, workspace)
     .first());
 }
-async function startSession(req: Request, db: D1Database, workspace: string, email: string | null) {
+async function startSession(
+  req: Request,
+  db: D1Database,
+  workspace: string,
+  email: string | null,
+  passwordHash: string | null = null,
+) {
   const token = random();
   const old = await sessionHash(req);
-  await db.batch([
+  const now = Date.now();
+  // Recheck the password hash inside the write so a concurrent password
+  // reset cannot leave behind a new session authenticated by the old one.
+  const [, , created] = await db.batch([
+    db.prepare("DELETE FROM team_sessions WHERE expires<=?").bind(now),
     db.prepare("DELETE FROM team_sessions WHERE hash=?").bind(old),
     db
-      .prepare("INSERT INTO team_sessions VALUES(?,?,?)")
-      .bind(await digest(token), workspace, Date.now() + lifetime * 1000),
+      .prepare(
+        `INSERT INTO team_sessions(hash,workspace,expires) SELECT ?1,?2,?3
+      WHERE ?4 IS NULL OR EXISTS (SELECT 1 FROM team_emails WHERE workspace=?2 AND password_hash=?4)`,
+      )
+      .bind(await digest(token), workspace, now + lifetime * 1000, passwordHash),
   ]);
+  if (!created.meta.changes) return invalidLogin();
   return Response.json(
     { signedIn: true, email, linkWorkspace: email ? undefined : workspace },
     { headers: { "Set-Cookie": cookie(token) } },
@@ -81,7 +96,25 @@ export async function authenticate(req: Request, db: D1Database, mailer?: SendEm
     if (hash) await db.prepare("DELETE FROM team_sessions WHERE hash=?").bind(hash).run();
     return Response.json({}, { headers: { "Set-Cookie": cookie("") } });
   }
-  if (action === "email-start") {
+  if (action === "email-start" || action === "email-verify")
+    return fail("Reload this page to sign in with your password.", 410);
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  if (action === "password-login") {
+    const email = normalizeEmail(input.email);
+    if (!email || !validPassword(input.password)) return invalidLogin();
+    const owner = await passwordAccount(db, email, input.password, ip);
+    if (owner instanceof Response) return owner;
+    return startSession(req, db, owner.workspace, email, owner.passwordHash);
+  }
+  if (action === "confirm-email") return confirmEmail(db, rpID, input.token, await sessionHash(req));
+  if (action === "forgot-password") {
+    const email = normalizeEmail(input.email);
+    if (!email) return fail("Enter a valid email address.");
+    return requestLink(db, mailer, email, rpID, ip, { purpose: "reset" });
+  }
+  if (action === "password-signup" || action === "reset-password") {
+    if (!validPassword(input.password)) return fail("Use a password with 12 to 128 characters.");
+    if (action === "reset-password") return resetPassword(db, rpID, input.token, input.password);
     const email = normalizeEmail(input.email);
     if (!email) return fail("Enter a valid email address.");
     let workspace = await account(req, db);
@@ -107,40 +140,12 @@ export async function authenticate(req: Request, db: D1Database, mailer?: SendEm
       )
         return fail("No unlinked subscription for this key.");
     }
-    return beginEmail(
-      db,
-      mailer,
-      email,
-      rpID,
-      req.headers.get("CF-Connecting-IP") || "unknown",
+    return requestLink(db, mailer, email, rpID, ip, {
+      purpose: "verify",
+      password: input.password,
       workspace,
       session,
-    );
-  }
-  if (action === "email-verify") {
-    const pending = await consumeEmail(db, rpID, input.id, input.code);
-    if (pending instanceof Response) return pending;
-    const { email, workspace, session_hash } = pending;
-    if (session_hash && (session_hash !== (await sessionHash(req)) || workspace !== (await account(req, db))))
-      return fail("Sign in to your original account again before linking this email.", 401);
-    if (workspace && !session_hash && (await enrolled(db, workspace)))
-      return fail("This admin key is already linked. Sign in with email.", 409);
-    // Unique constraints on both columns prevent a recovery flow from changing
-    // an existing identity or silently merging two independent workspaces.
-    await db
-      .prepare("INSERT OR IGNORE INTO team_emails (workspace,email,verified_at) VALUES(?,?,?)")
-      .bind(workspace ?? random(), email, Date.now())
-      .run();
-    const owner = await db
-      .prepare("SELECT workspace FROM team_emails WHERE email=?")
-      .bind(email)
-      .first<string>("workspace");
-    if (!owner || (workspace && owner !== workspace))
-      return fail(
-        "That email or workspace is already linked. Use the original email or contact support.",
-        409,
-      );
-    return startSession(req, db, owner, email);
+    });
   }
 
   // Existing credentials can recover a workspace. Never create a new account via WebAuthn.

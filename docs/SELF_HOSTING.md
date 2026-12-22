@@ -25,10 +25,10 @@ bunx wrangler secret put FCM_SERVICE_ACCOUNT_JSON < firebase-service-account.jso
 # Optional bearer/basic auth token for push routes:
 bunx wrangler secret put AUTH_TOKEN
 
-# For the dashboard, onboard your sender domain in Cloudflare Email Sending.
+# For registration and password resets, onboard a sender in Cloudflare Email Sending.
 # Update the EMAIL sender allowlist in wrangler.jsonc, the sender and reply-to
 # in src/email.ts, and the dashboard origins in src/accounts.ts.
-# Direct device alerts work without email. For a relay-only deployment,
+# Password sign-in and direct device alerts work without email. For a relay-only deployment,
 # remove the send_email binding from wrangler.jsonc.
 bunx wrangler deploy
 ```

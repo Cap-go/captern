@@ -70,8 +70,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </ul>
 
       <h2>Dashboard accounts</h2>
-      <p>When you sign in, Cloudflare Email Service sends a six-digit code to the address you enter. The code expires after 10 minutes. We temporarily store the address and a hash of the code with its sign-in request. We use hashed email and IP addresses to limit requests over an hour. Expired records are cleared as new codes are requested.</p>
-      <p>After verification, we store your email address and verification time with your workspace so you can sign in again. A secure, HTTP-only cookie keeps you signed in for up to 14 days or until sign-out. To request account deletion, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your verified address.</p>
+      <p>When you create an account, we collect your email address and store a salted hash of your password. Cloudflare Email Service sends you a confirmation link. After you confirm, we associate your email address and verification time with your workspace. You sign in with your email and password.</p>
+      <p>If you request a password reset, we send a reset link to your registered address. Both confirmation and reset links work once and expire after one hour. We store a hash of the link token and use hashed email and IP addresses to limit requests. Expired records are cleared as new requests arrive.</p>
+      <p>A secure, HTTP-only cookie keeps you signed in for up to 14 days. Signing out ends the current session. Resetting your password ends all sessions. To request account deletion, contact <a href="mailto:support@capgo.app">support@capgo.app</a> from your verified address.</p>
       <p>If you have an older passkey, we retain its identifier, public key and signature counter so you can access your existing workspace and link your email. Your private key and biometric data stay with your authenticator. Verifying an email with an old admin key retires that key.</p>
 
       <h2>Captern Team</h2>

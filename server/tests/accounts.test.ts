@@ -1,11 +1,25 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { account, authenticate, enrolled, site, legacySite } from "../src/accounts";
 import { digest } from "../src/billing";
 
+// Workers exposes this method on SubtleCrypto. Bun provides it through node:crypto.
+if (typeof crypto.subtle.timingSafeEqual === "undefined") {
+  beforeAll(() => {
+    Object.defineProperty(crypto.subtle, "timingSafeEqual", { value: timingSafeEqual, configurable: true });
+  });
+  afterAll(() => {
+    Reflect.deleteProperty(crypto.subtle, "timingSafeEqual");
+  });
+}
+
 const address = "customer@example.com";
 const workspace = "a".repeat(64);
+const password = "test password 1";
+const credentials = { email: address, password };
+const changed = "test password 2";
 
 function request(action: string, extra = {}, cookie = "", origin = site, relay = "api.captern.app") {
   return new Request("https://" + relay + "/team/auth", {
@@ -17,7 +31,7 @@ function request(action: string, extra = {}, cookie = "", origin = site, relay =
 
 function fixture() {
   const sql = new Database(":memory:");
-  for (const migration of ["0002_team_billing", "0003_passkeys", "0004_customer_email"])
+  for (const migration of ["0002_team_billing", "0003_passkeys", "0004_customer_email", "0005_passwords"])
     sql.exec(readFileSync(import.meta.dir + "/../migrations/" + migration + ".sql", "utf8"));
 
   function prepare(query: string, args: SQLQueryBindings[] = []) {
@@ -41,51 +55,88 @@ function fixture() {
     batch: sql.transaction((items: ReturnType<typeof prepare>[]) => items.map((item) => item.run())),
   } as unknown as D1Database;
 
-  const mail: { to: string; code: string }[] = [];
+  const mail: { to: string; link: URL }[] = [];
   const sender: SendEmail = {
     async send(message) {
       if (!("text" in message) || typeof message.to !== "string") throw new Error("Missing message");
-      const code = message.text?.match(/\b\d{6}\b/)?.[0];
-      if (!code) throw new Error("Missing code");
-      mail.push({ to: message.to, code });
+      const body = message.text ?? "";
+      const link = body.match(/https:\/\/[^\s]+#(?:verify|reset)=[a-f0-9]{64}\b/)?.[0];
+      if (!link || /\b\d{6}\b/.test(body.replace(link, "")))
+        throw new Error("Expected a link without a code");
+      mail.push({ to: message.to, link: new URL(link) });
       return { messageId: "test-message" };
     },
   };
   const auth = (action: string, extra = {}, cookie = "") =>
     authenticate(request(action, extra, cookie), db, sender);
-  const start = async (email = address, cookie = "", legacy?: string) => {
+  const linkToken = (purpose: "verify" | "reset") => {
+    const { link } = mail.at(-1)!;
+    expect(link.origin + link.pathname + link.search).toBe(site + "/team");
+    expect(link.hash.startsWith("#" + purpose + "=")).toBeTrue();
+    return link.hash.split("=")[1];
+  };
+  const signup = async (email = address, cookie = "", legacy?: string) => {
     const before = mail.length;
     const res = await auth(
-      "email-start",
-      { email, legacy, linkWorkspace: cookie ? workspace : undefined },
+      "password-signup",
+      { email, password, legacy, linkWorkspace: cookie ? workspace : undefined },
       cookie,
     );
     expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: true });
+    expect(res.headers.has("set-cookie")).toBeFalse();
     expect(mail).toHaveLength(before + 1);
-    const { id } = (await res.json()) as { id: string };
-    expect(id).toBeString();
-    return { id, code: mail.at(-1)!.code };
+    return { token: linkToken("verify") };
+  };
+  const confirm = async (proof: { token: string }, cookie = "") => {
+    const res = await auth("confirm-email", proof, cookie);
+    expect(res.ok).toBeTrue();
+    expect(await res.json()).toEqual({ email: address });
+    expect(res.headers.has("set-cookie")).toBeFalse();
+  };
+  const login = async (value = password) => {
+    const res = await auth("password-login", { email: address.toUpperCase(), password: value });
+    expect(res.ok).toBeTrue();
+    expect(await res.json()).toMatchObject({ signedIn: true, email: address });
+    return res.headers.get("set-cookie")!;
   };
   const session = async (token: string) => {
     sql.run("INSERT INTO team_sessions VALUES(?,?,?)", [await digest(token), workspace, Date.now() + 60000]);
     return "__Host-ringops=" + token;
   };
   const cooldown = () => sql.run("UPDATE team_email_sends SET sent=sent-61000");
-  return { db, sql, mail, auth, sender, start, session, cooldown, [Symbol.dispose]: () => sql.close() };
+  return {
+    db,
+    sql,
+    mail,
+    auth,
+    sender,
+    signup,
+    confirm,
+    linkToken,
+    login,
+    session,
+    cooldown,
+    [Symbol.dispose]: () => sql.close(),
+  };
 }
 
-test("only verification creates an account, and signing in again reuses its workspace", async () => {
+test("signup verifies email once, then every sign-in uses a password without sending email", async () => {
   using t = fixture();
-  const proof = await t.start("  Customer@Example.COM  ");
+  const proof = await t.signup("  Customer@Example.COM  ");
   expect(t.mail[0].to).toBe(address);
   expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(0);
+  expect((await t.auth("password-login", credentials)).status).toBe(401);
+  const [tokenHash, passwordHash] = t.sql
+    .query("SELECT token_hash,password_hash FROM team_email_links")
+    .values()[0];
+  expect(tokenHash).not.toBe(proof.token);
+  expect(passwordHash).toBeString();
+  expect(passwordHash).not.toContain(password);
+  await t.confirm(proof);
   expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
-  const stored = t.sql.query("SELECT id_hash,code_hash FROM team_email_challenges").values()[0];
-  expect(stored[0]).not.toBe(proof.id);
-  expect(stored[1]).not.toBe(proof.code);
-  const result = await t.auth("email-verify", proof);
-  expect(await result.json()).toMatchObject({ signedIn: true, email: address });
-  const cookie = result.headers.get("set-cookie")!;
+  expect((await t.auth("confirm-email", proof)).ok).toBeFalse();
+  const cookie = await t.login();
   expect(cookie).toContain("HttpOnly");
   expect(cookie).toContain("Secure");
   expect(cookie).toContain("SameSite=Strict");
@@ -100,17 +151,40 @@ test("only verification creates an account, and signing in again reuses its work
     workspace: id,
     email: address,
   });
-  expect((await t.auth("email-verify", proof)).ok).toBeFalse();
-  const next = await t.auth("email-verify", await t.start());
-  expect(await account(request("session", {}, next.headers.get("set-cookie")!), t.db)).toBe(id);
-  expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(1);
+  await t.auth("logout", {}, cookie);
+  const noMailer = await authenticate(request("password-login", credentials), t.db);
+  expect(noMailer.ok).toBeTrue();
+  expect(await account(request("session", {}, noMailer.headers.get("set-cookie")!), t.db)).toBe(id);
+  expect(t.mail).toHaveLength(1);
 });
 
-test("invalid addresses, an untrusted site and a failed send never create accounts", async () => {
+test("successful password logins neither consume the failure allowance nor send mail", async () => {
+  using t = fixture();
+  await t.confirm(await t.signup());
+  const cookie = await t.login();
+  const next = await t.auth("password-login", credentials, cookie);
+  expect(next.ok).toBeTrue();
+  expect(await account(request("session", {}, cookie), t.db)).toBeNull();
+  expect(await account(request("session", {}, next.headers.get("set-cookie")!), t.db)).toBeTruthy();
+  expect(t.sql.query("SELECT * FROM team_login_attempts").all()).toHaveLength(0);
+  expect(t.mail).toHaveLength(1);
+});
+
+test("old emailed-code actions are retired and cannot send mail or start a session", async () => {
+  using t = fixture();
+  expect((await t.auth("email-start", { email: address })).ok).toBeFalse();
+  expect((await t.auth("email-verify", { id: "a".repeat(64), code: "123456" })).ok).toBeFalse();
+  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
+  expect(t.mail).toHaveLength(0);
+});
+
+test("invalid addresses, passwords, untrusted sites and failed sends never create accounts", async () => {
   using t = fixture();
   for (const email of ["", "invalid", "a@b@c.example", "a@example.com\r\nBcc: other@example.com"])
-    expect((await t.auth("email-start", { email })).status).toBe(400);
-  const start = (origin = site) => request("email-start", { email: address }, "", origin);
+    expect((await t.auth("password-signup", { email, password })).status).toBe(400);
+  for (const password of [undefined, 123, "x".repeat(11), "x".repeat(129)])
+    expect((await t.auth("password-signup", { email: address, password })).status).toBe(400);
+  const start = (origin = site) => request("password-signup", credentials, "", origin);
   expect((await authenticate(start("https://example.com"), t.db, t.sender)).status).toBe(403);
   expect((await authenticate(start(legacySite), t.db, t.sender)).status).toBe(403);
   expect(t.mail).toHaveLength(0);
@@ -120,58 +194,164 @@ test("invalid addresses, an untrusted site and a failed send never create accoun
       throw new Error("Delivery failed");
     },
   };
-  const other = request("email-start", { email: "other@example.com" });
+  const other = request("password-signup", { email: "other@example.com", password });
   expect((await authenticate(other, t.db, broken)).status).toBe(503);
-  expect(t.sql.query("SELECT * FROM team_email_challenges").all()).toHaveLength(0);
+  expect(t.sql.query("SELECT * FROM team_email_links").all()).toHaveLength(0);
   expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(0);
   expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
 });
 
-test("codes expire, stop after five failures and cannot cross site origins", async () => {
+test("links are bound to their purpose, site and expiration time", async () => {
   using t = fixture();
-  const proof = await t.start();
-  const wrong = { id: proof.id, code: proof.code === "000000" ? "111111" : "000000" };
-  for (let i = 0; i < 5; i++) expect((await t.auth("email-verify", wrong)).ok).toBeFalse();
-  expect((await t.auth("email-verify", proof)).ok).toBeFalse();
-  const expired = await t.start("second@example.com");
-  t.sql.run("UPDATE team_email_challenges SET expires=0");
-  expect((await t.auth("email-verify", expired)).ok).toBeFalse();
-  const valid = await t.start("third@example.com");
-  const otherSite = request("email-verify", valid, "", legacySite, "api.ringops.link");
+  const expired = await t.signup("expired@example.com");
+  t.sql.run("UPDATE team_email_links SET expires=0");
+  expect((await t.auth("confirm-email", expired)).ok).toBeFalse();
+  const proof = await t.signup();
+  expect((await t.auth("reset-password", { ...proof, password: changed })).ok).toBeFalse();
+  const otherSite = request("confirm-email", proof, "", legacySite, "api.ringops.link");
   expect((await authenticate(otherSite, t.db, t.sender)).ok).toBeFalse();
-  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
-  expect((await t.auth("email-verify", valid)).ok).toBeTrue();
+  expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(0);
+  await t.confirm(proof);
+  const other = request(
+    "password-signup",
+    { email: "legacy@example.com", password },
+    "",
+    legacySite,
+    "api.ringops.link",
+  );
+  expect((await authenticate(other, t.db, t.sender)).ok).toBeTrue();
+  const { link } = t.mail.at(-1)!;
+  expect(link.origin + link.pathname + link.search).toBe(legacySite + "/team?legacy=1");
+  expect(link.hash.startsWith("#verify=")).toBeTrue();
 });
 
-test("a resend observes the cooldown, replaces the previous challenge and allows retry", async () => {
+test("a resend observes the cooldown and replaces the previous verification link", async () => {
   using t = fixture();
-  const first = await t.start();
-  expect((await t.auth("email-start", { email: address.toUpperCase() })).status).toBe(429);
+  const first = await t.signup();
+  expect((await t.auth("password-signup", { email: address.toUpperCase(), password })).status).toBe(429);
   expect(t.mail).toHaveLength(1);
   t.cooldown();
-  const second = await t.start();
-  expect((await t.auth("email-verify", first)).ok).toBeFalse();
-  const wrong = { id: second.id, code: second.code === "111111" ? "222222" : "111111" };
-  expect((await t.auth("email-verify", wrong)).ok).toBeFalse();
-  expect((await t.auth("email-verify", second)).ok).toBeTrue();
+  const second = await t.signup();
+  expect((await t.auth("confirm-email", first)).ok).toBeFalse();
+  await t.confirm(second);
 });
 
-test("concurrent sends reserve a single delivery, and concurrent verification creates one session", async () => {
+test("concurrent signups send one link, and concurrent confirmations create only one account", async () => {
   using t = fixture();
-  const send = () => t.auth("email-start", { email: address });
+  const send = () => t.auth("password-signup", credentials);
   const starts = await Promise.all([send(), send()]);
   expect(starts.map((r) => r.status).sort()).toEqual([200, 429]);
   expect(t.mail).toHaveLength(1);
-  const { id } = (await starts.find((r) => r.ok)!.json()) as { id: string };
-  const verify = () => t.auth("email-verify", { id, code: t.mail[0].code });
-  const sessions = await Promise.all([verify(), verify()]);
-  expect(sessions.filter((r) => r.ok)).toHaveLength(1);
-  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(1);
+  const token = t.linkToken("verify");
+  const verify = () => t.auth("confirm-email", { token });
+  const results = await Promise.all([verify(), verify()]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(1);
+  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
+});
+
+test("duplicate registration cannot change an existing password or its workspace", async () => {
+  using t = fixture();
+  await t.confirm(await t.signup());
+  const original = t.sql.query("SELECT * FROM team_emails").get();
+  t.cooldown();
+  const res = await t.auth("password-signup", { email: address.toUpperCase(), password: changed });
+  expect(res.headers.has("set-cookie")).toBeFalse();
+  expect(res.status).toBe(409);
+  expect((await t.auth("forgot-password", { email: address })).ok).toBeTrue();
+  expect(t.mail).toHaveLength(2);
+  expect(t.sql.query("SELECT * FROM team_emails").all()).toEqual([original]);
+  expect((await t.auth("password-login", { email: address, password: changed })).status).toBe(401);
+  await t.login();
+});
+
+test("invalid credentials get a generic response and failed sign-ins are limited per address", async () => {
+  using t = fixture();
+  await t.confirm(await t.signup());
+  const unknown = await t.auth("password-login", { email: "other@example.com", password });
+  const wrong = await t.auth("password-login", { email: address, password: changed });
+  expect(wrong.status).toBe(401);
+  expect(unknown.status).toBe(wrong.status);
+  expect(await unknown.json()).toEqual(await wrong.json());
+  const invalid = { email: address.toUpperCase(), password: changed };
+  for (let i = 1; i < 10; i++) expect((await t.auth("password-login", invalid)).status).toBe(401);
+  expect((await t.auth("password-login", credentials)).status).toBe(429);
+  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
+  t.sql.run("UPDATE team_login_attempts SET attempted=attempted-901000");
+  await t.login();
+  expect(t.mail).toHaveLength(1);
+});
+
+test("the login source limit applies across different email addresses", async () => {
+  using t = fixture();
+  const login = (i: number) => t.auth("password-login", { email: "user" + i + "@example.com", password });
+  expect((await login(0)).status).toBe(401);
+  // Fill the rest of the window without doing dozens of password derivations.
+  for (let i = 1; i < 60; i++) {
+    t.sql.run(
+      "INSERT INTO team_login_attempts(destination,source,attempted) SELECT ?,source,attempted FROM team_login_attempts LIMIT 1",
+      [await digest("user" + i + "@example.com")],
+    );
+  }
+  expect((await login(60)).status).toBe(429);
+  expect(t.mail).toHaveLength(0);
+});
+
+test("recovery resets the password once, revokes existing sessions and never signs the user in", async () => {
+  using t = fixture();
+  await t.confirm(await t.signup());
+  const a = await t.login();
+  const b = await t.login();
+  const id = await account(request("session", {}, a), t.db);
+  t.cooldown();
+  const unknown = await t.auth("forgot-password", { email: "absent@example.com" });
+  expect(unknown.ok).toBeTrue();
+  expect(t.mail).toHaveLength(1);
+  const known = await t.auth("forgot-password", { email: address });
+  expect(known.ok).toBeTrue();
+  expect(await unknown.json()).toEqual(await known.json());
+  expect(t.mail).toHaveLength(2);
+  const token = t.linkToken("reset");
+  expect((await t.auth("confirm-email", { token })).ok).toBeFalse();
+  expect((await t.auth("reset-password", { token, password: "short" })).ok).toBeFalse();
+  expect(await account(request("session", {}, a), t.db)).toBe(id);
+  const reset = () => t.auth("reset-password", { token, password: changed });
+  const results = await Promise.all([reset(), reset()]);
+  expect(results.filter((r) => r.ok)).toHaveLength(1);
+  const result = results.find((r) => r.ok)!;
+  expect(result.headers.has("set-cookie")).toBeFalse();
+  expect(await result.json()).toEqual({ email: address });
+  expect((await reset()).ok).toBeFalse();
+  expect(await account(request("session", {}, a), t.db)).toBeNull();
+  expect(await account(request("session", {}, b), t.db)).toBeNull();
+  expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
+  expect((await t.auth("password-login", credentials)).status).toBe(401);
+  expect(await account(request("session", {}, await t.login(changed)), t.db)).toBe(id);
+  expect(t.mail).toHaveLength(2);
+});
+
+test("previously verified accounts can set a first password through recovery and keep their workspace", async () => {
+  using t = fixture();
+  t.sql.run("INSERT INTO team_emails(workspace,email,verified_at) VALUES(?,?,?)", [
+    workspace,
+    address,
+    Date.now(),
+  ]);
+  expect((await t.auth("password-login", credentials)).status).toBe(401);
+  expect(t.mail).toHaveLength(0);
+  expect((await t.auth("forgot-password", { email: address })).ok).toBeTrue();
+  const reset = () => t.auth("reset-password", { token: t.linkToken("reset"), password });
+  t.sql.run("UPDATE team_email_links SET expires=0");
+  expect((await reset()).ok).toBeFalse();
+  t.cooldown();
+  expect((await t.auth("forgot-password", { email: address })).ok).toBeTrue();
+  expect((await reset()).ok).toBeTrue();
+  expect(await account(request("session", {}, await t.login()), t.db)).toBe(workspace);
 });
 
 test("hourly delivery limits apply independently to the destination and request source", async () => {
   using t = fixture();
-  const send = (email: string) => t.auth("email-start", { email });
+  const send = (email: string) => t.auth("password-signup", { email, password });
   for (let i = 0; i < 6; i++) {
     expect((await send(address)).ok).toBeTrue();
     t.cooldown();
@@ -189,9 +369,10 @@ test("expired or switched sessions cannot turn email linking into a new account"
   const cookie = await t.session("f".repeat(64));
   const result = (await (await t.auth("session", {}, cookie)).json()) as { linkWorkspace: string };
   expect(result.linkWorkspace).toBe(workspace);
-  const start = (linkWorkspace: string) => t.auth("email-start", { email: address, linkWorkspace }, cookie);
+  const start = (linkWorkspace: string) =>
+    t.auth("password-signup", { ...credentials, linkWorkspace }, cookie);
   expect((await start("other-workspace")).status).toBe(401);
-  expect((await t.auth("email-start", { email: address }, cookie)).ok).toBeFalse();
+  expect((await t.auth("password-signup", credentials, cookie)).ok).toBeFalse();
   await t.auth("logout", {}, cookie);
   expect((await start(result.linkWorkspace)).status).toBe(401);
   expect(t.mail).toHaveLength(0);
@@ -203,18 +384,19 @@ test("only the original passkey session can attach a verified email", async () =
   t.sql.run("INSERT INTO team_passkeys VALUES('sample',?,X'01',0)", [workspace]);
   const cookie = await t.session("b".repeat(64));
   expect(await (await t.auth("session", {}, cookie)).json()).toMatchObject({ signedIn: true, email: null });
-  const proof = await t.start(address, cookie);
+  const proof = await t.signup(address, cookie);
   const other = await t.session("c".repeat(64));
-  expect((await t.auth("email-verify", proof, other)).ok).toBeFalse();
+  expect((await t.auth("confirm-email", proof, other)).ok).toBeFalse();
   expect(t.sql.query("SELECT * FROM team_emails").all()).toHaveLength(0);
   t.cooldown();
-  const linked = await t.auth("email-verify", await t.start(address, cookie), cookie);
-  expect(await account(request("session", {}, linked.headers.get("set-cookie")!), t.db)).toBe(workspace);
+  await t.confirm(await t.signup(address, cookie), cookie);
+  expect(await account(request("session", {}, cookie), t.db)).toBeNull();
+  expect(await account(request("session", {}, await t.login()), t.db)).toBe(workspace);
   expect(t.sql.query("SELECT email FROM team_emails WHERE workspace=?").get(workspace)).toEqual({
     email: address,
   });
-  expect(await account(request("session", {}, cookie), t.db)).toBeNull();
-  expect((await t.auth("email-start", { email: "different@example.com" }, other)).ok).toBeFalse();
+  const relink = { email: "different@example.com", password, linkWorkspace: workspace };
+  expect((await t.auth("password-signup", relink, other)).ok).toBeFalse();
 });
 
 test("an email cannot overwrite another verified workspace during migration", async () => {
@@ -222,9 +404,13 @@ test("an email cannot overwrite another verified workspace during migration", as
   const legacy = "admin_" + "a".repeat(64);
   const id = await digest(legacy);
   t.sql.run("INSERT INTO team_subscriptions(subscription,workspace) VALUES('sub_test',?)", [id]);
-  const proof = await t.start(address, "", legacy);
-  t.sql.run("INSERT INTO team_emails VALUES(?,?,?)", [id, "existing@example.com", Date.now()]);
-  expect((await t.auth("email-verify", proof)).ok).toBeFalse();
+  const proof = await t.signup(address, "", legacy);
+  t.sql.run("INSERT INTO team_emails(workspace,email,verified_at) VALUES(?,?,?)", [
+    id,
+    "existing@example.com",
+    Date.now(),
+  ]);
+  expect((await t.auth("confirm-email", proof)).ok).toBeFalse();
   expect(t.sql.query("SELECT email FROM team_emails").all()).toEqual([{ email: "existing@example.com" }]);
   expect(t.sql.query("SELECT * FROM team_sessions").all()).toHaveLength(0);
 });
@@ -233,15 +419,15 @@ test("an old admin key links once and only with an existing subscription", async
   using t = fixture();
   const legacy = "admin_" + "a".repeat(64);
   const id = await digest(legacy);
-  expect((await t.auth("email-start", { email: address, legacy })).ok).toBeFalse();
+  expect((await t.auth("password-signup", { ...credentials, legacy })).ok).toBeFalse();
   expect(t.mail).toHaveLength(0);
   t.sql.run("INSERT INTO team_subscriptions(subscription,workspace) VALUES('sub_test',?)", [id]);
-  const proof = await t.start(address, "", legacy);
+  const proof = await t.signup(address, "", legacy);
   expect(await enrolled(t.db, id)).toBeFalse();
-  const linked = await t.auth("email-verify", proof);
-  expect(await account(request("session", {}, linked.headers.get("set-cookie")!), t.db)).toBe(id);
+  await t.confirm(proof);
+  expect(await account(request("session", {}, await t.login()), t.db)).toBe(id);
   expect(await enrolled(t.db, id)).toBeTrue();
-  expect((await t.auth("email-start", { email: "new@example.com", legacy })).ok).toBeFalse();
+  expect((await t.auth("password-signup", { email: "new@example.com", password, legacy })).ok).toBeFalse();
   expect(t.mail).toHaveLength(1);
 });
 

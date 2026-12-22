@@ -4,7 +4,7 @@ import { initPersonal } from "./personal";
 import { showPairing, stopPairing } from "./pair";
 import { phoneKey, integrations, endpoint, prepareDevice } from "./setup";
 import { startAuthentication } from "@simplewebauthn/browser";
-import { initEmailLogin } from "./email-login";
+import { initEmailLogin, readAccountLink } from "./email-login";
 import { RELAY_URL } from "./config";
 import { renderPolicies } from "./policy-editor";
 import type { Config, Member, Policy } from "../../server/src/team-types";
@@ -56,7 +56,8 @@ const random = () => crypto.randomUUID().replaceAll("-", "");
 if (location.hostname === "www.captern.app")
   location.replace("https://captern.app/team" + location.search + location.hash);
 const sessionKey = "ringops.team";
-const oldKey = sessionStorage.getItem(sessionKey) || "";
+let initialLink = readAccountLink();
+const oldKey = initialLink ? "" : sessionStorage.getItem(sessionKey) || "";
 let admin = oldKey.startsWith("view_") ? oldKey : "";
 if (oldKey.startsWith("admin_")) {
   field("admin").value = oldKey;
@@ -218,6 +219,7 @@ function showConsole(next: Plan, email = "") {
   plan = next;
   const viewer = plan === "viewer";
   const guest = !viewer && !workspace;
+  field("password").value = "";
   el("access").hidden = el("loading").hidden = true;
   el("console").hidden = false;
   el("console").dataset.plan = plan;
@@ -301,6 +303,11 @@ el("console").addEventListener("click", (event) => {
   navigate(url.slice(1) as View);
 });
 window.addEventListener("popstate", () => {
+  // A pasted email link can navigate within an already open /team page.
+  if (/^#(verify|reset)=/.test(location.hash)) {
+    if (el("access").hidden || el("access").inert) return location.reload();
+    return openLink(readAccountLink()!);
+  }
   if (el("console").hidden) return;
   if (el("console").inert) {
     window.history.replaceState(null, "", "#" + activeView);
@@ -636,17 +643,15 @@ function deviceDraft() {
   const device = field("device-id").value.trim();
   if (device) field("device-id").value = phoneKey(device);
 }
-const linkWorkspace = initEmailLogin({
-  start(email, existing) {
-    deviceDraft();
-    return auth("email-start", { email, ...existing });
-  },
-  verify: (id, code) => auth("email-verify", { id, code }),
+const { linkWorkspace, openLink } = initEmailLogin({
+  auth,
+  deviceDraft,
   openWorkspace: async () => {
+    sessionStorage.removeItem(sessionKey);
+    admin = "";
     field("admin").value = "";
     await openWorkspace();
   },
-  logout: () => auth("logout"),
 });
 handle(el("legacy-login"), async () => {
   deviceDraft();
@@ -775,6 +780,11 @@ handle(el("clear"), async () => {
   location.reload();
 });
 async function resume() {
+  if (initialLink) {
+    openLink(initialLink);
+    initialLink = null;
+    return false;
+  }
   if (new URLSearchParams(location.search).has("free")) {
     showConsole("free");
     view(location.hash ? requestedView() : "devices", false);

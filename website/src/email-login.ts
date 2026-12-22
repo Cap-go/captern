@@ -1,128 +1,196 @@
 type ExistingWorkspace =
   { legacy: string; linkWorkspace?: never } | { linkWorkspace: string; legacy?: never };
 
-interface EmailLogin {
-  start: (email: string, existing?: ExistingWorkspace) => Promise<{ id: string }>;
-  verify: (id: string, code: string) => Promise<unknown>;
-  openWorkspace: () => Promise<void>;
-  logout: () => Promise<unknown>;
+type AccountLink = { mode: "verify" | "reset"; token: string };
+
+export function readAccountLink(): AccountLink | null {
+  const match = /^#(verify|reset)=(.*)$/.exec(location.hash);
+  if (!match) return null;
+  // Never send this fragment to the server or keep it in navigation history.
+  window.history.replaceState(null, "", location.pathname + location.search);
+  return { mode: match[1] === "verify" ? "verify" : "reset", token: match[2] };
 }
 
-export function initEmailLogin({ start, verify, openWorkspace, logout }: EmailLogin) {
+interface EmailLogin {
+  auth: (action: string, extra?: Record<string, unknown>) => Promise<{ email?: string }>;
+  deviceDraft: () => void;
+  openWorkspace: () => Promise<void>;
+}
+
+const screens = {
+  login: ["Sign in to Captern", "Sign in", "Signing in…", ""],
+  signup: [
+    "Create an account",
+    "Create account",
+    "Creating account…",
+    "Confirm your email once to finish setting up Captern.",
+  ],
+  link: [
+    "Link your workspace",
+    "Link workspace",
+    "Linking…",
+    "Choose an email and password for your existing workspace.",
+  ],
+  forgot: [
+    "Forgot password?",
+    "Send reset link",
+    "Sending…",
+    "Enter your account email to reset your password or set one for the first time.",
+  ],
+  reset: [
+    "Set a new password",
+    "Reset password",
+    "Resetting…",
+    "Choose a new password for your Captern account.",
+  ],
+  verify: [
+    "Confirm your email",
+    "Confirm email",
+    "Confirming…",
+    "Only confirm if you chose the password for this Captern account.",
+  ],
+} as const;
+type Mode = keyof typeof screens;
+
+export function initEmailLogin({ auth, deviceDraft, openWorkspace }: EmailLogin) {
   const el = (id: string) => document.getElementById(id)!;
+  const form = el("email-form") as HTMLFormElement;
   const email = el("email") as HTMLInputElement;
-  const code = el("email-code") as HTMLInputElement;
-  const resend = el("email-resend") as HTMLButtonElement;
-  const originalTitle = el("auth-title").textContent;
-  const originalIntro = el("auth-intro").textContent;
+  const password = el("password") as HTMLInputElement;
+  const submit = el("auth-submit");
+  const back = el("back-login");
+  const status = el("login-status");
+  const notice = el("auth-notice");
+  const access = el("access");
+  let mode: Mode = "login";
+  let existing: ExistingWorkspace | undefined;
+  let token = "";
 
-  // A legacy workspace is linked only after its owner verifies an email.
-  let link: ExistingWorkspace | undefined;
-  let challenge = "";
-  let timer = 0;
-
-  function showEmail() {
-    window.clearInterval(timer);
-    challenge = code.value = "";
-    el("login-status").textContent = el("resend-status").textContent = el("sent-email").textContent = "";
-    el("code-form").hidden = true;
-    el("email-form").hidden = false;
-    el("other-access").hidden = !!link;
-    el("link-cancel").hidden = !link;
-    el("link-cancel").textContent = link?.legacy ? "Cancel linking" : "Sign out";
-    el("auth-title").textContent = link ? "Link your email" : originalTitle;
-    el("auth-intro").textContent = link?.legacy
-      ? "Verify your email to sign in to this workspace. This will retire your old admin key."
-      : link
-        ? "Verify an email address for your existing workspace. You’ll use it to sign in next time."
-        : originalIntro;
-    requestAnimationFrame(() => email.focus());
+  function reveal(visible: boolean) {
+    password.type = visible ? "text" : "password";
+    el("toggle-password").setAttribute("aria-label", visible ? "Hide password" : "Show password");
   }
 
-  function countdown() {
-    window.clearInterval(timer);
-    const ready = Date.now() + 60000;
-    const update = () => {
-      const remaining = Math.ceil((ready - Date.now()) / 1000);
-      resend.disabled = remaining > 0;
-      resend.textContent = remaining > 0 ? "Resend in " + remaining + "s" : "Resend code";
-      if (!resend.disabled) window.clearInterval(timer);
-    };
-    update();
-    timer = window.setInterval(update, 1000);
+  function show(next: Mode, message = "") {
+    mode = next;
+    if (mode !== "link") existing = undefined;
+    if (mode !== "reset" && mode !== "verify") token = "";
+    const [title, label, , intro] = screens[mode];
+    document.title = title + " · Captern";
+    el("auth-title").textContent = title;
+    el("auth-intro").textContent = intro;
+    el("auth-intro").hidden = !intro;
+    el("signup-prompt").hidden = el("other-access").hidden = el("forgot-password").hidden = mode !== "login";
+    submit.textContent = label;
+    back.hidden = mode === "login";
+    back.textContent = existing?.linkWorkspace ? "Sign out" : "Back to sign in";
+    notice.textContent = message;
+    status.textContent = "";
+    email.disabled = el("email-field").hidden = mode === "verify" || mode === "reset";
+    password.disabled = el("password-field").hidden = mode === "verify" || mode === "forgot";
+    el("device-field").hidden = mode !== "login";
+    password.value = "";
+    reveal(false);
+    const newPassword = mode !== "login" && !password.disabled;
+    password.autocomplete = newPassword ? "new-password" : "current-password";
+    password.minLength = newPassword ? 12 : 1;
+    el("password-hint").hidden = !newPassword;
+    el("password-label").textContent = mode === "reset" ? "New password" : "Password";
+    requestAnimationFrame(() => {
+      // A password manager or a quick tap may have selected a field already.
+      if (mode !== next || document.activeElement instanceof HTMLInputElement) return;
+      if (!email.disabled && (!email.value || password.disabled)) email.focus();
+      else if (!password.disabled) password.focus();
+      else submit.focus();
+    });
   }
 
-  async function run(label: HTMLElement, progress: string, action: () => Promise<void>) {
-    if (el("access").inert) return;
-    const text = label.textContent;
-    label.textContent = progress;
-    el("login-status").textContent = el("resend-status").textContent = "";
-    el("access").inert = true;
-    try {
-      await action();
-    } catch (error) {
-      el("login-status").textContent = error instanceof Error ? error.message : "Please try again.";
-    } finally {
-      el("access").inert = false;
-      if (label.textContent === progress) label.textContent = text;
-      if (!el("access").hidden && !el("code-form").hidden) {
-        code.focus();
-        code.select();
+  async function submitForm() {
+    const address = email.value.trim();
+    if (mode === "forgot") {
+      await auth("forgot-password", { email: address });
+      show(
+        "login",
+        "If the address belongs to an account, you’ll receive a password reset link. It expires in one hour.",
+      );
+    } else if (mode === "verify" || mode === "reset") {
+      const verify = mode === "verify";
+      const result = verify
+        ? await auth("confirm-email", { token })
+        : await auth("reset-password", { token, password: password.value });
+      email.value = result.email ?? "";
+      show(
+        "login",
+        verify
+          ? "Email confirmed. Sign in with your password."
+          : "Password updated. Sign in with your new password.",
+      );
+    } else {
+      const credentials = { email: address, password: password.value };
+      if (mode === "login") {
+        deviceDraft();
+        await auth("password-login", credentials);
+        password.value = "";
+        reveal(false);
+        await openWorkspace();
+      } else {
+        await auth("password-signup", { ...credentials, ...existing });
+        const where = existing?.linkWorkspace ? " in this browser" : "";
+        const here = (el("device-id") as HTMLInputElement).value ? "return to this tab to " : "";
+        show(
+          "login",
+          `Check ${address} for a confirmation link. Open it${where} within one hour, then ${here}sign in with your password.`,
+        );
       }
     }
   }
 
-  async function send() {
-    const address = email.value.trim();
-    const result = await start(address, link);
-    challenge = result.id;
-    code.value = "";
-    el("sent-email").textContent = address;
-    el("email-form").hidden = el("other-access").hidden = true;
-    el("code-form").hidden = false;
-    countdown();
+  async function run(button: HTMLElement, label: string, action: () => Promise<void>) {
+    if (access.inert) return;
+    access.inert = true;
+    const original = button.textContent;
+    button.textContent = label;
+    status.textContent = notice.textContent = "";
+    reveal(false);
+    try {
+      await action();
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : "Please try again.";
+    } finally {
+      access.inert = false;
+      if (button.textContent === label) button.textContent = original;
+    }
   }
-  el("email-form").onsubmit = (event) => {
+
+  form.onsubmit = (event) => {
     event.preventDefault();
-    void run(el("email-start-label"), "Sending code…", send);
+    void run(submit, screens[mode][2], submitForm);
   };
-  resend.onclick = () =>
-    run(resend, "Sending…", async () => {
-      await send();
-      el("resend-status").textContent = "We sent a new code. Use the latest one.";
-    });
-  el("email-change").onclick = showEmail;
-  el("link-cancel").onclick = () =>
-    run(el("link-cancel"), "Leaving…", async () => {
-      if (link && !link.legacy) await logout();
-      link = undefined;
-      email.value = "";
-      showEmail();
+  el("device-id").onkeydown = (event) => {
+    if (event.key === "Enter") form.requestSubmit();
+  };
+  el("create-account").onclick = () => show("signup");
+  el("forgot-password").onclick = () => show("forgot");
+  el("toggle-password").onclick = () => reveal(password.type === "password");
+  back.onclick = () =>
+    run(back, "Leaving…", async () => {
+      if (existing?.linkWorkspace) await auth("logout");
+      show("login");
     });
 
-  // Mobile keyboards and paste can insert a separator between groups of digits.
-  code.oninput = () => {
-    code.value = code.value.replace(/\D/g, "").slice(0, 6);
-  };
-  el("code-form").onsubmit = (event) => {
-    event.preventDefault();
-    void run(el("email-verify"), "Verifying…", async () => {
-      await verify(challenge, code.value);
-      window.clearInterval(timer);
-      link = undefined;
-      challenge = code.value = email.value = "";
-      el("sent-email").textContent = "";
-      try {
-        await openWorkspace();
-      } catch {
-        showEmail();
-        throw new Error("Your email is verified. Reload the page to reopen your workspace.");
+  return {
+    linkWorkspace(workspace: ExistingWorkspace) {
+      existing = workspace;
+      show("link");
+    },
+    openLink(link: AccountLink) {
+      if (!/^[a-f0-9]{64}$/.test(link.token)) {
+        show("login");
+        status.textContent = "This link is invalid. Request a new one and try again.";
+        return;
       }
-    });
-  };
-
-  return function linkWorkspace(existing: ExistingWorkspace) {
-    link = existing;
-    showEmail();
+      token = link.token;
+      show(link.mode);
+    },
   };
 }

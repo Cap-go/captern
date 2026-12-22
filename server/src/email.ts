@@ -1,12 +1,8 @@
 import { digest } from "./billing";
+import { hashPassword } from "./passwords";
 
 const minute = 60_000;
 const hour = 60 * minute;
-const invalid = () =>
-  Response.json(
-    { message: "Invalid or expired code. Check the latest email or request a new code." },
-    { status: 401 },
-  );
 
 export function normalizeEmail(input: unknown) {
   if (typeof input !== "string" || input.length > 320) return null;
@@ -26,55 +22,69 @@ export function normalizeEmail(input: unknown) {
   return email;
 }
 
-function verificationCode() {
-  const values = new Uint32Array(1);
-  do crypto.getRandomValues(values);
-  while (values[0] >= 4_294_000_000);
-  return String(values[0] % 1_000_000).padStart(6, "0");
-}
+type LinkRequest =
+  | { purpose: "verify"; password: string; workspace: string | null; session: string | null }
+  | { purpose: "reset" };
 
-async function sendCode(mailer: SendEmail, email: string, code: string) {
-  const note =
-    "This code expires in 10 minutes. Never share it. If you didn’t request it, you can ignore this email.";
+async function sendLink(
+  mailer: SendEmail,
+  email: string,
+  site: string,
+  purpose: LinkRequest["purpose"],
+  token: string,
+) {
+  // Put the secret in the fragment so it stays out of HTTP request URLs.
+  const link = `https://${site}/team${site === "ringops.link" ? "?legacy=1" : ""}#${purpose}=${token}`;
+  const verify = purpose === "verify";
+  const label = verify ? "Confirm email" : "Reset password";
+  const intro = verify
+    ? "Confirm your email address to finish setting up Captern. Only confirm if you chose the password for this account."
+    : "Use this link to choose a new password for your Captern account.";
+  const note = "This link expires in one hour. If you didn’t request it, ignore this email.";
   await mailer.send({
     from: { name: "Captern", email: "captern@capgo.app" },
     replyTo: "support@capgo.app",
     to: email,
-    subject: "Your Captern sign-in code",
-    text: "Enter this code in Captern to verify your email and sign in.\n\n" + code + "\n\n" + note,
+    subject: verify ? "Confirm your Captern email address" : "Reset your Captern password",
+    text: `${intro}\n\n${link}\n\n${note}`,
     html: `<div style="font:16px/1.5 system-ui,sans-serif;color:#14203c;max-width:460px;margin:32px auto">
       <strong style="font-size:20px">Captern</strong>
-      <p>Enter this code in Captern to verify your email and sign in.</p>
-      <div style="background:#eef3ff;padding:18px;border-radius:10px;font:700 32px monospace;letter-spacing:5px;text-align:center">${code}</div>
+      <p>${intro}</p>
+      <a style="display:inline-block;background:#14203c;padding:12px 20px;border-radius:8px;color:white;text-decoration:none" href="${link}">${label}</a>
       <p style="font-size:14px;color:#526078">${note}</p>
     </div>`,
   });
 }
 
-// Never persist the browser's challenge ID or the six digits. The browser keeps
-// the random ID, so a table of expired challenges cannot be used to recover codes.
-export async function beginEmail(
+export async function requestLink(
   db: D1Database,
   mailer: SendEmail | undefined,
   email: string,
   site: string,
   ip: string,
-  workspace: string | null,
-  session: string | null,
+  request: LinkRequest,
 ) {
   const unavailable = () =>
     Response.json(
-      { message: "We couldn’t send your code. Try again in a minute or contact support." },
+      { message: "We couldn’t send the email. Try again in a minute or contact support." },
       { status: 503 },
     );
   if (!mailer) return unavailable();
+  const owner = await db
+    .prepare("SELECT workspace FROM team_emails WHERE email=?")
+    .bind(email)
+    .first<string>("workspace");
+  const sent = () => Response.json({ sent: true });
+  if (request.purpose === "verify" && owner)
+    return Response.json(
+      { message: "This email already has an account. Sign in or reset your password." },
+      { status: 409 },
+    );
   const now = Date.now();
   const destination = await digest(email);
   const source = await digest(ip);
-  const id = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
-  const hash = await digest(id);
-  const code = verificationCode();
-  // Reserve delivery in one write so simultaneous requests share the same limits.
+  const token = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
+  const hash = await digest(token);
   const reservation = await db
     .prepare(
       `
@@ -88,68 +98,128 @@ export async function beginEmail(
     .bind(destination, source, now, now - minute, now - hour, hash)
     .run();
   if (!reservation.meta.changes)
-    return Response.json(
-      { message: "Please wait before requesting another code. Check your inbox and spam folder." },
-      { status: 429 },
-    );
+    return Response.json({ message: "Please wait before requesting another email." }, { status: 429 });
 
   await db.batch([
     db.prepare("DELETE FROM team_email_sends WHERE sent<=?").bind(now - hour),
+    db.prepare("DELETE FROM team_email_links WHERE expires<=?").bind(now),
     db.prepare("DELETE FROM team_email_challenges WHERE expires<=?").bind(now),
-    db.prepare("DELETE FROM team_challenges WHERE expires<=?").bind(now),
-    db.prepare("DELETE FROM team_sessions WHERE expires<=?").bind(now),
-    db
-      .prepare(
-        `INSERT OR REPLACE INTO team_email_challenges
-       (id_hash,code_hash,email,site,workspace,session_hash,expires) VALUES (?,?,?,?,?,?,?)`,
-      )
-      .bind(hash, await digest(id + ":" + code), email, site, workspace, session, now + 10 * minute),
   ]);
+  if (request.purpose === "reset" && !owner) return sent();
+  const signup = request.purpose === "verify" ? request : null;
+  await db
+    .prepare(
+      `INSERT OR REPLACE INTO team_email_links
+      (token_hash,purpose,email,site,workspace,session_hash,password_hash,expires)
+      VALUES (?,?,?,?,?,?,?,?)`,
+    )
+    .bind(
+      hash,
+      request.purpose,
+      email,
+      site,
+      signup ? signup.workspace : owner,
+      signup?.session ?? null,
+      signup ? await hashPassword(signup.password) : null,
+      now + hour,
+    )
+    .run();
   try {
-    await sendCode(mailer, email, code);
+    await sendLink(mailer, email, site, request.purpose, token);
   } catch {
-    await db.prepare("DELETE FROM team_email_challenges WHERE id_hash=?").bind(hash).run();
+    await db.prepare("DELETE FROM team_email_links WHERE token_hash=?").bind(hash).run();
     return unavailable();
   }
-  return Response.json({ id });
+  return sent();
 }
 
-interface Challenge {
-  email: string;
-  workspace: string | null;
-  session_hash: string | null;
+const invalidLink = () =>
+  Response.json({ message: "This link is invalid or expired. Request a new one." }, { status: 400 });
+
+// Only the password login path may issue a session. Each batch claims the
+// link and performs its single permitted operation in the same transaction.
+export async function confirmEmail(db: D1Database, site: string, token: unknown, session: string | null) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return invalidLink();
+  const hash = await digest(token);
+  const now = Date.now();
+  const workspace = (crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "");
+  const [created, , consumed] = await db.batch<{ email: string }>([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO team_emails(workspace,email,verified_at,password_hash)
+      SELECT COALESCE(l.workspace,?1),l.email,?2,l.password_hash FROM team_email_links l
+      WHERE token_hash=?3 AND site=?4 AND purpose='verify' AND expires>?2
+        AND (l.workspace IS NULL
+          OR (l.session_hash=?5 AND EXISTS (SELECT 1 FROM team_sessions s
+              WHERE s.hash=?5 AND s.workspace=l.workspace AND s.expires>?2))
+          OR (l.session_hash IS NULL AND EXISTS (SELECT 1 FROM team_subscriptions WHERE workspace=l.workspace)
+              AND NOT EXISTS (SELECT 1 FROM team_passkeys WHERE workspace=l.workspace)))`,
+      )
+      .bind(workspace, now, hash, site, session),
+    // End the pre-link passkey session. The user signs in again with their password.
+    db
+      .prepare(
+        `DELETE FROM team_sessions WHERE hash=?1 AND EXISTS (
+      SELECT 1 FROM team_email_links l JOIN team_emails e ON e.workspace=l.workspace AND e.email=l.email
+      WHERE l.session_hash=?1 AND l.token_hash=?2 AND l.site=?3 AND l.purpose='verify' AND l.expires>?4)`,
+      )
+      .bind(session, hash, site, now),
+    db
+      .prepare(
+        `DELETE FROM team_email_links WHERE token_hash=? AND site=? AND purpose='verify'
+      AND expires>? AND (session_hash IS NULL OR session_hash=?) RETURNING email`,
+      )
+      .bind(hash, site, now, session),
+    db
+      .prepare(
+        "UPDATE team_email_sends SET pending_id=NULL WHERE pending_id=? AND NOT EXISTS (SELECT 1 FROM team_email_links WHERE token_hash=?)",
+      )
+      .bind(hash, hash),
+  ]);
+  if (!consumed.results.length) return invalidLink();
+  if (!created.meta.changes)
+    return Response.json(
+      {
+        message: "That email or workspace is already linked, or the original session expired. Sign in again.",
+      },
+      { status: 409 },
+    );
+  return Response.json({ email: consumed.results[0].email });
 }
 
-export async function consumeEmail(db: D1Database, site: string, id: unknown, code: unknown) {
-  if (
-    typeof id !== "string" ||
-    !/^[a-f0-9]{64}$/.test(id) ||
-    typeof code !== "string" ||
-    !/^\d{6}$/.test(code)
-  )
-    return invalid();
-  const hash = await digest(id);
-  // Cap attempts before comparing, then claim the row once even for concurrent submissions.
-  const attempt = await db
+export async function resetPassword(db: D1Database, site: string, token: unknown, password: string) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return invalidLink();
+  const hash = await digest(token);
+  const link = await db
     .prepare(
-      `UPDATE team_email_challenges SET attempts=attempts+1
-    WHERE id_hash=? AND site=? AND expires>? AND attempts<5 RETURNING code_hash=? AS valid`,
+      `SELECT workspace,email FROM team_email_links
+    WHERE token_hash=? AND site=? AND purpose='reset' AND expires>?`,
     )
-    .bind(hash, site, Date.now(), await digest(id + ":" + code))
-    .first<{ valid: number }>();
-  if (!attempt?.valid) return invalid();
-  const pending = await db
-    .prepare(
-      `DELETE FROM team_email_challenges WHERE id_hash=? AND expires>?
-    RETURNING email,workspace,session_hash`,
-    )
-    .bind(hash, Date.now())
-    .first<Challenge>();
-  if (!pending) return invalid();
-  // Allow another sign-in immediately after a successful one, while keeping the hourly totals.
-  await db
-    .prepare("UPDATE team_email_sends SET pending_id=NULL WHERE destination=? AND pending_id=?")
-    .bind(await digest(pending.email), hash)
-    .run();
-  return pending;
+    .bind(hash, site, Date.now())
+    .first<{ workspace: string; email: string }>();
+  if (!link) return invalidLink();
+  const passwordHash = await hashPassword(password);
+  const now = Date.now();
+  const [updated] = await db.batch([
+    db
+      .prepare(
+        `UPDATE team_emails SET password_hash=? WHERE workspace=? AND email=?
+      AND EXISTS(SELECT 1 FROM team_email_links WHERE token_hash=? AND purpose='reset' AND site=? AND expires>?)`,
+      )
+      .bind(passwordHash, link.workspace, link.email, hash, site, now),
+    db
+      .prepare(
+        `DELETE FROM team_sessions WHERE workspace=? AND EXISTS (
+       SELECT 1 FROM team_email_links WHERE token_hash=? AND purpose='reset' AND site=? AND expires>?)`,
+      )
+      .bind(link.workspace, hash, site, now),
+    db
+      .prepare(
+        "DELETE FROM team_login_attempts WHERE destination=? AND EXISTS (SELECT 1 FROM team_email_links WHERE token_hash=?)",
+      )
+      .bind(await digest(link.email), hash),
+    db.prepare("DELETE FROM team_email_links WHERE token_hash=?").bind(hash),
+    db.prepare("UPDATE team_email_sends SET pending_id=NULL WHERE pending_id=?").bind(hash),
+  ]);
+  return updated.meta.changes ? Response.json({ email: link.email }) : invalidLink();
 }

@@ -14,7 +14,7 @@
   font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
 }
 .workspace [hidden] { display: none !important; }
-.workspace :is(#status, #login-status):empty { display: none; }
+.workspace :is(#status, #login-status, #auth-notice):empty { display: none; }
 .workspace :is(h1, h2, h3) { font-weight: 600; letter-spacing: -.03em; }
 .workspace h1 { font-size: clamp(1.75rem, 3vw, 2rem); letter-spacing: -.045em; }
 .workspace h2 { font-size: 1.125rem; }
@@ -111,7 +111,7 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: clamp(24px, 3vw, 52px) clamp(28px, 4vw, 68px);
-  gap: 40px;
+  gap: clamp(20px, 4vh, 40px);
   min-width: 0;
 }
 .auth-scene {
@@ -122,33 +122,47 @@
 .auth-scene img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 90% 50%; }
 .login-panel { width: min(100%, 23rem); min-width: 0; margin: auto; }
 .login-panel h1 { font-size: clamp(1.95rem, 3.2vw, 2.45rem); line-height: 1.15; }
-.login-panel form > h1 + p { margin: 10px 0 24px; }
-.login-panel label { font-size: .875rem; font-weight: 550; }
-.login-panel form label { display: flex; justify-content: space-between; align-items: baseline; }
+#auth-intro, #signup-prompt { margin-top: 8px; }
+#auth-notice { margin-top: 16px; font-size: .875rem; color: var(--ok); }
+.login-panel label { display: flex; justify-content: space-between; align-items: baseline; font-size: .875rem; font-weight: 550; }
 .login-panel label span { color: var(--muted); font-weight: 400; }
-#access form input { margin-top: 6px; min-height: 46px; font-size: 1rem; }
-#email { margin-bottom: 16px; }
-#access #email-code { font: 600 1.5rem var(--mono); letter-spacing: .45em; text-indent: .45em; text-align: center; min-height: 56px; }
-#code-form .row { justify-content: space-between; margin-top: 16px; font-size: .875rem; }
-#email-resend:disabled { opacity: 1; color: var(--muted); }
-#sent-email { color: var(--ink); }
-.login-panel :is(#device-hint, details p, #resend-status), .auth-links { font-size: .875rem; color: var(--muted); }
-#device-hint { margin-top: 6px; line-height: 1.45; }
+#email-form > div, #device-field { margin-top: 16px; }
+#access :is(#email, #password, #device-id) { margin-top: 6px; min-height: 46px; font-size: 1rem; }
+.password-label { display: flex; align-items: baseline; justify-content: space-between; font-size: .875rem; }
+.password-input { position: relative; }
+#password { padding-right: 48px; }
+#access #toggle-password {
+  position: absolute;
+  inset: 6px 0 0 auto;
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 44px;
+  color: var(--muted);
+}
+#access #toggle-password:hover { color: var(--ink); }
+#toggle-password svg { width: 18px; height: 18px; }
+#password[type=password] + button svg:last-child, #password[type=text] + button svg:first-child { display: none; }
+.login-panel :is(#device-hint, details p, #password-hint), .auth-links { font-size: .875rem; color: var(--muted); }
+#device-hint, #password-hint { margin-top: 6px; line-height: 1.45; }
 #access .strong, #access #direct { width: 100%; font-size: .9375rem; min-height: 46px; }
 #access .strong { font-weight: 600; margin-top: 20px; }
-#login-status, #resend-status:not(:empty), #link-cancel { margin-top: 14px; }
-#link-cancel { font-size: .875rem; }
-#other-access { margin-top: 22px; }
+#login-status, #back-login { margin-top: 14px; }
+#back-login { font-size: .875rem; }
+#other-access { margin-top: 18px; }
 #legacy-login { width: 100%; margin-block: 12px; }
-.login-panel details { padding: 18px 0; border-top: 1px solid var(--line); font-size: .875rem; }
+.login-panel details { padding: 14px 0; border-top: 1px solid var(--line); font-size: .875rem; }
 .login-panel details p { margin: 10px 0; }
 .login-panel details .row { margin-top: 6px; }
 .login-panel details input { flex: 1 1 9rem; }
 .auth-links { gap: 20px; }
 .auth-links a { text-decoration: none; }
+@media (max-height: 810px) {
+  .auth-column { padding-block: 20px; gap: 20px; }
+}
 @media (max-width: 830px) {
   #access { display: flex; flex-direction: column; }
-  .auth-column { padding: clamp(16px, 6vw, 24px); gap: 28px; flex: 1; }
+  .auth-column { padding: clamp(16px, 6vw, 24px); gap: 22px; flex: 1; }
   .auth-links { justify-content: center; gap: 14px; }
   .auth-scene { height: clamp(156px, 45vw, 260px); }
   .auth-scene img { object-position: 82% 60%; }

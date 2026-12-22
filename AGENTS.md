@@ -23,3 +23,7 @@
 ## Security & Credentials
 - **NEVER** commit private credentials or signing files: `google-services.json`, `.p8`, `.p12`, `.jks`, `.keystore`, `.dev.vars`, or `.env` files.
 - Keep `com.google.gms.google-services` conditional in `android/app/build.gradle.kts` (`if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")`) so open-source contributors and CI build cleanly without Firebase credentials.
+
+## Customer sign-in
+- Sign in with email and password. Never send an email code, PIN or link for login, including as a fallback or second step. Keep passkeys limited to existing workspaces.
+- Use email links only for address confirmation during registration or workspace linking, and for user-requested password resets. Neither action may start a session. Test that regular sign-in works with email delivery disabled.

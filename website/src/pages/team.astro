@@ -2,7 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Setup from "../components/Setup.astro";
 import Key from "heroicons/16/solid/key.svg";
-import Mail from "heroicons/16/solid/envelope.svg";
+import Eye from "heroicons/16/solid/eye.svg";
+import EyeSlash from "heroicons/16/solid/eye-slash.svg";
 import Verified from "heroicons/16/solid/check-circle.svg";
 import Phone from "heroicons/16/solid/device-phone-mobile.svg";
 import Console from "../components/Console.astro";
@@ -23,30 +24,39 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
           <img src="/images/lighthouse-mark.svg" width="42" height="42" alt="" />Captern
         </a>
         <div class="login-panel">
-          <form id="email-form" method="post">
-            <h1 id="auth-title">Sign in to Captern</h1>
-            <p id="auth-intro">We’ll email you a code to sign in or create your account.</p>
-            <label for="email">Email address</label>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" maxlength="254" autocapitalize="none" spellcheck="false" required />
+          <h1 id="auth-title">Sign in to Captern</h1>
+          <p id="signup-prompt">New to Captern? <button type="button" class="inline-link" id="create-account">Create an account</button></p>
+          <p id="auth-intro" hidden></p>
+          <p id="auth-notice" role="status"></p>
+          <form id="email-form" method="post" aria-labelledby="auth-title">
+            <div id="email-field">
+              <label for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="username" placeholder="you@company.com" maxlength="254" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div id="password-field">
+              <div class="password-label">
+                <label for="password" id="password-label">Password</label>
+                <button type="button" class="inline-link" id="forgot-password">Forgot password?</button>
+              </div>
+              <div class="password-input">
+                <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="password-hint" required />
+                <button type="button" id="toggle-password" aria-label="Show password" aria-controls="password">
+                  <Eye aria-hidden="true" />
+                  <EyeSlash aria-hidden="true" />
+                </button>
+              </div>
+              <p id="password-hint" hidden>Use 12 to 128 characters.</p>
+            </div>
+          </form>
+          <!-- Keep the device key out of the credentials form and password managers. -->
+          <div id="device-field">
             <label for="device-id">Device ID or push URL <span>Optional</span></label>
             <input id="device-id" name="device-id" type="password" placeholder="Paste from the Captern app" autocomplete="off" aria-describedby="device-hint" />
-            <p id="device-hint">To add a phone, copy its device key from Settings in the app.</p>
-            <button type="submit" class="strong" id="email-start"><Mail aria-hidden="true" /> <span id="email-start-label">Continue with email</span></button>
-          </form>
-          <form id="code-form" method="post" hidden>
-            <h1>Check your email</h1>
-            <p id="code-intro">Enter the 6-digit code sent to <strong id="sent-email"></strong>. It expires in 10 minutes.</p>
-            <label for="email-code">Verification code</label>
-            <input id="email-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" title="Enter the 6-digit code from your email." placeholder="000000" aria-describedby="code-intro" required />
-            <button type="submit" class="strong" id="email-verify">Verify email</button>
-            <div class="row">
-              <button type="button" class="inline-link" id="email-change">Change email</button>
-              <button type="button" class="inline-link" id="email-resend">Resend code</button>
-            </div>
-            <p id="resend-status" role="status"></p>
-          </form>
+            <p id="device-hint">Find your device key in the app’s Settings.</p>
+          </div>
           <p id="login-status" role="alert"></p>
-          <button type="button" id="link-cancel" class="inline-link" hidden>Sign out</button>
+          <button type="submit" form="email-form" class="strong" id="auth-submit">Sign in</button>
+          <button type="button" id="back-login" class="inline-link" hidden>Back to sign in</button>
           <div id="other-access">
             <details id="more-access">
               <summary>Existing workspace or viewer key</summary>
@@ -57,7 +67,7 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
                 <input id="admin" name="workspace-key" type="password" autocomplete="off" />
                 <button type="button" id="open">Continue</button>
               </div>
-              <p>Verify your email to replace an old admin key. Viewer keys give read-only access to incidents.</p>
+              <p>Set a password and confirm your email to replace an old admin key. Viewer keys give read-only access to incidents.</p>
             </details>
             <button type="button" id="direct"><Phone aria-hidden="true" /> Set up one device for free</button>
           </div>
@@ -119,7 +129,7 @@ const stripe = "https://billing.stripe.com/p/login/dRmfZi5QB77m84ZfWq83C00";
         <div class="settings-group" id="email-group">
           <h2>Account email</h2>
           <div class="row"><strong id="account-email"></strong><span class="verified-email"><Verified aria-hidden="true" /> Verified</span></div>
-          <p>Captern sends sign-in codes to this address.</p>
+          <p>Use this email and your password to sign in.</p>
         </div>
         <div id="sharing" class="settings-group">
           <h2>Read-only access</h2>

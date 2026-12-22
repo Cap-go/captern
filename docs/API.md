@@ -236,7 +236,11 @@ curl -X POST "https://relay.example.com/push" \
 
 ## Captern Team (hosted beta)
 
-Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Enter your email and the six-digit code sent to your inbox to sign in or create an account before Stripe Checkout. Each code works once and expires in 10 minutes. To keep an existing workspace, open **Existing workspace or viewer key** and use your existing passkey or original admin key before verifying your email. Linking an admin key retires it. After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
+Direct device endpoints remain free. A [Team workspace](https://captern.app/team) costs $9/month or $90/year for up to 10 phones and three policies. Sign in with your email and password before Stripe Checkout. New customers choose **Create an account**, set a password, and confirm their address once using the emailed link. If you have a verified account without a password, choose **Forgot password?** to set one.
+
+To keep an existing workspace, open **Existing workspace or viewer key** and use your existing passkey or original admin key before setting your password. Open the confirmation link in the same browser if you used a passkey. Linking an admin key retires it. Confirmation and password reset links expire after one hour. Sign in with your password when finished.
+
+After payment, add the device keys from Integrate, save a policy, and use **Send test**. This sends real pages. For shared history, create a viewer key and share it with teammates through your password manager. Viewer keys cannot edit routing.
 
 For OpenStatus, select OpenStatus under Connect your monitor and paste the policy URL into the Webhook notification channel. The path is still `/hook/<key>/openstatus`. Replace the device key with the policy key once. Changing steps does not change the URL. Rotating the policy URL revokes the old one. Don't put an admin or viewer key in monitoring.
 
